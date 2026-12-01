@@ -1,0 +1,37 @@
+<style>
+html[data-theme="wa"]{color-scheme:light;--bg:#eee8dc;--surface:#faf6ed;--card:#f3ecdf;--ink:#302d27;--muted:#6b6052;--lime:#9c342d;--line:#81715a35;--hero:#393e32;--hero-ink:#fff6df;--button-ink:#fff;--ring:#393e32}
+html[data-theme="mario"]{color-scheme:light;--bg:#cceeff;--surface:#fff9e9;--card:#ffefc6;--ink:#233552;--muted:#52627b;--lime:#c7352a;--line:#23355255;--hero:#236caa;--hero-ink:#fff;--button-ink:#fff;--ring:#236caa}
+html[data-theme="mac"]{color-scheme:light;--bg:#fff4da;--surface:#fffdf5;--card:#fff0c2;--ink:#44281e;--muted:#77594d;--lime:#b71e28;--line:#a5633933;--hero:#ba2029;--hero-ink:#fff9dc;--button-ink:#fff;--ring:#ba2029}
+html[data-theme="christmas"]{color-scheme:dark;--bg:#101f1d;--surface:#17332b;--card:#204037;--ink:#fff1d8;--muted:#b9cabb;--lime:#f3cb77;--line:#eac27c3d;--hero:#76242e;--hero-ink:#fff3d9;--button-ink:#392519;--ring:#76242e}
+#siteHeader{position:sticky;top:0;z-index:50;background:var(--surface,#0b1413);color:var(--ink,#e9f4e9);border-bottom:1px solid var(--line,#ffffff20);max-width:none;padding:0;display:block}
+#siteHeader .site-nav{max-width:1120px;margin:auto;min-height:52px;padding:8px 4vw;display:flex;gap:14px;align-items:center}
+#siteHeader a{color:inherit;text-decoration:none;white-space:nowrap}
+#siteHeader .site-brand{font-size:20px;font-weight:800;letter-spacing:-1px}
+#siteHeader .site-home{font-size:12px}
+#siteHeader #today{font-size:11px;color:var(--muted,#9cafaa);margin-left:auto}
+#siteHeader #themeButton{margin-left:auto;cursor:pointer;font:600 12px system-ui;padding:7px 11px;border-radius:8px;border:1px solid var(--line,#ffffff30);background:var(--card,#25342e);color:var(--ink,#e9f4e9);white-space:nowrap}
+#siteHeader :focus-visible{outline:3px solid var(--lime,#d0fa88);outline-offset:3px}
+@media(max-width:600px){#siteHeader #today{display:none}#siteHeader .site-nav{gap:10px;padding:8px 12px}#siteHeader .site-brand{font-size:17px}}
+</style>
+<header id="siteHeader"><nav class="site-nav" aria-label="共通ナビゲーション"><a class="site-brand" href="/">Mentor Desk</a><a class="site-home" href="/">← ホームへ戻る</a><span id="today"></span><button type="button" id="themeButton">テーマ変更</button></nav></header>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const themeOptions=[['normal','普通'],['wa','和風'],['mario','マリオ風'],['mac','マック風'],['christmas','クリスマス風']];
+function applyTheme(id){
+ const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
+ document.documentElement.dataset.theme=selected[0];
+ const next=themeOptions[(themeOptions.indexOf(selected)+1)%themeOptions.length];
+ $('themeButton').textContent='テーマ変更';
+ $('themeButton').setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
+ try{localStorage.setItem('mentor-desk-theme',selected[0])}catch{}
+}
+let savedTheme='normal';try{savedTheme=localStorage.getItem('mentor-desk-theme')||'normal'}catch{}
+applyTheme(savedTheme);
+$('themeButton').onclick=()=>{
+ const index=themeOptions.findIndex(theme=>theme[0]===document.documentElement.dataset.theme);
+ applyTheme(themeOptions[(index+1)%themeOptions.length][0]);
+};
+$('today').textContent=new Date().toLocaleDateString('ja-JP');
+})();
+</script>

@@ -247,7 +247,7 @@ header .wrap{gap:10px}
 .page-link .open-link{grid-column:2;grid-row:1 / 3;font-size:12px;white-space:nowrap}
 @media(max-width:480px){.home-main{padding-top:18px}.home-main .page-link{padding:12px;gap:4px 10px}.page-link .open-link{font-size:11px}.page-link h2{font-size:14px}}
 </style>
-<header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span><button type="button" class="theme-control" id="themeButton">テーマ変更</button></div></header>
+<!-- SHARED_HEADER -->
 <main class="home-main">
 <h1>Mentor Desk</h1>
 <p class="home-intro">記録を開いて、続きをはじめよう。</p>
@@ -262,21 +262,7 @@ header .wrap{gap:10px}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const themeOptions=[['normal','普通'],['wa','和風'],['mario','マリオ風'],['mac','マック風'],['christmas','クリスマス風']];
-function applyTheme(id){
- const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
- document.documentElement.dataset.theme=selected[0];
- const next=themeOptions[(themeOptions.indexOf(selected)+1)%themeOptions.length];
- $('themeButton').textContent='テーマ変更';
- $('themeButton').setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
- try{localStorage.setItem('mentor-desk-theme',selected[0])}catch{}
-}
-let savedTheme='normal';try{savedTheme=localStorage.getItem('mentor-desk-theme')||'normal'}catch{}
-applyTheme(savedTheme);
-$('themeButton').onclick=()=>{
- const index=themeOptions.findIndex(theme=>theme[0]===document.documentElement.dataset.theme);
- applyTheme(themeOptions[(index+1)%themeOptions.length][0]);
-};
+
 
 $('today').textContent=new Date().toLocaleDateString('ja-JP');
 </script></html>
