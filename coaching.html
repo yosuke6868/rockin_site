@@ -242,7 +242,7 @@ header .wrap{gap:10px}
 .metric span{white-space:nowrap;font-size:11px}
 .metric b{white-space:nowrap;font-size:22px;line-height:1.1;margin:0}
 @media(max-width:400px){.metrics{gap:5px}.metric{padding:6px 8px;gap:6px}.metric b{font-size:20px}.metric span{font-size:10px}}
-</style><header><div class="wrap"><b class="mark">↗</b><a class="brand home-link" href="/">Mentor Desk</a><a class="home-return" href="/">← ホームへ戻る</a><span class="date" id="today"></span><button type="button" class="theme-control" id="themeButton">テーマ変更</button></div></header>
+</style><!-- SHARED_HEADER -->
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div class="theme-scene" aria-hidden="true"><i class="scene-cloud"></i><i class="scene-block">?</i><i class="scene-pipe"></i><i class="scene-arches"></i><i class="scene-fries"><b></b><b></b><b></b><b></b><b></b></i><i class="scene-sun"></i><i class="scene-tree"></i></div><div class="hero-copy"><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
 <div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
@@ -253,21 +253,7 @@ header .wrap{gap:10px}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const themeOptions=[['normal','普通'],['wa','和風'],['mario','マリオ風'],['mac','マック風'],['christmas','クリスマス風']];
-function applyTheme(id){
- const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
- document.documentElement.dataset.theme=selected[0];
- const next=themeOptions[(themeOptions.indexOf(selected)+1)%themeOptions.length];
- $('themeButton').textContent='テーマ変更';
- $('themeButton').setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
- try{localStorage.setItem('mentor-desk-theme',selected[0])}catch{}
-}
-let savedTheme='normal';try{savedTheme=localStorage.getItem('mentor-desk-theme')||'normal'}catch{}
-applyTheme(savedTheme);
-$('themeButton').onclick=()=>{
- const index=themeOptions.findIndex(theme=>theme[0]===document.documentElement.dataset.theme);
- applyTheme(themeOptions[(index+1)%themeOptions.length][0]);
-};
+
 const states=['未着手','進行中','完了'];
 const examples=[['進捗を報告する','終業前に、完了した作業・困りごと・明日の予定を共有する。'],['作業前に認識を合わせる','着手前に成果物・期限・完了条件を書き出し、先輩と確認する。'],['テスト結果を残す','実機テストの期待結果・実測結果・証跡をチケットに記録する。']];
 const key='mentor-desk-shofutaro-v1';let data={tasks:[],logs:[]},filter='すべて',commit,canSave=true;
