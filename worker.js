@@ -1,4 +1,5 @@
 import home from './index.html';
+import sharedHeader from './header.html';
 import game from './game.html';
 import dashboard from './coaching.html';
 
@@ -77,7 +78,7 @@ export default {
     const url = new URL(request.url);
     if (['/','/index.html','/coaching','/coaching/','/coaching.html','/game','/game/','/game.html'].includes(url.pathname) && request.method==='GET') {
       const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:dashboard;
-      return new Response(page.replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return new Response(page.replace('<!-- SHARED_HEADER -->',sharedHeader).replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
     const metaPath = '/api/board';
     const filePath = metaPath+BOARD;
