@@ -133,7 +133,42 @@ button{padding:6px 10px;border-radius:7px}
  .templategrid button{padding:9px 11px}
 }
 @media(max-width:380px){.metric{padding:8px;flex-wrap:wrap}.hero .hero-copy{max-width:calc(100% - 78px)}}
-</style><header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span></div></header>
+
+.theme-control{position:relative;flex-shrink:0}.theme-control summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px}.theme-menu{position:absolute;right:0;top:calc(100% + 8px);width:170px;padding:8px;background:var(--surface,#15261b);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #0005;display:grid;gap:4px}.theme-menu button{text-align:left}.theme-menu [aria-pressed=true]{outline:2px solid var(--lime);outline-offset:-2px}
+html[data-theme="wa"]{color-scheme:light;--bg:#eee8dc;--surface:#faf6ed;--card:#f3ecdf;--ink:#302d27;--muted:#6b6052;--lime:#9c342d;--line:#81715a35;--hero:#393e32;--hero-ink:#fff6df;--button-ink:#fff;--ring:#393e32}
+html[data-theme="mario"]{color-scheme:light;--bg:#cceeff;--surface:#fff9e9;--card:#ffefc6;--ink:#233552;--muted:#52627b;--lime:#c7352a;--line:#23355255;--hero:#236caa;--hero-ink:#fff;--button-ink:#fff;--ring:#236caa}
+html[data-theme="mac"]{color-scheme:light;--bg:#fff4da;--surface:#fffdf5;--card:#fff0c2;--ink:#44281e;--muted:#77594d;--lime:#b71e28;--line:#a5633933;--hero:#ba2029;--hero-ink:#fff9dc;--button-ink:#fff;--ring:#ba2029}
+html[data-theme="christmas"]{color-scheme:dark;--bg:#101f1d;--surface:#17332b;--card:#204037;--ink:#fff1d8;--muted:#b9cabb;--lime:#f3cb77;--line:#eac27c3d;--hero:#76242e;--hero-ink:#fff3d9;--button-ink:#392519;--ring:#76242e}
+html[data-theme]:not([data-theme="normal"]) body{background:var(--bg);color:var(--ink)}
+html[data-theme]:not([data-theme="normal"]) header{background:var(--surface);border-color:var(--line)}
+html[data-theme]:not([data-theme="normal"]) :is(.panel,.metric,dialog){background:var(--surface);border-color:var(--line);color:var(--ink)}
+html[data-theme]:not([data-theme="normal"]) :is(button,input,textarea,select,.templategrid button){background:var(--card);color:var(--ink);border-color:var(--line)}
+html[data-theme]:not([data-theme="normal"]) :is(.primary,.nav [aria-pressed=true],.mark){background:var(--lime);color:var(--button-ink)}
+html[data-theme]:not([data-theme="normal"]) :is(small,.details,.entry p,.entry small,.metric span,.status,.empty){color:var(--muted)}
+html[data-theme]:not([data-theme="normal"]) :is(.entry h3,.item h3){color:var(--ink)}
+html[data-theme]:not([data-theme="normal"]) .hero{background:var(--hero);color:var(--hero-ink)}
+html[data-theme]:not([data-theme="normal"]) .hero :is(p,.eyebrow){color:var(--hero-ink)}
+html[data-theme]:not([data-theme="normal"]) .hero canvas{display:none}
+html[data-theme]:not([data-theme="normal"]) .achievement{background:radial-gradient(closest-side,var(--ring) 84%,transparent 86%),conic-gradient(#ffe297 var(--progress,0%),#ffffff26 0)}
+html[data-theme]:not([data-theme="normal"]) .achievement :is(strong,small){color:var(--hero-ink)}
+html[data-theme]:not([data-theme="normal"]) .link{color:var(--lime);background:transparent}
+html[data-theme="wa"] body{background-image:repeating-linear-gradient(90deg,transparent 0 5px,#77654804 5px 6px)}
+html[data-theme="wa"] :is(.panel,.metric,.hero){border-radius:3px}
+html[data-theme="wa"] h1,html[data-theme="wa"] .hero h2{font-family:"Yu Mincho",serif}
+html[data-theme="wa"] .hero:after{width:100px;height:100px;right:20%;top:20%;background:#b24c4266;filter:none;animation:glow 12s ease-in-out infinite alternate}
+html[data-theme="mario"] :is(.panel,.metric,.hero,button){border-radius:3px;box-shadow:3px 3px 0 #23355240}
+html[data-theme="mario"] .hero{background-image:linear-gradient(0deg,#2c7a4533 0 8px,transparent 8px),repeating-linear-gradient(90deg,transparent 0 45px,#ffffff0c 45px 48px)}
+html[data-theme="mario"] .hero:after{content:"✦";display:grid;place-items:center;color:#ffde57;font-size:55px;width:65px;height:65px;right:20%;top:25%;background:transparent;filter:none;animation:coin-bob 2s steps(6) infinite}
+html[data-theme="mac"] .hero:after{width:80px;height:80px;border:10px solid #ffd550;border-radius:50%;right:22%;top:20%;filter:none;background:none;animation:coin-bob 3s ease-in-out infinite}
+html[data-theme="mac"] .primary{box-shadow:0 3px 0 #e8b64c}
+html[data-theme="christmas"] .hero:after{inset:-80px 0 0;width:100%;height:250%;border-radius:0;background-image:radial-gradient(circle,#fff9 1px,transparent 2px),radial-gradient(circle,#ffedbc9c 1.5px,transparent 2.5px);background-size:37px 43px,63px 71px;filter:none;animation:snowfall 12s linear infinite}
+html[data-theme="christmas"] .hero:after{z-index:-1}
+html[data-theme="christmas"] .panel{border-top-color:#d8ad5b}
+@keyframes coin-bob{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-12px) rotate(8deg)}}
+@keyframes snowfall{from{transform:translateY(-40px)}to{transform:translateY(100px)}}
+@media(max-width:720px){header .date{display:none}.theme-control{margin-left:auto}.wrap{gap:8px}.brand{font-size:18px}.hero:after{opacity:.5}}
+@media(prefers-reduced-motion:reduce){html[data-theme] .hero:after{animation:none!important}}
+</style><header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span><details class="theme-control" id="themeControl"><summary id="themeLabel">テーマ · 普通</summary><div class="theme-menu" id="themeMenu" aria-label="デザインテーマ"></div></details></div></header>
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div class="hero-copy"><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
 <div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
@@ -144,6 +179,23 @@ button{padding:6px 10px;border-radius:7px}
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
+const themeOptions=[['normal','普通'],['wa','和風'],['mario','マリオ風'],['mac','マック風'],['christmas','クリスマス風']];
+function applyTheme(id){
+ const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
+ document.documentElement.dataset.theme=selected[0];
+ $('themeLabel').textContent='テーマ · '+selected[1];
+ for(const button of $('themeMenu').children)button.setAttribute('aria-pressed',String(button.dataset.theme===selected[0]));
+ try{localStorage.setItem('mentor-desk-theme',selected[0])}catch{}
+}
+for(const [id,name] of themeOptions){
+ const button=document.createElement('button');button.type='button';button.textContent=name;button.dataset.theme=id;
+ button.onclick=()=>{applyTheme(id);$('themeControl').open=false};
+ $('themeMenu').append(button);
+}
+let savedTheme='normal';try{savedTheme=localStorage.getItem('mentor-desk-theme')||'normal'}catch{}
+applyTheme(savedTheme);
+document.addEventListener('click',e=>{if(!$('themeControl').contains(e.target))$('themeControl').open=false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('themeControl').open=false;$('themeLabel').focus()}});
 const states=['未着手','進行中','完了'];
 const examples=[['進捗を報告する','終業前に、完了した作業・困りごと・明日の予定を共有する。'],['作業前に認識を合わせる','着手前に成果物・期限・完了条件を書き出し、先輩と確認する。'],['テスト結果を残す','実機テストの期待結果・実測結果・証跡をチケットに記録する。']];
 const key='mentor-desk-shofutaro-v1';let data={tasks:[],logs:[]},filter='すべて',commit,canSave=true;
