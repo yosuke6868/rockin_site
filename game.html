@@ -44,15 +44,39 @@ html[data-theme]:not([data-theme="normal"]) .cell.near{border-color:var(--ink)}
 html[data-theme="mario"] :is(.board,.cell,aside){border-radius:2px}
 html[data-theme="wa"] :is(h1,aside h2){font-family:"Yu Mincho",serif}
 html[data-theme="christmas"] .board{box-shadow:0 0 30px #f3cb7718}
+
+/* Align the play area with the shared header; size the sidebar to its content. */
+main{max-width:1120px;padding:18px 4vw 32px}
+.layout{grid-template-columns:minmax(0,510px) minmax(210px,280px);align-items:start;gap:20px}
+.layout>div{min-width:0}
+aside{align-self:start}
+.stats span{white-space:nowrap}
+#message{min-height:2.8em;margin:10px 0;overflow-wrap:anywhere}
+dialog{max-height:calc(100dvh - 24px);overflow:auto;padding:20px}
+/* A unique silhouette plus double outline identifies the player in every theme. */
+html[data-theme] .board .cell.player{position:relative;background:#082c50;color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px #087bff,inset 0 0 0 2px #082c50;animation:none;z-index:1}
+.cell.player::after{content:"";position:absolute;inset:3px;border:1px solid #71c5ff;border-radius:2px;pointer-events:none}
+.drone-icon{width:68%;height:68%;display:block;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:650px){
+ main{padding:10px 12px calc(152px + env(safe-area-inset-bottom,0px))}
+ .layout{grid-template-columns:1fr;gap:6px}
+ .stats{gap:4px}.stats span{font-size:12px;padding:4px 6px}
+ main>p,#message,.legend,.help{font-size:13px}
+ .board{width:min(100%,max(210px,calc(100svh - 340px)))}
+ .game-controls{gap:10px;padding-inline:12px}
+ .game-controls .actions button{min-height:44px}
+}
+
 </style>
 <!-- SHARED_HEADER -->
 <main><h1>探索ドローン</h1><p>未知の区画から、鍵とデータを持ち帰ろう。</p>
 <div class="stats"><span id="stage"></span><span id="battery"></span><span id="loot"></span><span id="score"></span></div>
 <div class="layout"><div><div id="board" class="board" role="group" aria-label="探索マップ"></div><div id="message" role="status" aria-live="polite"></div></div>
-<aside><div><h2>操作</h2><p>隣のマスをタップ、または盤面をスワイプして移動。矢印キー・WASDも使えます。</p></div><div class="game-controls"><div class="actions"><button id="scan">スキャン −3</button><button id="next" hidden>次の区画へ →</button><button id="restart">最初から</button></div><div class="pad"><button class="up" data-dir="0,-1" aria-label="上へ">↑</button><button class="left" data-dir="-1,0" aria-label="左へ">←</button><button data-dir="0,1" aria-label="下へ">↓</button><button data-dir="1,0" aria-label="右へ">→</button></div></div><div class="legend">◆ データ　⚿ 鍵　⚡ 充電＋8<br>▲ 危険 −4　▦ 壁　▣ 出口<br>✦ ドローン　· 通路</div></aside></div>
+<aside><div><h2>操作</h2><p>隣のマスをタップ、または盤面をスワイプして移動。矢印キー・WASDも使えます。</p></div><div class="game-controls"><div class="actions"><button id="scan">スキャン −3</button><button id="next" hidden>次の区画へ →</button><button id="restart">最初から</button></div><div class="pad"><button class="up" data-dir="0,-1" aria-label="上へ">↑</button><button class="left" data-dir="-1,0" aria-label="左へ">←</button><button data-dir="0,1" aria-label="下へ">↓</button><button data-dir="1,0" aria-label="右へ">→</button></div></div><div class="legend">◆ データ　⚿ 鍵　⚡ 充電＋8<br>▲ 危険 −4　▦ 壁　▣ 出口<br>二重枠のドローン＝現在地　· 通路</div></aside></div>
 <details class="help"><summary>操作・ルール・攻略</summary><p>スマホでは下の方向ボタン、盤面のスワイプ、隣マスのタップで移動できます。移動はバッテリーを1消費。各区画で鍵1個とデータ3個を回収して右下の出口へ。移動すると周囲が見え、スキャンは周囲2マス先まで調べられます。危険地帯は入るたび追加で4消費。壁へは進めません。充電とアイテムは1回限り。出口の条件達成を先に判定するので、最後の1エネルギーでも帰還できます。5区画を突破するとクリア。得点はデータと帰還時の残量で加算されます。</p></details>
 <p id="best" class="help"></p>
 </main><dialog id="confirm"><h2>最初からやり直す？</h2><p>現在の探索とスコアがリセットされます。</p><button id="cancel">続ける</button> <button id="confirmRestart">やり直す</button></dialog>
+<template id="droneMarker"><svg class="drone-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M13 13l14 14M27 13L13 27"/><circle cx="10" cy="10" r="6"/><circle cx="30" cy="10" r="6"/><circle cx="10" cy="30" r="6"/><circle cx="30" cy="30" r="6"/><path d="M20 12l6 8-6 8-6-8z" fill="currentColor"/></svg></template>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),size=7;
@@ -95,7 +119,9 @@ function render(){
  const near=neighbors(pos);
  $('board').replaceChildren(...map.map((type,i)=>{const b=document.createElement('button');const visible=seen.has(i);
  b.className='cell '+(i===pos?'player':visible?type:'unknown')+(near.includes(i)?' near':'');
- b.textContent=i===pos?'✦':visible?icons[type]:'';
+ if(i===pos){
+  b.append($('droneMarker').content.cloneNode(true));
+ }else b.textContent=visible?icons[type]:'';
  b.setAttribute('aria-label', (Math.floor(i/7)+1)+'行'+(i%7+1)+'列 '+(i===pos?'現在地':visible?labels[type]:'未探索'));
  b.disabled=ended||!near.includes(i);b.onclick=()=>move(i);return b}));
  $('next').hidden=!(ended&&pos===48&&items===3&&hasKey&&level<5);

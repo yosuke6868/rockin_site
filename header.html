@@ -12,6 +12,19 @@ html[data-theme="christmas"]{color-scheme:dark;--bg:#101f1d;--surface:#17332b;--
 #siteHeader #themeButton{margin-left:auto;cursor:pointer;font:600 12px system-ui;padding:7px 11px;border-radius:8px;border:1px solid var(--line,#ffffff30);background:var(--card,#25342e);color:var(--ink,#e9f4e9);white-space:nowrap}
 #siteHeader :focus-visible{outline:3px solid var(--lime,#d0fa88);outline-offset:3px}
 @media(max-width:600px){#siteHeader #today{display:none}#siteHeader .site-nav{gap:10px;padding:8px 12px}#siteHeader .site-brand{font-size:17px}}
+
+/* Shared layout baseline, including short pages and narrow screens. */
+html{min-height:100%}
+body{min-height:100vh;min-height:100svh;background-repeat:no-repeat}
+#siteHeader{font-family:system-ui,sans-serif;line-height:1.5}
+#siteHeader .site-nav{gap:12px}
+#siteHeader .site-home,#siteHeader #themeButton{min-height:36px;display:inline-flex;align-items:center}
+#siteHeader #themeButton{margin-left:0;flex-shrink:0}
+#siteHeader #today{margin-left:auto}
+@media(max-width:600px){#siteHeader .site-nav{gap:8px}#siteHeader #themeButton{margin-left:auto}}
+@media(max-width:350px){#siteHeader .site-nav{gap:6px;padding-inline:8px}#siteHeader .site-brand{font-size:16px}#siteHeader .site-home{font-size:11px}#siteHeader #themeButton{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
 </style>
 <header id="siteHeader"><nav class="site-nav" aria-label="共通ナビゲーション"><a class="site-brand" href="/">Mentor Desk</a><a class="site-home" href="/">← ホームへ戻る</a><span id="today"></span><button type="button" id="themeButton">テーマ変更</button></nav></header>
 <script>
