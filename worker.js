@@ -51,7 +51,7 @@ export default {
     const url = new URL(request.url);
     if (!ctx.access) return json({error:'Sign-in required'},403);
     if (url.pathname==='/' && request.method==='GET') {
-      return new Response(dashboard,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return new Response(dashboard.replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
     const metaPath = '/api/board';
     const filePath = metaPath+BOARD;

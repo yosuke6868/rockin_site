@@ -7,7 +7,7 @@
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div></section>
 <div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
-<details class="panel" id="syncBox" style="margin-bottom:16px"><summary>端末間同期　<small id="cloudState" role="status">確認中</small></summary><div id="syncActions"><button id="syncNow">今すぐ同期</button> <a href="https://mentor-desk-sync.tropadrah5041725.workers.dev/" id="cloudLink">同期版を開く</a> <button id="exportData">端末の記録を書き出す</button> <label id="importLabel" hidden>端末の記録を取り込む<input id="importData" type="file" accept=".json,application/json"></label></div></details><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
+<details class="panel" id="syncBox" style="margin-bottom:16px"><summary>端末間同期　<small id="cloudState" role="status">確認中</small></summary><div id="syncActions"><button id="syncNow">今すぐ同期</button> <button type="button" id="cloudLink">同期版を開く</button> <button id="exportData">端末の記録を書き出す</button> <label id="importLabel" hidden>端末の記録を取り込む<input id="importData" type="file" accept=".json,application/json"></label></div></details><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
 <section class="panel"><div class="row"><h2>面談ログ</h2><button id="newLog">＋ 記録</button></div><div id="logs"></div></section></div>
 <section class="panel templates"><div class="row"><h2>課題のテンプレート</h2></div><div class="templategrid" id="examples"></div></section><p class="status" role="status" id="saveStatus"></p></main>
 <dialog id="modal"><form id="editor"><h2 id="formTitle"></h2><div id="fields" style="display:grid;gap:12px"></div><div class="actions"><button type="button" id="cancel">キャンセル</button><button class="primary">保存</button></div></form></dialog>
@@ -130,7 +130,16 @@ async function sync(){
  }catch(e){if(session===s){status('同期できません　'+e.message);$('syncBox').open=true}}
  finally{busy=false;if(queued&&session)queueSync()}
 }
-const onWorker=location.origin==='https://mentor-desk-sync.tropadrah5041725.workers.dev';
+const onWorker=document.documentElement.hasAttribute('data-sync-enabled');
+$('cloudLink').onclick=()=>{
+ const address=prompt('同期版のHTTPS URLを入力してください。');
+ if(!address)return;
+ try{
+  const url=new URL(address.trim());
+  if(url.protocol!=='https:'||url.username||url.password)throw Error();
+  location.assign(url.origin);
+ }catch{status('有効なHTTPS URLを入力してください。')}
+};
 try{localStorage.removeItem('rockin_site:mentor-desk-data:credential')}catch{}
 $('cloudLink').hidden=onWorker;
 $('syncNow').hidden=!onWorker;
