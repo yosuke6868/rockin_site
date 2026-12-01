@@ -230,7 +230,19 @@ html[data-theme="christmas"] .hero{border:1px solid #d5b364;background:radial-gr
 @media(prefers-reduced-motion:reduce){.theme-scene i{animation:none!important}}
 @media(max-width:380px){#achievementToast{padding:9px 12px;font-size:13px}}
 .home-link{color:inherit;text-decoration:none}.home-link:hover{color:var(--lime)}
-</style><header><div class="wrap"><b class="mark">↗</b><a class="brand home-link" href="/">Mentor Desk</a><small>育成ワークスペース</small><span class="date" id="today"></span><button type="button" class="theme-control" id="themeButton">テーマ変更 · 普通</button></div></header>
+
+#themeButton{white-space:nowrap;flex-shrink:0}
+header .wrap{gap:10px}
+.home-return{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid var(--line);border-radius:7px;text-decoration:none;color:var(--ink);font-size:12px;white-space:nowrap}
+.home-return:hover{background:var(--card,#25342e)}
+@media(max-width:720px){header .wrap{flex-wrap:wrap;height:auto;min-height:48px;padding-top:8px;padding-bottom:8px;gap:8px}header .brand{font-size:16px}header .mark{display:none}header .date,header .wrap small{display:none}#themeButton{margin-left:auto}.home-return{padding:5px 8px}}
+
+.metrics{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.metric{flex:0 0 auto;display:inline-flex;flex-wrap:nowrap;justify-content:flex-start;gap:10px;padding:6px 12px;min-width:0;border-radius:8px}
+.metric span{white-space:nowrap;font-size:11px}
+.metric b{white-space:nowrap;font-size:22px;line-height:1.1;margin:0}
+@media(max-width:400px){.metrics{gap:5px}.metric{padding:6px 8px;gap:6px}.metric b{font-size:20px}.metric span{font-size:10px}}
+</style><header><div class="wrap"><b class="mark">↗</b><a class="brand home-link" href="/">Mentor Desk</a><a class="home-return" href="/">← ホームへ戻る</a><span class="date" id="today"></span><button type="button" class="theme-control" id="themeButton">テーマ変更</button></div></header>
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div class="theme-scene" aria-hidden="true"><i class="scene-cloud"></i><i class="scene-block">?</i><i class="scene-pipe"></i><i class="scene-arches"></i><i class="scene-fries"><b></b><b></b><b></b><b></b><b></b></i><i class="scene-sun"></i><i class="scene-tree"></i></div><div class="hero-copy"><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
 <div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
@@ -246,7 +258,7 @@ function applyTheme(id){
  const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
  document.documentElement.dataset.theme=selected[0];
  const next=themeOptions[(themeOptions.indexOf(selected)+1)%themeOptions.length];
- $('themeButton').textContent='テーマ変更 · '+selected[1];
+ $('themeButton').textContent='テーマ変更';
  $('themeButton').setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
  try{localStorage.setItem('mentor-desk-theme',selected[0])}catch{}
 }
