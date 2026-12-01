@@ -1,4 +1,5 @@
 import home from './index.html';
+import game from './game.html';
 import dashboard from './coaching.html';
 
 const APP_ID = '6010149';
@@ -74,8 +75,8 @@ function validBoard(content) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
-    if (['/','/index.html','/coaching','/coaching/','/coaching.html'].includes(url.pathname) && request.method==='GET') {
-      const page=['/','/index.html'].includes(url.pathname)?home:dashboard;
+    if (['/','/index.html','/coaching','/coaching/','/coaching.html','/game','/game/','/game.html'].includes(url.pathname) && request.method==='GET') {
+      const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:dashboard;
       return new Response(page.replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
     const metaPath = '/api/board';
