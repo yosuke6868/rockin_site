@@ -1,81 +1,30 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>探索ドローン | Mentor Desk</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#08131c;color:#dcecf1;font:14px/1.6 system-ui,sans-serif}header,main{max-width:900px;margin:auto;padding:16px 20px}header{display:flex;justify-content:space-between;border-bottom:1px solid #24404d}a{color:#92e9df}h1{font-size:28px;margin:0}p{margin:6px 0 15px;color:#a0bec9}button{font:inherit;cursor:pointer;color:#e3f4f6;background:#193744;border:1px solid #345564;border-radius:8px;padding:8px 14px}button:hover{background:#275263}button:disabled{opacity:.4;cursor:default}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.stats span{background:#142b36;padding:7px 12px;border-radius:8px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:20px}.board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:510px;background:#0e222d;padding:10px;border:1px solid #294c60;border-radius:16px}.cell{aspect-ratio:1;padding:0;min-width:0;font-size:22px;border-radius:7px;background:#102735;border-color:#1b3948;display:grid;place-items:center}.cell.unknown{background:repeating-linear-gradient(135deg,#0b1d28 0 5px,#10222c 5px 6px);color:#466575}.cell.player{background:#9af2dd;color:#10332b;box-shadow:0 0 20px #75ffe333}.cell.wall{background:#345065}.cell.hazard{background:#743946}.cell.exit{border-color:#c7af69}.cell.near{border-color:#6ea6b2}aside{background:#10232d;padding:16px;border:1px solid #244656;border-radius:12px}aside h2{font-size:15px;margin:0 0 8px}.pad{display:grid;grid-template-columns:repeat(3,46px);gap:5px;justify-content:center;margin:16px 0}.pad button{padding:9px}.pad .up{grid-column:2}.pad .left{grid-column:1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}#message{min-height:48px;margin:14px 0;color:#b8f6df}#next{background:#9af2dd;color:#13372c}.legend{font-size:12px;color:#a4c4d0}.help{margin-top:18px;font-size:13px}dialog{background:#112b38;color:#efffff;border:1px solid #70d3ca;border-radius:15px;padding:24px;max-width:min(450px,90vw)}dialog::backdrop{background:#030b13bb}button:focus-visible,a:focus-visible{outline:3px solid #f5d477;outline-offset:3px}@media(max-width:650px){.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:10px}.board{max-width:none}.pad{margin:0}.legend{grid-column:1/-1}main{padding:14px}.cell{font-size:20px}}@media(prefers-reduced-motion:no-preference){.cell.player{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{box-shadow:0 0 14px #75ffe388}}}
-
-button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.cell:disabled{opacity:1}
-.cell.player{border:2px solid #edfff8}
-.board{touch-action:none;user-select:none;-webkit-user-select:none}
-.game-controls .actions{margin:0 0 12px}
-@media(max-width:650px){
- header{padding:8px 14px;font-size:12px}
- main{padding:10px 12px;padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))}
- h1{font-size:22px}
- main>p{font-size:12px;margin:2px 0 8px}
- .stats{gap:5px;margin:8px 0 10px}
- .stats span{padding:4px 8px;font-size:11px}
- .layout{gap:8px}
- .board{width:min(100%,max(210px,calc(100svh - 340px)));margin:auto;gap:3px;padding:6px;border-radius:10px}
- .cell{font-size:clamp(15px,4vw,22px);border-radius:4px}
- #message{font-size:12px;min-height:34px;margin:8px 0}
- aside{display:block;padding:8px 10px;font-size:12px}
- aside>div:first-child{display:none}
- .legend{font-size:11px}
- .game-controls{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-around;gap:14px;background:#102530f5;backdrop-filter:blur(14px);border-top:1px solid #426575;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 28px #0004}
- .game-controls .actions{margin:0;display:grid;gap:5px}
- .game-controls .actions button{min-height:40px;padding:7px 13px;font-size:12px}
- .pad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,46px);gap:4px;margin:0}
- .pad button{font-size:23px;padding:0;background:#234b5a}
- .pad button:active{background:#6fbfaf;color:#092321}
- .help{margin-top:10px}
-}
-
-html[data-theme]:not([data-theme="normal"]) body{background:var(--bg);color:var(--ink)}
-html[data-theme]:not([data-theme="normal"]) :is(aside,.stats span,dialog,.board,.game-controls){background:var(--surface);color:var(--ink);border-color:var(--line)}
-html[data-theme]:not([data-theme="normal"]) button{background:var(--card);color:var(--ink);border-color:var(--line)}
-html[data-theme]:not([data-theme="normal"]) :is(p,.legend,.help){color:var(--muted)}
-html[data-theme]:not([data-theme="normal"]) #message{color:var(--ink)}
-html[data-theme]:not([data-theme="normal"]) .cell.unknown{background:repeating-linear-gradient(135deg,var(--bg) 0 5px,var(--card) 5px 6px)}
-html[data-theme]:not([data-theme="normal"]) .cell.player{background:var(--lime);color:var(--button-ink);border-color:var(--ink)}
-html[data-theme]:not([data-theme="normal"]) .cell.wall{background:var(--muted)}
-html[data-theme]:not([data-theme="normal"]) .cell.hazard{background:#a52d3d;color:white}
-html[data-theme]:not([data-theme="normal"]) .cell.near{border-color:var(--ink)}
-html[data-theme="mario"] :is(.board,.cell,aside){border-radius:2px}
-html[data-theme="wa"] :is(h1,aside h2){font-family:"Yu Mincho",serif}
-html[data-theme="christmas"] .board{box-shadow:0 0 30px #f3cb7718}
-
-/* Align the play area with the shared header; size the sidebar to its content. */
-main{max-width:1120px;padding:18px 4vw 32px}
-.layout{grid-template-columns:minmax(0,510px) minmax(210px,280px);align-items:start;gap:20px}
-.layout>div{min-width:0}
-aside{align-self:start}
-.stats span{white-space:nowrap}
-#message{min-height:2.8em;margin:10px 0;overflow-wrap:anywhere}
-dialog{max-height:calc(100dvh - 24px);overflow:auto;padding:20px}
-/* A unique silhouette plus double outline identifies the player in every theme. */
-html[data-theme] .board .cell.player{position:relative;background:#082c50;color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px #087bff,inset 0 0 0 2px #082c50;animation:none;z-index:1}
-.cell.player::after{content:"";position:absolute;inset:3px;border:1px solid #71c5ff;border-radius:2px;pointer-events:none}
-.drone-icon{width:68%;height:68%;display:block;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:650px){
- main{padding:10px 12px calc(152px + env(safe-area-inset-bottom,0px))}
- .layout{grid-template-columns:1fr;gap:6px}
- .stats{gap:4px}.stats span{font-size:12px;padding:4px 6px}
- main>p,#message,.legend,.help{font-size:13px}
- .board{width:min(100%,max(210px,calc(100svh - 340px)))}
- .game-controls{gap:10px;padding-inline:12px}
- .game-controls .actions button{min-height:44px}
-}
-
+:root{--bg:#08131c;--surface:#10232d;--card:#193744;--ink:#dcecf1;--muted:#a0bec9;--line:#345564;--lime:#9af2dd;--button-ink:#13372c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}button{font:inherit;cursor:pointer;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 12px;min-height:44px}button:hover{filter:brightness(1.12)}button:disabled{opacity:.4;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid var(--lime);outline-offset:2px}a{color:var(--lime)}[hidden]{display:none!important}
+main{max-width:760px;margin:auto;padding:10px 16px max(10px,env(safe-area-inset-bottom));height:calc(100svh - var(--header-height,96px));min-height:470px;display:flex;flex-direction:column;gap:8px}.game-title{display:flex;align-items:center;justify-content:space-between;gap:12px}.game-title h1{font-size:20px;margin:0}.game-title button{font-size:14px;padding:6px 12px}.stats{display:flex;justify-content:space-between;gap:6px;font-size:14px;font-variant-numeric:tabular-nums}.stats span{white-space:nowrap}.objective{margin:0;color:var(--muted);font-size:14px}.arena{flex:1;min-height:190px;display:flex;justify-content:center;align-items:center;overflow:visible}.board{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:4px;width:var(--board-size,280px);height:var(--board-size,280px);max-width:480px;max-height:480px;padding:7px;background:var(--surface);border:1px solid var(--line);border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}.cell{min-height:0;min-width:0;padding:0;font-size:clamp(16px,3.6vw,23px);border-radius:5px;display:grid;place-items:center}.cell:disabled{opacity:1}.cell.unknown{background:repeating-linear-gradient(135deg,var(--bg) 0 6px,var(--surface) 6px 8px);border-color:var(--line)}.cell.near{border:2px solid var(--ink)}.cell.wall{background:var(--muted);color:var(--bg)}.cell.hazard{background:#a52d3d;color:#fff}.cell.exit{border:2px solid #d9a540}.board .cell.player{position:relative;background:#082c50;color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px #087bff,inset 0 0 0 2px #082c50;z-index:1}.cell.player::after{content:"";position:absolute;inset:3px;border:1px solid #71c5ff;border-radius:2px;pointer-events:none}.drone-icon{width:68%;height:68%;display:block;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#message{font-size:14px;line-height:1.4;min-height:2.8em;margin:0;display:flex;align-items:center}#next{background:var(--lime);color:var(--button-ink);width:100%}.game-controls{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid var(--line);padding-top:8px}.actions{display:grid;gap:6px}.actions button{font-size:14px}.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,44px);gap:4px}.pad button{font-size:25px;padding:0;line-height:1}.pad .up{grid-column:2}.pad .left{grid-column:1}.pad button:active{background:var(--lime);color:var(--button-ink)}.rules-hint{color:var(--muted);font-size:12px;margin:0}dialog{width:min(430px,calc(100vw - 24px));max-height:calc(100svh - 24px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px}dialog::backdrop{background:#030b13ba;backdrop-filter:blur(4px)}dialog h2{margin:0 0 8px;font-size:23px}dialog p{margin:8px 0}dialog ol{padding-left:22px;margin:16px 0}dialog li{margin:10px 0}dialog details{font-size:14px;margin-top:12px}dialog summary{cursor:pointer}.rule-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;padding:12px 0;border-block:1px solid var(--line)}.dialog-actions{display:flex;gap:8px;margin-top:16px}.dialog-actions button{flex:1}#startGame{background:var(--lime);color:var(--button-ink)}#best{font-size:13px;color:var(--muted)}html[data-theme="mario"] .board,html[data-theme="mario"] .cell{border-radius:2px}
+@media(max-width:360px){dialog{padding:16px}dialog h2{font-size:20px}dialog ol{margin:10px 0}dialog li{margin:6px 0}.rule-legend{gap:5px;font-size:13px}main{padding-inline:10px;gap:6px}.stats{font-size:13px}.game-title h1{font-size:19px}.pad{grid-template-columns:repeat(3,44px)}.objective{font-size:13px}}
 </style>
 <!-- SHARED_HEADER -->
-<main><h1>探索ドローン</h1><p>未知の区画から、鍵とデータを持ち帰ろう。</p>
-<div class="stats"><span id="stage"></span><span id="battery"></span><span id="loot"></span><span id="score"></span></div>
-<div class="layout"><div><div id="board" class="board" role="group" aria-label="探索マップ"></div><div id="message" role="status" aria-live="polite"></div></div>
-<aside><div><h2>操作</h2><p>隣のマスをタップ、または盤面をスワイプして移動。矢印キー・WASDも使えます。</p></div><div class="game-controls"><div class="actions"><button id="scan">スキャン −3</button><button id="next" hidden>次の区画へ →</button><button id="restart">最初から</button></div><div class="pad"><button class="up" data-dir="0,-1" aria-label="上へ">↑</button><button class="left" data-dir="-1,0" aria-label="左へ">←</button><button data-dir="0,1" aria-label="下へ">↓</button><button data-dir="1,0" aria-label="右へ">→</button></div></div><div class="legend">◆ データ　⚿ 鍵　⚡ 充電＋8<br>▲ 危険 −4　▦ 壁　▣ 出口<br>二重枠のドローン＝現在地　· 通路</div></aside></div>
-<details class="help"><summary>操作・ルール・攻略</summary><p>スマホでは下の方向ボタン、盤面のスワイプ、隣マスのタップで移動できます。移動はバッテリーを1消費。各区画で鍵1個とデータ3個を回収して右下の出口へ。移動すると周囲が見え、スキャンは周囲2マス先まで調べられます。危険地帯は入るたび追加で4消費。壁へは進めません。充電とアイテムは1回限り。出口の条件達成を先に判定するので、最後の1エネルギーでも帰還できます。5区画を突破するとクリア。得点はデータと帰還時の残量で加算されます。</p></details>
-<p id="best" class="help"></p>
-</main><dialog id="confirm"><h2>最初からやり直す？</h2><p>現在の探索とスコアがリセットされます。</p><button id="cancel">続ける</button> <button id="confirmRestart">やり直す</button></dialog>
+<style>
+/* Keep the shared navigation, with a compact game-only rhythm. */
+#siteHeader{position:relative}#siteHeader .site-nav{min-height:52px;padding-block:4px}#siteHeader .site-brand{font-size:18px}
+@media(max-width:640px){#siteHeader .site-nav{gap:0 8px;padding:4px 12px 0}#siteHeader .site-links{gap:18px}#siteHeader .site-links a{min-height:32px;padding-block:4px}#siteHeader #themeButton{min-height:36px;padding:6px 10px}}
+</style>
+<main>
+<div class="game-title"><h1>探索ドローン</h1><button id="showRules">遊び方</button></div>
+<div class="stats" aria-label="探索状況"><span id="stage"></span><span id="battery"></span><span id="loot"></span><span id="score"></span></div>
+<p class="objective">鍵1個と◆3個を集めて、右下の▣へ。</p>
+<div class="arena"><div id="board" class="board" role="group" aria-label="探索マップ"></div></div>
+<div id="message" role="status" aria-live="polite"></div>
+<button id="next" hidden>次の区画へ</button>
+<div class="game-controls"><div class="actions"><button id="scan">スキャン −3</button><button id="restart">やり直す</button></div><div class="pad" role="group" aria-label="移動操作"><button class="up" data-dir="0,-1" aria-label="上へ">↑</button><button class="left" data-dir="-1,0" aria-label="左へ">←</button><button data-dir="0,1" aria-label="下へ">↓</button><button data-dir="1,0" aria-label="右へ">→</button></div></div>
+<p class="rules-hint">方向ボタン・隣マスのタップ・スワイプで移動</p>
+</main>
+<dialog id="rules" aria-labelledby="rulesTitle"><h2 id="rulesTitle" tabindex="-1" autofocus>探索ドローンの遊び方</h2><p>電力が尽きる前に、アイテムを集めて脱出！</p><ol><li><strong>方向ボタンで1マスずつ移動。</strong><br>青い二重枠のドローンがあなた。</li><li><strong>鍵1個とデータ◆3個を回収。</strong><br>右下の出口▣を目指そう。</li><li><strong>5区画から帰還すればクリア。</strong><br>移動は電力−1。残量を見ながらルートを選ぼう。</li></ol><details><summary>マスの意味・スキャン・得点</summary><div class="rule-legend"><span>◆ データ：＋100点</span><span>⚿ 鍵：出口に必要</span><span>⚡ 充電：＋8</span><span>▲ 危険：追加−4</span><span>▦ 壁：通れない</span><span>▣ 出口：右下</span></div><p>スキャンは電力−3で周囲2マス先まで確認。充電は1回限り、危険は入るたび消費します。</p><p>PCは矢印キー・WASDで移動。帰還時の残量×10点がボーナス。</p><p id="best"></p></details><div class="dialog-actions"><button id="startGame">探索を始める</button></div></dialog>
+<dialog id="confirm" aria-labelledby="restartTitle"><h2 id="restartTitle">最初からやり直す？</h2><p>現在の探索とスコアがリセットされます。</p><div class="dialog-actions"><button id="cancel">続ける</button><button id="confirmRestart">やり直す</button></div></dialog>
 <template id="droneMarker"><svg class="drone-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M13 13l14 14M27 13L13 27"/><circle cx="10" cy="10" r="6"/><circle cx="30" cy="10" r="6"/><circle cx="10" cy="30" r="6"/><circle cx="30" cy="30" r="6"/><path d="M20 12l6 8-6 8-6-8z" fill="currentColor"/></svg></template>
 <script>
 'use strict';
@@ -112,7 +61,7 @@ function move(target){
  say(text);render()
 }
 function render(){
- $('stage').textContent='区画 '+level+' / 5';$('battery').textContent='⚡ '+energy;$('loot').textContent='◆ '+items+'/3　⚿ '+(hasKey?'取得済':'未取得');$('score').textContent=points+' pt';
+ $('stage').textContent='区画 '+level+' / 5';$('battery').textContent='⚡ '+energy;$('loot').textContent='◆ '+items+'/3　⚿ '+(hasKey?'✓':'−');$('score').textContent=points+' pt';
  $('best').textContent='この端末のベスト '+best+' pt';
  const labels={'.':'通路',wall:'壁',hazard:'危険',charge:'充電',key:'鍵',data:'データ',exit:'出口'};
  const icons={'.':'·',wall:'▦',hazard:'▲',charge:'⚡',key:'⚿',data:'◆',exit:'▣'};
@@ -147,10 +96,21 @@ $('board').addEventListener('pointercancel',()=>{gesture=null});
 $('board').addEventListener('pointerleave',()=>{gesture=null});
 $('board').addEventListener('click',e=>{if(Date.now()<suppressTapUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
 
-document.addEventListener('keydown',e=>{if($('confirm').open||e.ctrlKey||e.metaKey||e.altKey)return;const keys={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};const dir=keys[e.key];if(dir){e.preventDefault();direction(...dir)}});
+document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.closest('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;const keys={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};const dir=keys[e.key];if(dir){e.preventDefault();direction(...dir)}});
 $('scan').onclick=()=>{if(ended||energy<=3)return;energy-=3;reveal(2);say('周囲2マスをスキャン。バッテリー −3');render()};
 $('next').onclick=()=>{if(!$('next').hidden){level++;startLevel()}};
 $('restart').onclick=()=>$('confirm').showModal();$('cancel').onclick=()=>$('confirm').close();
 $('confirmRestart').onclick=()=>{$('confirm').close();level=1;points=0;startLevel()};
 startLevel();
+$('showRules').onclick=()=>{$('startGame').textContent='探索に戻る';$('rules').showModal()};
+$('startGame').onclick=()=>$('rules').close();
+$('rules').showModal();
+const arena=document.querySelector('.arena');
+function fitGame(){
+ document.documentElement.style.setProperty('--header-height',document.getElementById('siteHeader').getBoundingClientRect().height+'px');
+ const box=arena.getBoundingClientRect();
+ $('board').style.setProperty('--board-size',Math.floor(Math.min(box.width,box.height,480))+'px');
+}
+if('ResizeObserver' in window){const observer=new ResizeObserver(fitGame);observer.observe(arena);observer.observe(document.getElementById('siteHeader'));}
+window.addEventListener('resize',fitGame);fitGame();
 </script></html>
