@@ -1,7 +1,8 @@
+import dashboard from './index.html';
+
 const APP_ID = '6010149';
 const REPO = 'https://api.github.com/repos/yosuke6868/mentor-desk-data';
 const BOARD = '/contents/mentor-desk-v1.json';
-const PAGE = 'https://raw.githubusercontent.com/yosuke6868/rockin_site/493801ed5cde209aef956d7336e76af0fdf590af/index.html';
 const utf8 = new TextEncoder();
 let cachedToken;
 
@@ -50,9 +51,7 @@ export default {
     const url = new URL(request.url);
     if (!ctx.access) return json({error:'Sign-in required'},403);
     if (url.pathname==='/' && request.method==='GET') {
-      const page = await fetch(PAGE);
-      if (!page.ok) return json({error:'Dashboard unavailable'},502);
-      return new Response(page.body,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return new Response(dashboard,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
     const metaPath = '/api/board';
     const filePath = metaPath+BOARD;
