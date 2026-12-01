@@ -1,12 +1,18 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b31"><title>ｼｮﾌﾀﾛｳの育成ダッシュボード</title>
+<script>
+const SYNC_CONFIG = Object.freeze({
+  repository: "yosuke6868/mentor-desk-data",
+  token: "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"
+});
+</script>
 <style>
 *{box-sizing:border-box}html{color-scheme:light;scroll-behavior:smooth}body{margin:0;background:#f2f4ee;color:#193b30;font:15px/1.65 "Inter","Yu Gothic UI",Meiryo,sans-serif}header{background:#fcfdf9;border-bottom:1px solid #d4dcd1}.wrap,main{max-width:1200px;margin:auto;padding:0 4vw}header .wrap,.row,.heading,.metrics,.nav{display:flex;align-items:center;gap:12px}.wrap{height:64px}.brand{font-size:21px;font-weight:850;letter-spacing:-1px}.mark{background:#1e4a37;color:#d8fd7f;border-radius:9px;padding:0 9px;font-size:24px}.date{margin-left:auto;font:12px monospace}.heading{justify-content:space-between;margin:35px 0 20px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.05em}small,.sub{color:#617267;font-size:12px}.hero{position:relative;isolation:isolate;overflow:hidden;background:#123b31;color:white;border-radius:20px;padding:30px 34px;min-height:214px;display:flex;align-items:center}.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.hero h2{font-size:clamp(23px,3vw,34px);line-height:1.35;margin:12px 0}.hero p{color:#d4e4db;max-width:560px}.eyebrow{font:700 11px/1.4 monospace;letter-spacing:.14em;color:#b6df85}.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 26px}.metric,.panel{background:#fff;border:1px solid #d7e0d5;border-radius:15px}.metric{padding:15px 20px}.metric b{font:600 32px/1.4 "Inter",sans-serif;display:block}.metric span{font-size:12px;color:#52685b}.panel{padding:22px;min-width:0}main{padding-bottom:44px}.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.row{justify-content:space-between}.row h2{font-size:20px}.nav{gap:5px;margin:15px 0;flex-wrap:wrap}button,select,input,textarea{font:inherit}button{cursor:pointer;background:#eef3e9;color:#264635;border:1px solid transparent;border-radius:9px;padding:7px 12px;font-weight:650;font-size:13px}button:hover{filter:brightness(.94)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #69a383;outline-offset:2px}.primary,.nav [aria-pressed=true]{background:#214d39;color:#fff}.item{padding:16px 0;border-top:1px solid #e2e8df}.item h3{font-size:16px;overflow-wrap:anywhere}.item p,.entry p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.details{margin:5px 0 9px;color:#52685a}.pill{font-size:11px;padding:2px 8px;border-radius:20px;background:#e7f0db;color:#415f36}.warn{color:#ad4b29}.link{background:transparent;text-decoration:underline;text-underline-offset:3px}.empty{padding:20px 0;color:#68766c;font-size:14px}.entry{border-left:2px solid #91b676;padding:0 0 17px 14px;margin:18px 0 0}.entry h3{font-size:15px}.entry small{display:block;margin:7px 0 0}.templates{margin-top:18px}.templates .row{margin-bottom:12px}.templategrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.templategrid button{background:#f4f7ef;text-align:left;padding:14px}.templategrid small{display:block;font-weight:400;margin-top:4px}.status{font-size:12px;color:#647469;margin-top:12px}dialog{width:min(480px,94vw);border:0;border-radius:18px;color:inherit;padding:25px;box-shadow:0 18px 80px #132e3155}dialog::backdrop{background:#10271fc0}form{display:grid;gap:12px}label{display:grid;gap:4px;font-size:13px;font-weight:650}input,textarea,select{width:100%;padding:9px;border:1px solid #bcccbf;border-radius:7px;background:white;color:inherit}textarea{resize:vertical;min-height:65px}.actions{display:flex;justify-content:flex-end;gap:8px}.item select{width:auto;font-size:12px;padding:4px}.hero div{max-width:63%}@media(max-width:720px){.grid{grid-template-columns:1fr}.hero div{max-width:85%}.hero{padding:22px;min-height:175px}.heading{align-items:flex-start;flex-wrap:wrap;margin-top:20px}.metric{padding:10px}.metrics{gap:6px}.templategrid{grid-template-columns:1fr}.panel{padding:16px}.brand{font-size:18px}.date{font-size:10px}.hero p{font-size:13px}}@media(max-width:400px){.wrap small{display:none}}
 </style><header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span></div></header>
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div></section>
 <div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
-<details class="panel" id="syncBox" style="margin:0 0 16px"><summary style="cursor:pointer;font-weight:700">端末間同期　<small id="cloudState" role="status">未接続</small></summary><div style="margin-top:12px"><p>PCとスマホで同じGitHubの非公開リポジトリに接続します。接続すると、この端末の既存記録も統合されます。</p><ol><li><a href="https://github.com/new?name=mentor-desk-data" target="_blank" rel="noopener noreferrer">記録用リポジトリを作成</a>。名前を mentor-desk-data、公開範囲を Private にして README を追加します。</li><li><a href="https://github.com/settings/personal-access-tokens/new?name=Mentor%20Desk&amp;contents=write" target="_blank" rel="noopener noreferrer">Fine-grained token を作成</a>。Only select repositories で記録用リポジトリだけを選び、Contents を Read and write にします。</li></ol><form id="syncForm"><label>記録用の非公開リポジトリ（所有者/名前）<input required id="repoInput" value="yosuke6868/mentor-desk-data" placeholder="所有者/リポジトリ"></label><label>この端末のトークン<input required id="tokenInput" type="password" autocomplete="off"></label><small>トークンはこのタブを開いている間だけ使用します。</small><button class="primary">既存の記録を統合して接続</button></form><div id="connected" hidden><button id="syncNow">今すぐ同期</button> <button id="disconnect">接続を解除</button></div></div></details><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
+<details class="panel" id="syncBox" style="margin-bottom:16px"><summary>端末間同期　<small id="cloudState" role="status">確認中</small></summary><button id="syncNow">今すぐ同期</button></details><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
 <section class="panel"><div class="row"><h2>面談ログ</h2><button id="newLog">＋ 記録</button></div><div id="logs"></div></section></div>
 <section class="panel templates"><div class="row"><h2>課題のテンプレート</h2></div><div class="templategrid" id="examples"></div></section><p class="status" role="status" id="saveStatus"></p></main>
 <dialog id="modal"><form id="editor"><h2 id="formTitle"></h2><div id="fields" style="display:grid;gap:12px"></div><div class="actions"><button type="button" id="cancel">キャンセル</button><button class="primary">保存</button></div></form></dialog>
@@ -129,14 +135,13 @@ async function sync(){
  }catch(e){if(session===s){status('同期できません　'+e.message);$('syncBox').open=true}}
  finally{busy=false;if(queued&&session)queueSync()}
 }
-function stopSync(){const s=session;session=null;s?.controller.abort();clearTimeout(timer);queued=false;$('syncForm').hidden=false;$('syncForm').style.display='grid';$('connected').hidden=true;status('未接続')}
-$('syncForm').onsubmit=e=>{
- e.preventDefault();const repo=$('repoInput').value.trim(),token=$('tokenInput').value.trim();
- if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token.startsWith('github_pat_')){status('リポジトリ名と fine-grained token を確認してください。');return}
- if(!canSave){status('ブラウザ保存が利用できません。');return}
- session={repo,token,controller:new AbortController()};$('tokenInput').value='';$('syncForm').style.display='none';$('connected').hidden=false;queueSync()
-};
-$('syncNow').onclick=queueSync;$('disconnect').onclick=stopSync;
+function connectConfigured(){
+ if(!canSave){status('ブラウザ保存が利用できません');return}
+ if(!SYNC_CONFIG.token.startsWith('github_pat_')){status('未設定：HTML先頭の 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 を差し替えてください');return}
+ session ??= {repo:SYNC_CONFIG.repository,token:SYNC_CONFIG.token,controller:new AbortController()};
+ queueSync();
+}
+$('syncNow').onclick=connectConfigured;
 window.addEventListener('online',queueSync);window.addEventListener('focus',queueSync);
 setInterval(()=>{if(session&&!document.hidden&&!busy)queueSync()},30000);
 if(canSave){
@@ -145,5 +150,6 @@ if(canSave){
  try{localStorage.setItem(key,JSON.stringify(data))}catch{canSave=false}
 }
 
+connectConfigured();
 new ResizeObserver(draw).observe($('terrain'));
 </script></html>
