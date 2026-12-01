@@ -30,8 +30,22 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  .pad button:active{background:#6fbfaf;color:#092321}
  .help{margin-top:10px}
 }
+
+html[data-theme]:not([data-theme="normal"]) body{background:var(--bg);color:var(--ink)}
+html[data-theme]:not([data-theme="normal"]) :is(aside,.stats span,dialog,.board,.game-controls){background:var(--surface);color:var(--ink);border-color:var(--line)}
+html[data-theme]:not([data-theme="normal"]) button{background:var(--card);color:var(--ink);border-color:var(--line)}
+html[data-theme]:not([data-theme="normal"]) :is(p,.legend,.help){color:var(--muted)}
+html[data-theme]:not([data-theme="normal"]) #message{color:var(--ink)}
+html[data-theme]:not([data-theme="normal"]) .cell.unknown{background:repeating-linear-gradient(135deg,var(--bg) 0 5px,var(--card) 5px 6px)}
+html[data-theme]:not([data-theme="normal"]) .cell.player{background:var(--lime);color:var(--button-ink);border-color:var(--ink)}
+html[data-theme]:not([data-theme="normal"]) .cell.wall{background:var(--muted)}
+html[data-theme]:not([data-theme="normal"]) .cell.hazard{background:#a52d3d;color:white}
+html[data-theme]:not([data-theme="normal"]) .cell.near{border-color:var(--ink)}
+html[data-theme="mario"] :is(.board,.cell,aside){border-radius:2px}
+html[data-theme="wa"] :is(h1,aside h2){font-family:"Yu Mincho",serif}
+html[data-theme="christmas"] .board{box-shadow:0 0 30px #f3cb7718}
 </style>
-<header><a href="/">← ホームへ戻る</a><span>EXPLORER / 01</span></header>
+<!-- SHARED_HEADER -->
 <main><h1>探索ドローン</h1><p>未知の区画から、鍵とデータを持ち帰ろう。</p>
 <div class="stats"><span id="stage"></span><span id="battery"></span><span id="loot"></span><span id="score"></span></div>
 <div class="layout"><div><div id="board" class="board" role="group" aria-label="探索マップ"></div><div id="message" role="status" aria-live="polite"></div></div>
