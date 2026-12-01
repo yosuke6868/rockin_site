@@ -3,6 +3,48 @@
 
 <style>
 *{box-sizing:border-box}html{color-scheme:light;scroll-behavior:smooth}body{margin:0;background:#f2f4ee;color:#193b30;font:15px/1.65 "Inter","Yu Gothic UI",Meiryo,sans-serif}header{background:#fcfdf9;border-bottom:1px solid #d4dcd1}.wrap,main{max-width:1200px;margin:auto;padding:0 4vw}header .wrap,.row,.heading,.metrics,.nav{display:flex;align-items:center;gap:12px}.wrap{height:64px}.brand{font-size:21px;font-weight:850;letter-spacing:-1px}.mark{background:#1e4a37;color:#d8fd7f;border-radius:9px;padding:0 9px;font-size:24px}.date{margin-left:auto;font:12px monospace}.heading{justify-content:space-between;margin:35px 0 20px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.05em}small,.sub{color:#617267;font-size:12px}.hero{position:relative;isolation:isolate;overflow:hidden;background:#123b31;color:white;border-radius:20px;padding:30px 34px;min-height:214px;display:flex;align-items:center}.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.hero h2{font-size:clamp(23px,3vw,34px);line-height:1.35;margin:12px 0}.hero p{color:#d4e4db;max-width:560px}.eyebrow{font:700 11px/1.4 monospace;letter-spacing:.14em;color:#b6df85}.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 26px}.metric,.panel{background:#fff;border:1px solid #d7e0d5;border-radius:15px}.metric{padding:15px 20px}.metric b{font:600 32px/1.4 "Inter",sans-serif;display:block}.metric span{font-size:12px;color:#52685b}.panel{padding:22px;min-width:0}main{padding-bottom:44px}.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.row{justify-content:space-between}.row h2{font-size:20px}.nav{gap:5px;margin:15px 0;flex-wrap:wrap}button,select,input,textarea{font:inherit}button{cursor:pointer;background:#eef3e9;color:#264635;border:1px solid transparent;border-radius:9px;padding:7px 12px;font-weight:650;font-size:13px}button:hover{filter:brightness(.94)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #69a383;outline-offset:2px}.primary,.nav [aria-pressed=true]{background:#214d39;color:#fff}.item{padding:16px 0;border-top:1px solid #e2e8df}.item h3{font-size:16px;overflow-wrap:anywhere}.item p,.entry p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.details{margin:5px 0 9px;color:#52685a}.pill{font-size:11px;padding:2px 8px;border-radius:20px;background:#e7f0db;color:#415f36}.warn{color:#ad4b29}.link{background:transparent;text-decoration:underline;text-underline-offset:3px}.empty{padding:20px 0;color:#68766c;font-size:14px}.entry{border-left:2px solid #91b676;padding:0 0 17px 14px;margin:18px 0 0}.entry h3{font-size:15px}.entry small{display:block;margin:7px 0 0}.templates{margin-top:18px}.templates .row{margin-bottom:12px}.templategrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.templategrid button{background:#f4f7ef;text-align:left;padding:14px}.templategrid small{display:block;font-weight:400;margin-top:4px}.status{font-size:12px;color:#647469;margin-top:12px}dialog{width:min(480px,94vw);border:0;border-radius:18px;color:inherit;padding:25px;box-shadow:0 18px 80px #132e3155}dialog::backdrop{background:#10271fc0}form{display:grid;gap:12px}label{display:grid;gap:4px;font-size:13px;font-weight:650}input,textarea,select{width:100%;padding:9px;border:1px solid #bcccbf;border-radius:7px;background:white;color:inherit}textarea{resize:vertical;min-height:65px}.actions{display:flex;justify-content:flex-end;gap:8px}.item select{width:auto;font-size:12px;padding:4px}.hero div{max-width:63%}@media(max-width:720px){.grid{grid-template-columns:1fr}.hero div{max-width:85%}.hero{padding:22px;min-height:175px}.heading{align-items:flex-start;flex-wrap:wrap;margin-top:20px}.metric{padding:10px}.metrics{gap:6px}.templategrid{grid-template-columns:1fr}.panel{padding:16px}.brand{font-size:18px}.date{font-size:10px}.hero p{font-size:13px}}@media(max-width:400px){.wrap small{display:none}}
+
+/* Night garden */
+:root{--ink:#e9f4e9;--muted:#9cafaa;--lime:#d0fa88;--line:#ffffff16}
+html{color-scheme:dark}
+body{background:#0b1413;color:var(--ink);font-family:"Inter","Yu Gothic UI",sans-serif;background-image:radial-gradient(ellipse at 85% 0,#264b344d,transparent 48%)}
+header{position:sticky;top:0;z-index:10;background:#0b1413d9;backdrop-filter:blur(22px);border-color:var(--line)}
+.wrap,main{max-width:1400px}.wrap{height:78px}.brand{letter-spacing:-.06em;font-size:25px}.mark{background:var(--lime);color:#13281b;border-radius:50%;width:37px;height:37px;display:grid;place-items:center;padding:0}
+small,.sub,.date{color:var(--muted)}.heading{margin:44px 0 26px}h1{font-weight:600;font-size:clamp(27px,4vw,48px);letter-spacing:-.06em}
+button{transition:transform .2s,background .2s,box-shadow .2s;background:#25342e;color:var(--ink);border-color:var(--line);padding:10px 16px;border-radius:12px}
+button:hover{filter:none;background:#34493b;transform:translateY(-2px)}button:active{transform:scale(.97)}
+.primary,.nav [aria-pressed=true]{background:var(--lime);color:#15271a;box-shadow:0 4px 22px #b9ed5820}
+.primary:hover,.nav [aria-pressed=true]:hover{background:#e4ffb6}
+.hero{min-height:310px;border:1px solid #b5eb8b30;border-radius:28px;padding:48px;background:#14392c;box-shadow:0 24px 80px #0003}
+.hero canvas{width:115%;height:115%;inset:-7%;animation:landscape 20s ease-in-out infinite alternate;transform-origin:75% 65%}
+.hero h2{font-size:clamp(30px,4.5vw,58px);font-weight:550;letter-spacing:-.055em;margin:20px 0 16px;overflow-wrap:anywhere}
+.hero p{font-size:15px;line-height:1.9;color:#d2e4d4}.eyebrow{color:var(--lime);letter-spacing:.2em}
+.hero:after{content:"";position:absolute;width:240px;height:240px;right:4%;top:10%;border-radius:50%;background:#c7ff8c10;filter:blur(40px);pointer-events:none;animation:glow 9s ease-in-out infinite alternate}
+.metrics{gap:14px;margin:20px 0 32px}.metric{position:relative;padding:22px 26px;background:linear-gradient(135deg,#1e2d25,#15211d);border-color:var(--line);border-radius:20px}
+.metric b{font-size:50px;font-weight:450;letter-spacing:-.06em;line-height:1.2;margin-top:10px;color:var(--lime);font-variant-numeric:tabular-nums}
+.metric span{color:#b6c8bd}.panel{background:#121e1a;border-color:var(--line);border-radius:24px;padding:28px}.grid{gap:22px;align-items:start;grid-template-columns:1.3fr 1fr}
+.row h2{font-size:21px;letter-spacing:-.04em}.nav{margin:24px 0 18px;gap:8px}.nav button{font-size:12px;border-radius:24px;padding:7px 17px}
+.item{border:1px solid var(--line);padding:19px;margin-top:12px;border-radius:16px;background:#19271f;transition:border-color .2s,transform .2s}
+.item:hover{border-color:#b6ef8050;transform:translateX(3px)}.item h3{font-size:16px;font-weight:600}.details{color:#b2c4b6;line-height:1.8;margin:12px 0}
+.item[data-state="完了"]{opacity:.65}.item[data-state="進行中"]{border-left:3px solid var(--lime)}
+select,input,textarea{background:#0c1913;border-color:#38503d;color:var(--ink)}
+.item select{padding:6px 9px;max-width:100px;flex-shrink:0}.link{font-size:12px;color:var(--lime);text-decoration:none;padding:5px 9px}.empty{color:var(--muted)}
+.entry{border-left-color:#d0fa8860;padding-left:20px;margin-top:26px}.entry h3{color:#e4f2dd}.entry p{color:#b9cdbf;line-height:1.8}.entry small{color:#7e9989}
+.templates{margin-top:24px}.templategrid{gap:14px}.templategrid button{background:#1c2c22;border:1px solid var(--line);padding:22px;line-height:1.8}.templategrid button:hover{background:#293c2d}.templategrid small{color:#a6bba8}
+dialog{background:#15261b;border:1px solid #d0fa8835;box-shadow:0 35px 120px #0009;padding:30px;border-radius:24px}
+dialog[open]{animation:enter .25s ease-out}dialog::backdrop{background:#040b08bb;backdrop-filter:blur(8px)}label{color:#b7cbb8}
+#syncBox{margin-top:24px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:12px}#syncActions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#syncError{border:1px solid #e9a85d55;background:#6d3a2029;padding:14px 20px;border-radius:14px;margin-bottom:20px;color:#ffd2a0}
+.status{color:#7a9583}.warn{color:#ffb58a}
+.hero,.metrics,.grid,.templates{animation:enter .65s both}.metrics{animation-delay:.1s}.grid{animation-delay:.2s}.templates{animation-delay:.3s}
+@keyframes enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes landscape{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.08) rotate(3deg)}}
+@keyframes glow{from{opacity:.4;transform:translateY(-20px)}to{opacity:1;transform:translateY(25px)}}
+@keyframes celebrate{0%{box-shadow:0 0 0 0 #d0fa8870}100%{box-shadow:0 0 0 18px #d0fa8800}}
+.metric.celebrate{animation:celebrate .7s ease-out}
+@media(max-width:720px){.wrap{height:66px}.wrap small{display:none}.heading{margin:26px 0 20px}.hero{min-height:250px;padding:28px}.hero div{max-width:90%}.hero h2{font-size:34px}.grid{grid-template-columns:1fr}.panel{padding:20px}.metric{padding:16px 13px}.metric b{font-size:36px}.metric span{font-size:11px}.templategrid{grid-template-columns:1fr}.metrics{gap:8px}.item{padding:15px}.item .row{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
 </style><header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span></div></header>
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div></section>
@@ -30,8 +72,8 @@ $('focus').textContent=next?next.title:ordered.length?'すべての課題が完�
 $('guidance').textContent=next?(next.due?'確認日 '+next.due+'　／　':'')+next.goal:ordered.length?'面談ログで成果を振り返り、次の目標を決めましょう。':'面談で合意した行動と完了条件を、最初の課題に登録しましょう。';
 $('filters').replaceChildren(...['すべて',...states].map(s=>{const b=btn(s,()=>{filter=s;render()});b.setAttribute('aria-pressed',String(s===filter));return b}));
 const list=$('tasks');list.replaceChildren();for(const t of ordered.filter(t=>filter==='すべて'||t.state===filter)){
-const a=el('article',null,'item'),r=el('div',null,'row'),select=el('select');for(const s of states)select.add(new Option(s,s,false,s===t.state));select.setAttribute('aria-label',t.title+'の進捗');select.onchange=()=>{t.state=select.value;save()};
-r.append(el('h3',t.title),select);const foot=el('div',null,'row');foot.append(el('small',t.due?'確認日 '+t.due:'確認日未設定',t.due&&t.due<day()&&t.state!=='完了'?'warn':''),btn('編集',()=>taskForm(t),'link'));
+const a=el('article',null,'item'),r=el('div',null,'row'),select=el('select');for(const s of states)select.add(new Option(s,s,false,s===t.state));select.setAttribute('aria-label',t.title+'の進捗');select.onchange=()=>{t.state=select.value;save();if(t.state==='完了'){const card=$('doneCount').parentElement;card.classList.remove('celebrate');void card.offsetWidth;card.classList.add('celebrate')}};
+a.dataset.state=t.state;r.append(el('h3',t.title),select);const foot=el('div',null,'row');foot.append(el('small',t.due?'確認日 '+t.due:'確認日未設定',t.due&&t.due<day()&&t.state!=='完了'?'warn':''),btn('編集',()=>taskForm(t),'link'));
 a.append(r,el('p',t.goal,'details'),foot);list.append(a)}
 if(!list.children.length)list.append(el('p',ordered.length?'該当する課題はありません。':'「課題を追加」または下のテンプレートから始められます。','empty'));
 const logs=$('logs');logs.replaceChildren();for(const l of [...data.logs].reverse()){const a=el('article',null,'entry');const r=el('div',null,'row');r.append(el('h3',l.date+' の面談'),btn('編集',()=>logForm(l),'link'));a.append(r);for(const [caption,val] of [['観察した事実',l.fact],['フィードバック',l.note],['次回の確認事項',l.next]])if(val)a.append(el('small',caption),el('p',val));logs.append(a)}
