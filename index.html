@@ -9,28 +9,28 @@
 html{color-scheme:dark}
 body{background:#0b1413;color:var(--ink);font-family:"Inter","Yu Gothic UI",sans-serif;background-image:radial-gradient(ellipse at 85% 0,#264b344d,transparent 48%)}
 header{position:sticky;top:0;z-index:10;background:#0b1413d9;backdrop-filter:blur(22px);border-color:var(--line)}
-.wrap,main{max-width:1400px}.wrap{height:78px}.brand{letter-spacing:-.06em;font-size:25px}.mark{background:var(--lime);color:#13281b;border-radius:50%;width:37px;height:37px;display:grid;place-items:center;padding:0}
-small,.sub,.date{color:var(--muted)}.heading{margin:44px 0 26px}h1{font-weight:600;font-size:clamp(27px,4vw,48px);letter-spacing:-.06em}
+.wrap,main{max-width:1120px}.wrap{height:62px}.brand{letter-spacing:-.06em;font-size:25px}.mark{background:var(--lime);color:#13281b;border-radius:50%;width:37px;height:37px;display:grid;place-items:center;padding:0}
+small,.sub,.date{color:var(--muted)}.heading{margin:26px 0 18px}h1{font-weight:600;font-size:clamp(25px,3vw,36px);letter-spacing:-.06em}
 button{transition:transform .2s,background .2s,box-shadow .2s;background:#25342e;color:var(--ink);border-color:var(--line);padding:10px 16px;border-radius:12px}
 button:hover{filter:none;background:#34493b;transform:translateY(-2px)}button:active{transform:scale(.97)}
 .primary,.nav [aria-pressed=true]{background:var(--lime);color:#15271a;box-shadow:0 4px 22px #b9ed5820}
 .primary:hover,.nav [aria-pressed=true]:hover{background:#e4ffb6}
-.hero{min-height:310px;border:1px solid #b5eb8b30;border-radius:28px;padding:48px;background:#14392c;box-shadow:0 24px 80px #0003}
+.hero{min-height:210px;border:1px solid #b5eb8b30;border-radius:20px;padding:28px 32px;background:#14392c;box-shadow:0 24px 80px #0003}
 .hero canvas{width:115%;height:115%;inset:-7%;animation:landscape 20s ease-in-out infinite alternate;transform-origin:75% 65%}
-.hero h2{font-size:clamp(30px,4.5vw,58px);font-weight:550;letter-spacing:-.055em;margin:20px 0 16px;overflow-wrap:anywhere}
+.hero h2{font-size:clamp(26px,3.4vw,42px);font-weight:550;letter-spacing:-.055em;margin:12px 0 10px;overflow-wrap:anywhere}
 .hero p{font-size:15px;line-height:1.9;color:#d2e4d4}.eyebrow{color:var(--lime);letter-spacing:.2em}
 .hero:after{content:"";position:absolute;width:240px;height:240px;right:4%;top:10%;border-radius:50%;background:#c7ff8c10;filter:blur(40px);pointer-events:none;animation:glow 9s ease-in-out infinite alternate}
-.metrics{gap:14px;margin:20px 0 32px}.metric{position:relative;padding:22px 26px;background:linear-gradient(135deg,#1e2d25,#15211d);border-color:var(--line);border-radius:20px}
-.metric b{font-size:50px;font-weight:450;letter-spacing:-.06em;line-height:1.2;margin-top:10px;color:var(--lime);font-variant-numeric:tabular-nums}
-.metric span{color:#b6c8bd}.panel{background:#121e1a;border-color:var(--line);border-radius:24px;padding:28px}.grid{gap:22px;align-items:start;grid-template-columns:1.3fr 1fr}
-.row h2{font-size:21px;letter-spacing:-.04em}.nav{margin:24px 0 18px;gap:8px}.nav button{font-size:12px;border-radius:24px;padding:7px 17px}
-.item{border:1px solid var(--line);padding:19px;margin-top:12px;border-radius:16px;background:#19271f;transition:border-color .2s,transform .2s}
-.item:hover{border-color:#b6ef8050;transform:translateX(3px)}.item h3{font-size:16px;font-weight:600}.details{color:#b2c4b6;line-height:1.8;margin:12px 0}
+.metrics{gap:10px;margin:12px 0 20px}.metric{position:relative;padding:14px 18px;background:linear-gradient(135deg,#1e2d25,#15211d);border-color:var(--line);border-radius:20px}
+.metric b{font-size:36px;font-weight:450;letter-spacing:-.06em;line-height:1.2;margin-top:4px;color:var(--lime);font-variant-numeric:tabular-nums}
+.metric span{color:#b6c8bd}.panel{background:#121e1a;border-color:var(--line);border-radius:18px;padding:18px}.grid{gap:14px;align-items:start;grid-template-columns:1.3fr 1fr}
+.row h2{font-size:18px;letter-spacing:-.04em}.nav{margin:14px 0 12px;gap:8px}.nav button{font-size:12px;border-radius:24px;padding:7px 17px}
+.item{border:1px solid var(--line);padding:12px 14px;margin-top:8px;border-radius:12px;background:#19271f;transition:border-color .2s,transform .2s}
+.item:hover{border-color:#b6ef8050;transform:translateX(3px)}.item h3{font-size:14px;font-weight:600}.details{color:#b2c4b6;line-height:1.65;margin:7px 0}
 .item[data-state="完了"]{opacity:.65}.item[data-state="進行中"]{border-left:3px solid var(--lime)}
 select,input,textarea{background:#0c1913;border-color:#38503d;color:var(--ink)}
 .item select{padding:6px 9px;max-width:100px;flex-shrink:0}.link{font-size:12px;color:var(--lime);text-decoration:none;padding:5px 9px}.empty{color:var(--muted)}
-.entry{border-left-color:#d0fa8860;padding-left:20px;margin-top:26px}.entry h3{color:#e4f2dd}.entry p{color:#b9cdbf;line-height:1.8}.entry small{color:#7e9989}
-.templates{margin-top:24px}.templategrid{gap:14px}.templategrid button{background:#1c2c22;border:1px solid var(--line);padding:22px;line-height:1.8}.templategrid button:hover{background:#293c2d}.templategrid small{color:#a6bba8}
+.entry{border-left-color:#d0fa8860;padding-left:14px;margin-top:16px}.entry h3{color:#e4f2dd}.entry p{color:#b9cdbf;line-height:1.8}.entry small{color:#7e9989}
+.templates{margin-top:16px}.templategrid{gap:10px}.templategrid button{background:#1c2c22;border:1px solid var(--line);padding:14px;line-height:1.65}.templategrid button:hover{background:#293c2d}.templategrid small{color:#a6bba8}
 dialog{background:#15261b;border:1px solid #d0fa8835;box-shadow:0 35px 120px #0009;padding:30px;border-radius:24px}
 dialog[open]{animation:enter .25s ease-out}dialog::backdrop{background:#040b08bb;backdrop-filter:blur(8px)}label{color:#b7cbb8}
 #syncBox{margin-top:24px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:12px}#syncActions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
@@ -42,17 +42,37 @@ dialog[open]{animation:enter .25s ease-out}dialog::backdrop{background:#040b08bb
 @keyframes glow{from{opacity:.4;transform:translateY(-20px)}to{opacity:1;transform:translateY(25px)}}
 @keyframes celebrate{0%{box-shadow:0 0 0 0 #d0fa8870}100%{box-shadow:0 0 0 18px #d0fa8800}}
 .metric.celebrate{animation:celebrate .7s ease-out}
-@media(max-width:720px){.wrap{height:66px}.wrap small{display:none}.heading{margin:26px 0 20px}.hero{min-height:250px;padding:28px}.hero div{max-width:90%}.hero h2{font-size:34px}.grid{grid-template-columns:1fr}.panel{padding:20px}.metric{padding:16px 13px}.metric b{font-size:36px}.metric span{font-size:11px}.templategrid{grid-template-columns:1fr}.metrics{gap:8px}.item{padding:15px}.item .row{align-items:flex-start}}
+@media(max-width:720px){.wrap{height:58px}.wrap small{display:none}.heading{margin:20px 0 14px}.hero{min-height:185px;padding:22px}.hero div{max-width:90%}.hero h2{font-size:28px}.grid{grid-template-columns:1fr}.panel{padding:15px}.metric{padding:12px 10px}.metric b{font-size:30px}.metric span{font-size:11px}.templategrid{grid-template-columns:1fr}.metrics{gap:8px}.item{padding:12px}.item .row{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
+
+.hero{gap:24px;justify-content:space-between}
+.hero .achievement{position:relative;flex:0 0 132px;width:132px;height:132px;max-width:none;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,#122d22 84%,transparent 86%),conic-gradient(#d0fa88 var(--progress,0%),#ffffff12 0);box-shadow:0 0 55px #b5f58818,inset 0 0 25px #b5f58818}
+.achievement strong{font-size:32px;font-weight:500;letter-spacing:-.05em;color:#e5ffba}.achievement small{color:#b4cba9;font-size:11px}
+.hero .hero-copy{max-width:72%}
+.panel,.metric{box-shadow:0 12px 35px #0002,inset 0 1px #e0ffbd0b}
+.metric{overflow:hidden;background:radial-gradient(ellipse at top right,#b8ed7130,transparent 70%),linear-gradient(135deg,#1e2d25,#15211d)}
+.metric:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#e7ffb80a 45%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+.metric:hover:after{animation:shine .8s ease-out}
+.item[data-state="完了"]{border-color:#b8ec7840;opacity:.78;background:linear-gradient(110deg,#31452a44,#19271f)}
+.item[data-state="完了"] h3:before{content:"✓";display:inline-grid;place-items:center;margin-right:8px;width:20px;height:20px;border-radius:50%;background:#d0fa8820;color:var(--lime);font-size:12px}
+#celebration{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.spark{position:absolute;left:50%;top:38%;width:7px;height:12px;background:var(--spark);border-radius:2px;animation:spark-flight .95s cubic-bezier(.15,.55,.45,1) forwards}
+#achievementToast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:31;background:#d0fa88;color:#172b1c;border:1px solid #efffcd;padding:11px 22px;border-radius:40px;box-shadow:0 10px 50px #0008;font-weight:700;max-width:90vw;text-align:center;font-size:14px}
+#achievementToast[hidden]{display:none}
+@keyframes shine{to{transform:translateX(120%)}}
+@keyframes spark-flight{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--spin))}}
+@media(max-width:720px){.hero .achievement{flex-basis:90px;width:90px;height:90px}.achievement strong{font-size:24px}.hero .hero-copy{max-width:calc(100% - 110px)}.hero h2{font-size:25px}.hero{gap:16px}.hero p{font-size:12px}}
+@media(max-width:380px){.hero{flex-wrap:wrap}.hero .hero-copy{max-width:100%}.hero .achievement{flex-basis:74px;width:74px;height:74px}}
+@media(prefers-reduced-motion:reduce){.spark{display:none}}
 </style><header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span></div></header>
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
-<section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div></section>
+<section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div class="hero-copy"><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
 <div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
 <p id="syncError" role="alert" hidden></p><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
 <section class="panel"><div class="row"><h2>面談ログ</h2><button id="newLog">＋ 記録</button></div><div id="logs"></div></section></div>
 <section class="panel templates"><div class="row"><h2>課題のテンプレート</h2></div><div class="templategrid" id="examples"></div></section><p class="status" role="status" id="saveStatus"></p><details id="syncBox"><summary>データ管理</summary><small id="cloudState"></small><div id="syncActions"><button id="syncNow">今すぐ同期</button> <button type="button" id="cloudLink">同期版を開く</button> <button id="exportData">端末の記録を書き出す</button> <label id="importLabel" hidden>端末の記録を取り込む<input id="importData" type="file" accept=".json,application/json"></label></div></details></main>
-<dialog id="modal"><form id="editor"><h2 id="formTitle"></h2><div id="fields" style="display:grid;gap:12px"></div><div class="actions"><button type="button" id="cancel">キャンセル</button><button class="primary">保存</button></div></form></dialog>
+<div id="celebration" aria-hidden="true"></div><div id="achievementToast" role="status" hidden></div><dialog id="modal"><form id="editor"><h2 id="formTitle"></h2><div id="fields" style="display:grid;gap:12px"></div><div class="actions"><button type="button" id="cancel">キャンセル</button><button class="primary">保存</button></div></form></dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -64,15 +84,38 @@ const el=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt??
 function day(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function save(){stampChanges();queueSync();try{if(!canSave)throw Error();localStorage.setItem(key,JSON.stringify(data));$('saveStatus').textContent='このブラウザに保存済み'}catch{$('saveStatus').textContent='保存できません。この画面を閉じると今回の変更は失われます。'}render()}
 function btn(t,fn,cls){const b=el('button',t,cls);b.type='button';b.onclick=fn;return b}
+let celebrationTimer;
+function celebrateCompletion(){
+ clearTimeout(celebrationTimer);
+ const toast=$('achievementToast'),layer=$('celebration');
+ toast.textContent=data.tasks.every(t=>t.state==='完了')?'全課題クリア！ おつかれさま！':'課題クリア！ 一歩前進。';
+ toast.hidden=false;
+ layer.replaceChildren();
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  for(let i=0;i<28;i++){
+   const spark=el('i',null,'spark');
+   const angle=i*Math.PI*2/28;
+   spark.style.setProperty('--x',Math.cos(angle)*(90+Math.random()*180)+'px');
+   spark.style.setProperty('--y',Math.sin(angle)*170+150+'px');
+   spark.style.setProperty('--spin',(Math.random()*720-360)+'deg');
+   spark.style.setProperty('--spark',['#d0fa88','#f8d477','#ecffe4'][i%3]);
+   layer.append(spark);
+  }
+ }
+ celebrationTimer=setTimeout(()=>{toast.hidden=true;layer.replaceChildren()},2200);
+}
 function render(){
 const ordered=[...data.tasks].sort((a,b)=>Number(a.state==='完了')-Number(b.state==='完了')||(a.due||'9999').localeCompare(b.due||'9999'));
 const active=ordered.filter(t=>t.state!=='完了'),next=active[0];
+const rate=ordered.length?Math.round((ordered.length-active.length)/ordered.length*100):0;
+$('completionRate').textContent=rate+'%';
+$('achievement').style.setProperty('--progress',rate+'%');
 $('openCount').textContent=active.length;$('doneCount').textContent=ordered.length-active.length;$('logCount').textContent=data.logs.length;
 $('focus').textContent=next?next.title:ordered.length?'すべての課題が完了':'今日の目標を決めよう';
 $('guidance').textContent=next?(next.due?'確認日 '+next.due+'　／　':'')+next.goal:ordered.length?'面談ログで成果を振り返り、次の目標を決めましょう。':'面談で合意した行動と完了条件を、最初の課題に登録しましょう。';
 $('filters').replaceChildren(...['すべて',...states].map(s=>{const b=btn(s,()=>{filter=s;render()});b.setAttribute('aria-pressed',String(s===filter));return b}));
 const list=$('tasks');list.replaceChildren();for(const t of ordered.filter(t=>filter==='すべて'||t.state===filter)){
-const a=el('article',null,'item'),r=el('div',null,'row'),select=el('select');for(const s of states)select.add(new Option(s,s,false,s===t.state));select.setAttribute('aria-label',t.title+'の進捗');select.onchange=()=>{t.state=select.value;save();if(t.state==='完了'){const card=$('doneCount').parentElement;card.classList.remove('celebrate');void card.offsetWidth;card.classList.add('celebrate')}};
+const a=el('article',null,'item'),r=el('div',null,'row'),select=el('select');for(const s of states)select.add(new Option(s,s,false,s===t.state));select.setAttribute('aria-label',t.title+'の進捗');select.onchange=()=>{t.state=select.value;save();if(t.state==='完了'){const card=$('doneCount').parentElement;card.classList.remove('celebrate');void card.offsetWidth;card.classList.add('celebrate');celebrateCompletion()}};
 a.dataset.state=t.state;r.append(el('h3',t.title),select);const foot=el('div',null,'row');foot.append(el('small',t.due?'確認日 '+t.due:'確認日未設定',t.due&&t.due<day()&&t.state!=='完了'?'warn':''),btn('編集',()=>taskForm(t),'link'));
 a.append(r,el('p',t.goal,'details'),foot);list.append(a)}
 if(!list.children.length)list.append(el('p',ordered.length?'該当する課題はありません。':'「課題を追加」または下のテンプレートから始められます。','empty'));
