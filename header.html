@@ -15,16 +15,16 @@ html{min-height:100%}body{min-height:100vh;min-height:100svh;background-repeat:n
 #siteHeader .site-links a[aria-current="page"]{font-weight:700}
 #siteHeader #themeButton{margin:0;min-height:40px;padding:8px 12px;border-radius:8px;border:1px solid var(--line,#ffffff30);background:var(--card,#25342e);color:inherit;font:600 13px system-ui;white-space:nowrap;cursor:pointer}
 #siteHeader :focus-visible{outline:3px solid var(--lime,#d0fa88);outline-offset:3px}
-@media(max-width:640px){
+@media(max-width:800px){
  #siteHeader .site-nav{grid-template-columns:1fr auto;gap:4px 12px;padding:8px 16px 0}
  #siteHeader .site-brand{font-size:19px}
  #siteHeader #themeButton{grid-column:2;grid-row:1}
- #siteHeader .site-links{grid-column:1/-1;grid-row:2;gap:16px}
+ #siteHeader .site-links{grid-column:1/-1;grid-row:2;gap:14px}
  #siteHeader .site-links a{font-size:13px;padding:6px 2px;min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
-<header id="siteHeader"><nav class="site-nav" aria-label="メインナビゲーション"><a class="site-brand" href="/" aria-label="Mentor Desk ホーム">Mentor Desk</a><div class="site-links"><a href="/">ホーム</a><a href="/coaching">育成記録</a><a href="/game">ゲーム</a></div><button type="button" id="themeButton">テーマ変更</button></nav></header>
+<header id="siteHeader"><nav class="site-nav" aria-label="メインナビゲーション"><a class="site-brand" href="/" aria-label="Mentor Desk ホーム">Mentor Desk</a><div class="site-links"><a href="/">ホーム</a><a href="/coaching">育成記録</a><a href="/game">ゲーム</a><a href="/lexicon">語録図鑑</a></div><button type="button" id="themeButton">テーマ変更</button></nav></header>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -48,5 +48,29 @@ const path=cleanPath==='/index'?'/' : cleanPath||'/';
 for(const link of document.querySelectorAll('#siteHeader .site-links a')){
  if(link.getAttribute('href')===path)link.setAttribute('aria-current','page');
 }
+// Horizontal page gestures never compete with game controls or editable content.
+const pages=['/','/coaching','/game','/lexicon'];
+let gesture=null;
+const blocked=()=>document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select,[contenteditable="true"]');
+document.addEventListener('touchstart',e=>{
+ gesture=null;
+ if(e.touches.length!==1||blocked())return;
+ const target=e.target;
+ if(target.closest('button,a,input,textarea,select,summary,dialog,[contenteditable],.board,.game-controls'))return;
+ const point=e.touches[0];
+ // Leave the native browser back/forward gesture at the screen edges intact.
+ if(point.clientX<28||point.clientX>innerWidth-28)return;
+ gesture={x:point.clientX,y:point.clientY,time:Date.now()};
+},{passive:true});
+document.addEventListener('touchmove',e=>{if(e.touches.length!==1){gesture=null;return}if(gesture&&Math.abs(e.touches[0].clientY-gesture.y)>40)gesture=null;},{passive:true});
+document.addEventListener('touchcancel',()=>{gesture=null},{passive:true});
+document.addEventListener('touchend',e=>{
+ const start=gesture;gesture=null;if(!start||blocked()||!e.changedTouches.length)return;
+ const dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y;
+ if(Date.now()-start.time>800||Math.abs(dx)<90||Math.abs(dx)<Math.abs(dy)*2)return;
+ if(window.getSelection()?.toString())return;
+ const index=pages.indexOf(path);if(index<0)return;
+ const next=index+(dx<0?1:-1);if(next>=0&&next<pages.length)location.assign(pages[next]);
+},{passive:true});
 })();
 </script>
