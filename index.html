@@ -102,9 +102,18 @@ html[data-theme="halloween"]{--home-motif:url("data:image/svg+xml,%3Csvg%20xmlns
 html[data-theme="toy"]{--home-motif:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%2260%22%20viewBox%3D%220%200%20160%2060%22%3E%3Cg%20fill%3D%22%23fff%22%3E%3Cellipse%20cx%3D%2235%22%20cy%3D%2231%22%20rx%3D%2229%22%20ry%3D%2213%22/%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%2223%22%20r%3D%2213%22/%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2219%22%20r%3D%2216%22/%3E%3C/g%3E%3Cpath%20d%3D%22m118%2012%205%2014h15l-12%209%205%2014-13-9-13%209%205-14-12-9h15z%22%20fill%3D%22%23ffd957%22/%3E%3C/svg%3E")}html[data-theme="toy"] .postcard-toy{display:block}
 html[data-theme="comic"]{--home-motif:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%2260%22%20viewBox%3D%220%200%20160%2060%22%3E%3Cg%20fill%3D%22%232276ba%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%222%22/%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%2236%22%20r%3D%222%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2212%22%20r%3D%222%22/%3E%3C/g%3E%3Cpath%20d%3D%22m110%204%204%2015%2015-8-8%2015%2021%204-19%207%209%2017-18-9-8%2014-3-18-19%202%2013-12-12-11%2019%202z%22%20fill%3D%22%23ffdb36%22%20stroke%3D%22%2323212b%22%20stroke-width%3D%222%22/%3E%3C/svg%3E")}html[data-theme="comic"] .postcard-comic{display:block}
 html[data-theme="letter"]{--home-motif:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%2260%22%20viewBox%3D%220%200%20160%2060%22%3E%3Crect%20x%3D%2215%22%20y%3D%2213%22%20width%3D%2245%22%20height%3D%2232%22%20fill%3D%22%23fffaf0%22%20stroke%3D%22%23a88962%22/%3E%3Cpath%20d%3D%22m15%2013%2022%2020%2023-20m-45%2032%2015-13m30%2013-15-13%22%20fill%3D%22none%22%20stroke%3D%22%23a88962%22/%3E%3Ccircle%20cx%3D%22119%22%20cy%3D%2229%22%20r%3D%2216%22%20fill%3D%22none%22%20stroke%3D%22%23a88962%22/%3E%3Cpath%20d%3D%22M100%2018h55m-55%209h55m-55%209h55%22%20stroke%3D%22%23a88962%22%20opacity%3D%22.5%22/%3E%3C/svg%3E")}html[data-theme="letter"] .postcard-letter{display:block}
+
+/* One viewport-fixed backdrop avoids mobile background-attachment limitations. */
+body{isolation:isolate}
+.home-backdrop{position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bg);background-image:linear-gradient(color-mix(in srgb,var(--bg) 80%,transparent),color-mix(in srgb,var(--bg) 80%,transparent)),var(--home-motif);background-size:auto,240px 90px;background-repeat:repeat}
+.intro::before,.intro::after,.mission::after,.projects::before,.closing::after{display:none}
+.values{background-image:none}
+.mission{background-color:color-mix(in srgb,var(--paper) 88%,transparent)}
+.projects{background-color:color-mix(in srgb,var(--surface) 65%,transparent)}
 </style>
 </head>
 <body>
+<div class="home-backdrop" aria-hidden="true"></div>
 <a class="skip" href="#main">本文へ移動</a>
 <!-- SHARED_HEADER -->
 <div class="progress" aria-hidden="true"></div>
