@@ -1,397 +1,47 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-
-<title>Personal Lifestyle Dashboard</title>
-
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b31"><title>ｼｮﾌﾀﾛｳの育成ダッシュボード</title>
 <style>
-
-:root{
---bg:#0f172a;
---panel:#1e293b;
---panel2:#334155;
---text:#f8fafc;
---muted:#94a3b8;
-
---green:#22c55e;
---orange:#f59e0b;
---red:#ef4444;
---blue:#3b82f6;
-}
-
-*{
-margin:0;
-padding:0;
-box-sizing:border-box;
-font-family:-apple-system,BlinkMacSystemFont,sans-serif;
-}
-
-body{
-background:var(--bg);
-color:var(--text);
-padding:16px;
-}
-
-.header{
-display:flex;
-align-items:center;
-gap:15px;
-margin-bottom:15px;
-}
-
-.avatar{
-width:110px;
-height:110px;
-flex-shrink:0;
-background:#182335;
-border-radius:20px;
-padding:8px;
-}
-
-.title h1{
-font-size:22px;
-}
-
-.title p{
-color:var(--muted);
-margin-top:4px;
-}
-
-.card{
-background:var(--panel);
-border-radius:18px;
-padding:16px;
-margin-bottom:14px;
-box-shadow:0 4px 20px rgba(0,0,0,.25);
-}
-
-.grid{
-display:grid;
-grid-template-columns:1fr 1fr;
-gap:10px;
-}
-
-.kpi{
-background:var(--panel2);
-padding:12px;
-border-radius:12px;
-}
-
-.kpi-title{
-font-size:12px;
-color:var(--muted);
-}
-
-.kpi-value{
-font-size:28px;
-font-weight:700;
-margin-top:6px;
-}
-
-.score{
-text-align:center;
-}
-
-.score-circle{
-width:140px;
-height:140px;
-margin:auto;
-position:relative;
-}
-
-.score-circle svg{
-transform:rotate(-90deg);
-}
-
-.score-value{
-position:absolute;
-top:50%;
-left:50%;
-transform:translate(-50%,-50%);
-font-size:34px;
-font-weight:bold;
-}
-
-.bar{
-height:12px;
-background:#172033;
-border-radius:50px;
-overflow:hidden;
-margin-top:6px;
-}
-
-.fill{
-height:100%;
-}
-
-.badge{
-padding:6px 10px;
-border-radius:999px;
-display:inline-block;
-margin-top:8px;
-font-size:12px;
-}
-
-.good{
-background:#184d2b;
-}
-
-.warn{
-background:#5c4310;
-}
-
-ul{
-padding-left:18px;
-}
-
-li{
-margin-bottom:8px;
-}
-
-.check-row{
-display:flex;
-justify-content:space-between;
-padding:10px 0;
-border-bottom:1px solid rgba(255,255,255,.08);
-}
-
-textarea{
-width:100%;
-height:120px;
-background:#111827;
-border:1px solid #334155;
-color:white;
-padding:12px;
-border-radius:12px;
-margin-top:10px;
-}
-
-.small{
-font-size:13px;
-color:var(--muted);
-}
-
-</style>
-</head>
-<body>
-
-<div class="header">
-
-<div class="avatar">
-
-<svg viewBox="0 0 200 200">
-
-<circle cx="100" cy="65" r="38" fill="#f3d5b5"/>
-
-<rect x="62" y="108" width="76" height="52" rx="12" fill="#2563eb"/>
-
-<rect x="85" y="105" width="30" height="42" fill="#fff"/>
-
-<circle cx="87" cy="62" r="4"/>
-
-<circle cx="113" cy="62" r="4"/>
-
-<path d="M88 80 Q100 92 112 80"
-stroke="#333"
-stroke-width="4"
-fill="none"/>
-
-<path d="M62 46
-Q100 5
-138 46"
-fill="#222"/>
-
-</svg>
-
-</div>
-
-<div class="title">
-<h1>生活改善ダッシュボード</h1>
-<p>対象: ｼｮﾌﾀﾛｳ</p>
-<p>最終更新: 今日 08:10</p>
-</div>
-
-</div>
-
-<div class="card score">
-
-<h2>総合ライフスコア</h2>
-
-<div class="score-circle">
-
-<svg width="140" height="140">
-
-<circle
-cx="70"
-cy="70"
-r="58"
-stroke="#243247"
-stroke-width="14"
-fill="none"
-/>
-
-<circle
-cx="70"
-cy="70"
-r="58"
-stroke="#22c55e"
-stroke-width="14"
-fill="none"
-stroke-linecap="round"
-stroke-dasharray="364"
-stroke-dashoffset="72"
-/>
-
-</svg>
-
-<div class="score-value">
-80
-</div>
-
-</div>
-
-<div class="badge good">
-改善傾向
-</div>
-
-</div>
-
-<div class="card">
-
-<h2>主要指標</h2>
-
-<div class="grid">
-
-<div class="kpi">
-<div class="kpi-title">平均睡眠</div>
-<div class="kpi-value">7.1h</div>
-</div>
-
-<div class="kpi">
-<div class="kpi-title">遅刻回数</div>
-<div class="kpi-value">1</div>
-</div>
-
-<div class="kpi">
-<div class="kpi-title">運動日数</div>
-<div class="kpi-value">4</div>
-</div>
-
-<div class="kpi">
-<div class="kpi-title">タスク達成率</div>
-<div class="kpi-value">91%</div>
-</div>
-
-</div>
-
-</div>
-
-<div class="card">
-
-<h2>生活バランス</h2>
-
-睡眠
-<div class="bar">
-<div class="fill"
-style="width:82%;background:#22c55e">
-</div>
-</div>
-
-食事
-<div class="bar">
-<div class="fill"
-style="width:74%;background:#3b82f6">
-</div>
-</div>
-
-運動
-<div class="bar">
-<div class="fill"
-style="width:65%;background:#f59e0b">
-</div>
-</div>
-
-メンタル
-<div class="bar">
-<div class="fill"
-style="width:88%;background:#22c55e">
-</div>
-</div>
-
-業務集中
-<div class="bar">
-<div class="fill"
-style="width:71%;background:#60a5fa">
-</div>
-</div>
-
-</div>
-
-<div class="card">
-
-<h2>本日の行動計画</h2>
-
-<div class="check-row">
-<span>23:30までに就寝</span>
-<input type="checkbox">
-</div>
-
-<div class="check-row">
-<span>昼休み10分散歩</span>
-<input type="checkbox">
-</div>
-
-<div class="check-row">
-<span>出社15分前到着</span>
-<input type="checkbox">
-</div>
-
-<div class="check-row">
-<span>水2L摂取</span>
-<input type="checkbox">
-</div>
-
-<div class="check-row">
-<span>退勤前に翌日整理</span>
-<input type="checkbox">
-</div>
-
-</div>
-
-<div class="card">
-
-<h2>AIアドバイス</h2>
-
-<p class="small">
-
-過去7日間の傾向から、
-睡眠時間は安定しています。
-
-一方で運動量が平日中盤に低下しています。
-
-昼休みの短時間歩行を
-習慣化することで、
-午後の集中力改善が期待できます。
-
-</p>
-
-</div>
-
-<div class="card">
-
-<h2>面談・観察記録</h2>
-
-<textarea>
-・朝はやや低速
-・指示理解は良好
-・褒めると伸びる傾向あり
-・金曜夕方の集中力低下あり
-・睡眠確保時は成果向上
-</textarea>
-
-</div>
-
-</body>
-</html>
+*{box-sizing:border-box}html{color-scheme:light;scroll-behavior:smooth}body{margin:0;background:#f2f4ee;color:#193b30;font:15px/1.65 "Inter","Yu Gothic UI",Meiryo,sans-serif}header{background:#fcfdf9;border-bottom:1px solid #d4dcd1}.wrap,main{max-width:1200px;margin:auto;padding:0 4vw}header .wrap,.row,.heading,.metrics,.nav{display:flex;align-items:center;gap:12px}.wrap{height:64px}.brand{font-size:21px;font-weight:850;letter-spacing:-1px}.mark{background:#1e4a37;color:#d8fd7f;border-radius:9px;padding:0 9px;font-size:24px}.date{margin-left:auto;font:12px monospace}.heading{justify-content:space-between;margin:35px 0 20px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.05em}small,.sub{color:#617267;font-size:12px}.hero{position:relative;isolation:isolate;overflow:hidden;background:#123b31;color:white;border-radius:20px;padding:30px 34px;min-height:214px;display:flex;align-items:center}.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.hero h2{font-size:clamp(23px,3vw,34px);line-height:1.35;margin:12px 0}.hero p{color:#d4e4db;max-width:560px}.eyebrow{font:700 11px/1.4 monospace;letter-spacing:.14em;color:#b6df85}.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 26px}.metric,.panel{background:#fff;border:1px solid #d7e0d5;border-radius:15px}.metric{padding:15px 20px}.metric b{font:600 32px/1.4 "Inter",sans-serif;display:block}.metric span{font-size:12px;color:#52685b}.panel{padding:22px;min-width:0}main{padding-bottom:44px}.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.row{justify-content:space-between}.row h2{font-size:20px}.nav{gap:5px;margin:15px 0;flex-wrap:wrap}button,select,input,textarea{font:inherit}button{cursor:pointer;background:#eef3e9;color:#264635;border:1px solid transparent;border-radius:9px;padding:7px 12px;font-weight:650;font-size:13px}button:hover{filter:brightness(.94)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #69a383;outline-offset:2px}.primary,.nav [aria-pressed=true]{background:#214d39;color:#fff}.item{padding:16px 0;border-top:1px solid #e2e8df}.item h3{font-size:16px;overflow-wrap:anywhere}.item p,.entry p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.details{margin:5px 0 9px;color:#52685a}.pill{font-size:11px;padding:2px 8px;border-radius:20px;background:#e7f0db;color:#415f36}.warn{color:#ad4b29}.link{background:transparent;text-decoration:underline;text-underline-offset:3px}.empty{padding:20px 0;color:#68766c;font-size:14px}.entry{border-left:2px solid #91b676;padding:0 0 17px 14px;margin:18px 0 0}.entry h3{font-size:15px}.entry small{display:block;margin:7px 0 0}.templates{margin-top:18px}.templates .row{margin-bottom:12px}.templategrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.templategrid button{background:#f4f7ef;text-align:left;padding:14px}.templategrid small{display:block;font-weight:400;margin-top:4px}.status{font-size:12px;color:#647469;margin-top:12px}dialog{width:min(480px,94vw);border:0;border-radius:18px;color:inherit;padding:25px;box-shadow:0 18px 80px #132e3155}dialog::backdrop{background:#10271fc0}form{display:grid;gap:12px}label{display:grid;gap:4px;font-size:13px;font-weight:650}input,textarea,select{width:100%;padding:9px;border:1px solid #bcccbf;border-radius:7px;background:white;color:inherit}textarea{resize:vertical;min-height:65px}.actions{display:flex;justify-content:flex-end;gap:8px}.item select{width:auto;font-size:12px;padding:4px}.hero div{max-width:63%}@media(max-width:720px){.grid{grid-template-columns:1fr}.hero div{max-width:85%}.hero{padding:22px;min-height:175px}.heading{align-items:flex-start;flex-wrap:wrap;margin-top:20px}.metric{padding:10px}.metrics{gap:6px}.templategrid{grid-template-columns:1fr}.panel{padding:16px}.brand{font-size:18px}.date{font-size:10px}.hero p{font-size:13px}}@media(max-width:400px){.wrap small{display:none}}
+</style><header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span></div></header>
+<main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
+<section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div></section>
+<div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
+<div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
+<section class="panel"><div class="row"><h2>面談ログ</h2><button id="newLog">＋ 記録</button></div><div id="logs"></div></section></div>
+<section class="panel templates"><div class="row"><h2>課題のテンプレート</h2></div><div class="templategrid" id="examples"></div></section><p class="status" role="status" id="saveStatus"></p></main>
+<dialog id="modal"><form id="editor"><h2 id="formTitle"></h2><div id="fields" style="display:grid;gap:12px"></div><div class="actions"><button type="button" id="cancel">キャンセル</button><button class="primary">保存</button></div></form></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const states=['未着手','進行中','完了'];
+const examples=[['進捗を報告する','終業前に、完了した作業・困りごと・明日の予定を共有する。'],['作業前に認識を合わせる','着手前に成果物・期限・完了条件を書き出し、先輩と確認する。'],['テスト結果を残す','実機テストの期待結果・実測結果・証跡をチケットに記録する。']];
+const key='mentor-desk-shofutaro-v1';let data={tasks:[],logs:[]},filter='すべて',commit,canSave=true;
+try{const raw=localStorage.getItem(key);if(raw){const d=JSON.parse(raw);if(!Array.isArray(d.tasks)||!Array.isArray(d.logs))throw Error();data=d}}catch{canSave=false}
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt??'';if(cls)e.className=cls;return e};
+function day(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function save(){try{if(!canSave)throw Error();localStorage.setItem(key,JSON.stringify(data));$('saveStatus').textContent='このブラウザに保存済み'}catch{$('saveStatus').textContent='保存できません。この画面を閉じると今回の変更は失われます。'}render()}
+function btn(t,fn,cls){const b=el('button',t,cls);b.type='button';b.onclick=fn;return b}
+function render(){
+const ordered=[...data.tasks].sort((a,b)=>Number(a.state==='完了')-Number(b.state==='完了')||(a.due||'9999').localeCompare(b.due||'9999'));
+const active=ordered.filter(t=>t.state!=='完了'),next=active[0];
+$('openCount').textContent=active.length;$('doneCount').textContent=ordered.length-active.length;$('logCount').textContent=data.logs.length;
+$('focus').textContent=next?next.title:ordered.length?'すべての課題が完了':'今日の目標を決めよう';
+$('guidance').textContent=next?(next.due?'確認日 '+next.due+'　／　':'')+next.goal:ordered.length?'面談ログで成果を振り返り、次の目標を決めましょう。':'面談で合意した行動と完了条件を、最初の課題に登録しましょう。';
+$('filters').replaceChildren(...['すべて',...states].map(s=>{const b=btn(s,()=>{filter=s;render()});b.setAttribute('aria-pressed',String(s===filter));return b}));
+const list=$('tasks');list.replaceChildren();for(const t of ordered.filter(t=>filter==='すべて'||t.state===filter)){
+const a=el('article',null,'item'),r=el('div',null,'row'),select=el('select');for(const s of states)select.add(new Option(s,s,false,s===t.state));select.setAttribute('aria-label',t.title+'の進捗');select.onchange=()=>{t.state=select.value;save()};
+r.append(el('h3',t.title),select);const foot=el('div',null,'row');foot.append(el('small',t.due?'確認日 '+t.due:'確認日未設定',t.due&&t.due<day()&&t.state!=='完了'?'warn':''),btn('編集',()=>taskForm(t),'link'));
+a.append(r,el('p',t.goal,'details'),foot);list.append(a)}
+if(!list.children.length)list.append(el('p',ordered.length?'該当する課題はありません。':'「課題を追加」または下のテンプレートから始められます。','empty'));
+const logs=$('logs');logs.replaceChildren();for(const l of [...data.logs].reverse()){const a=el('article',null,'entry');const r=el('div',null,'row');r.append(el('h3',l.date+' の面談'),btn('編集',()=>logForm(l),'link'));a.append(r);for(const [caption,val] of [['観察した事実',l.fact],['フィードバック',l.note],['次回の確認事項',l.next]])if(val)a.append(el('small',caption),el('p',val));logs.append(a)}
+if(!logs.children.length)logs.append(el('p','面談で見えたこと、伝えたこと、次回確認することを残せます。','empty'))}
+function openForm(title,defs,submit){$('formTitle').textContent=title;$('fields').replaceChildren();for(const [name,label,type,value,required] of defs){const wrap=el('label',label);const field=el(type==='textarea'?'textarea':'input');if(type!=='textarea')field.type=type;field.required=required;field.name=name;field.value=value||'';if(type!=='date')field.maxLength=type==='textarea'?3000:100;wrap.append(field);$('fields').append(wrap)}commit=submit;$('modal').showModal()}
+function taskForm(t,template=[]){openForm(t?'課題を編集':'課題を追加',[['title','取り組む行動','text',t?.title||template[0],true],['goal','完了条件','textarea',t?.goal||template[1],true],['due','確認日（任意）','date',t?.due,false]],values=>{if(t)Object.assign(t,values);else data.tasks.push({...values,state:'未着手'});filter='すべて'})}
+function logForm(l){openForm(l?'面談記録を編集':'面談を記録',[['date','面談日','date',l?.date||day(),true],['fact','観察した事実','textarea',l?.fact,true],['note','フィードバック（任意）','textarea',l?.note,false],['next','次回の確認事項（任意）','textarea',l?.next,false]],v=>{if(l)Object.assign(l,v);else data.logs.push(v)})}
+$('editor').onsubmit=e=>{e.preventDefault();const values={};for(const f of $('fields').querySelectorAll('input,textarea')){values[f.name]=f.value.trim();if(f.required&&!values[f.name]){f.value='';f.reportValidity();return}}commit(values);save();$('modal').close()};
+$('cancel').onclick=()=>$('modal').close();$('add').onclick=()=>taskForm();$('newLog').onclick=()=>logForm();
+for(const ex of examples){const b=btn(ex[0]+'　↗',()=>taskForm(null,ex));b.append(el('small',ex[1]));$('examples').append(b)}
+$('today').textContent=day().replaceAll('-',' / ');$('saveStatus').textContent=canSave?'記録はこのブラウザに自動保存されます。':'ブラウザ保存を利用できません。';render();
+function draw(){const c=$('terrain'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;const g=c.getContext('2d');if(!g)return;g.scale(d,d);const grad=g.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#123b31');grad.addColorStop(1,'#255a3c');g.fillStyle=grad;g.fillRect(0,0,w,h);for(let i=0;i<48;i++){g.beginPath();for(let j=0;j<=240;j++){const a=j*Math.PI/120,r=12+i*4.5,v=r*(1+.14*Math.sin(3*a+i*.025)+.09*Math.cos(5*a));const x=w*.87+v*1.16*Math.cos(a),y=h*.75+v*.74*Math.sin(a);if(j)g.lineTo(x,y);else g.moveTo(x,y)}g.strokeStyle='rgba(196,235,134,'+(.46-i*.006)+')';g.stroke()}const veil=g.createLinearGradient(0,0,w,0);veil.addColorStop(0,'#123b31');veil.addColorStop(.53,'rgba(18,59,49,.90)');veil.addColorStop(.86,'rgba(18,59,49,0)');g.fillStyle=veil;g.fillRect(0,0,w,h)}
+new ResizeObserver(draw).observe($('terrain'));
+</script></html>
