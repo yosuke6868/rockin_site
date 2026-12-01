@@ -1,0 +1,85 @@
+const APP_ID = '6010149';
+const REPO = 'https://api.github.com/repos/yosuke6868/mentor-desk-data';
+const BOARD = '/contents/mentor-desk-v1.json';
+const PAGE = 'https://raw.githubusercontent.com/yosuke6868/rockin_site/493801ed5cde209aef956d7336e76af0fdf590af/index.html';
+const utf8 = new TextEncoder();
+let cachedToken;
+
+function der(tag, bytes) {
+  const length = [];
+  for (let n = bytes.length; n; n = Math.floor(n / 256)) length.unshift(n % 256);
+  const prefix = bytes.length < 128 ? [bytes.length] : [128 + length.length, ...length];
+  return Uint8Array.from([tag, ...prefix, ...bytes]);
+}
+function keyBytes(pem) {
+  const raw = Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s/g, '')), c => c.charCodeAt(0));
+  if (!pem.includes('BEGIN RSA PRIVATE KEY')) return raw;
+  const rsaIdentifier = [48,13,6,9,42,134,72,134,247,13,1,1,1,5,0];
+  return der(48, [2,1,0, ...rsaIdentifier, ...der(4, raw)]);
+}
+function base64url(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+}
+function headers(token) {
+  return {Authorization:'Bearer '+token, Accept:'application/vnd.github+json', 'User-Agent':'mentor-desk-sync'};
+}
+async function installationToken(pem) {
+  const now = Math.floor(Date.now()/1000);
+  if (cachedToken && cachedToken.until > now+90) return cachedToken.value;
+  const encode = value => base64url(utf8.encode(JSON.stringify(value)));
+  const payload = encode({alg:'RS256',typ:'JWT'})+'.'+encode({iat:now-60, exp:now+540, iss:APP_ID});
+  const key = await crypto.subtle.importKey('pkcs8',keyBytes(pem),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);
+  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,utf8.encode(payload));
+  const auth = headers(payload+'.'+base64url(new Uint8Array(signature)));
+  const installation = await fetch(REPO+'/installation',{headers:auth});
+  if (!installation.ok) throw Error('installation');
+  const {id} = await installation.json();
+  const response = await fetch('https://api.github.com/app/installations/'+id+'/access_tokens',{
+    method:'POST',headers:auth,body:JSON.stringify({repositories:['mentor-desk-data'],permissions:{contents:'write'}})
+  });
+  if (!response.ok) throw Error('token');
+  const token = await response.json();
+  cachedToken = {value:token.token,until:Date.parse(token.expires_at)/1000};
+  return cachedToken.value;
+}
+function json(value,status=200) {
+  return Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
+}
+export default {
+  async fetch(request,env,ctx) {
+    const url = new URL(request.url);
+    if (!ctx.access) return json({error:'Sign-in required'},403);
+    if (url.pathname==='/' && request.method==='GET') {
+      const page = await fetch(PAGE);
+      if (!page.ok) return json({error:'Dashboard unavailable'},502);
+      return new Response(page.body,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+    }
+    const metaPath = '/api/board';
+    const filePath = metaPath+BOARD;
+    if (![metaPath,filePath].includes(url.pathname)) return json({},404);
+    const write = request.method==='PUT';
+    if (request.method!=='GET' && !(write && url.pathname===filePath)) return json({},405);
+    if (write && (request.headers.get('Origin')!==url.origin || request.headers.get('Content-Type')!=='application/json')) return json({},403);
+    try {
+      const token = await installationToken(env.GITHUB_APP_PRIVATE_KEY);
+      const auth = headers(token);
+      const info = await fetch(REPO,{headers:auth});
+      if (!info.ok) return json({},info.status);
+      const meta = await info.json();
+      if (meta.private!==true) return json({error:'Private repository required'},403);
+      if (url.pathname===metaPath) return json({private:true,default_branch:meta.default_branch});
+      const options = {method:request.method,headers:auth};
+      if (write) {
+        const body = await request.json();
+        if (typeof body.content!=='string' || body.content.length>1266668 || (body.sha!==undefined && !/^[a-f0-9]{40}$/.test(body.sha))) return json({},400);
+        options.body=JSON.stringify({message:'Sync coaching board',content:body.content,sha:body.sha,branch:meta.default_branch});
+      }
+      const result = await fetch(REPO+BOARD,options);
+      if (!result.ok || write) return json({},result.status);
+      const {sha,content,encoding} = await result.json();
+      return json({sha,content,encoding});
+    } catch {
+      return json({error:'Sync unavailable'},502);
+    }
+  }
+};
