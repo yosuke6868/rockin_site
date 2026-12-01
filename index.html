@@ -6,7 +6,7 @@
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div></section>
 <div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
-<div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
+<details class="panel" id="syncBox" style="margin:0 0 16px"><summary style="cursor:pointer;font-weight:700">端末間同期　<small id="cloudState" role="status">未接続</small></summary><div style="margin-top:12px"><p>PCとスマホで同じGitHubの非公開リポジトリに接続します。接続すると、この端末の既存記録も統合されます。</p><ol><li><a href="https://github.com/new?name=mentor-desk-data" target="_blank" rel="noopener noreferrer">記録用リポジトリを作成</a>。名前を mentor-desk-data、公開範囲を Private にして README を追加します。</li><li><a href="https://github.com/settings/personal-access-tokens/new?name=Mentor%20Desk&amp;contents=write" target="_blank" rel="noopener noreferrer">Fine-grained token を作成</a>。Only select repositories で記録用リポジトリだけを選び、Contents を Read and write にします。</li></ol><form id="syncForm"><label>記録用の非公開リポジトリ（所有者/名前）<input required id="repoInput" value="yosuke6868/mentor-desk-data" placeholder="所有者/リポジトリ"></label><label>この端末のトークン<input required id="tokenInput" type="password" autocomplete="off"></label><small>トークンはこのタブを開いている間だけ使用します。</small><button class="primary">既存の記録を統合して接続</button></form><div id="connected" hidden><button id="syncNow">今すぐ同期</button> <button id="disconnect">接続を解除</button></div></div></details><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
 <section class="panel"><div class="row"><h2>面談ログ</h2><button id="newLog">＋ 記録</button></div><div id="logs"></div></section></div>
 <section class="panel templates"><div class="row"><h2>課題のテンプレート</h2></div><div class="templategrid" id="examples"></div></section><p class="status" role="status" id="saveStatus"></p></main>
 <dialog id="modal"><form id="editor"><h2 id="formTitle"></h2><div id="fields" style="display:grid;gap:12px"></div><div class="actions"><button type="button" id="cancel">キャンセル</button><button class="primary">保存</button></div></form></dialog>
@@ -19,7 +19,7 @@ const key='mentor-desk-shofutaro-v1';let data={tasks:[],logs:[]},filter='すべ�
 try{const raw=localStorage.getItem(key);if(raw){const d=JSON.parse(raw);if(!Array.isArray(d.tasks)||!Array.isArray(d.logs))throw Error();data=d}}catch{canSave=false}
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt??'';if(cls)e.className=cls;return e};
 function day(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function save(){try{if(!canSave)throw Error();localStorage.setItem(key,JSON.stringify(data));$('saveStatus').textContent='このブラウザに保存済み'}catch{$('saveStatus').textContent='保存できません。この画面を閉じると今回の変更は失われます。'}render()}
+function save(){stampChanges();queueSync();try{if(!canSave)throw Error();localStorage.setItem(key,JSON.stringify(data));$('saveStatus').textContent='このブラウザに保存済み'}catch{$('saveStatus').textContent='保存できません。この画面を閉じると今回の変更は失われます。'}render()}
 function btn(t,fn,cls){const b=el('button',t,cls);b.type='button';b.onclick=fn;return b}
 function render(){
 const ordered=[...data.tasks].sort((a,b)=>Number(a.state==='完了')-Number(b.state==='完了')||(a.due||'9999').localeCompare(b.due||'9999'));
@@ -35,13 +35,115 @@ a.append(r,el('p',t.goal,'details'),foot);list.append(a)}
 if(!list.children.length)list.append(el('p',ordered.length?'該当する課題はありません。':'「課題を追加」または下のテンプレートから始められます。','empty'));
 const logs=$('logs');logs.replaceChildren();for(const l of [...data.logs].reverse()){const a=el('article',null,'entry');const r=el('div',null,'row');r.append(el('h3',l.date+' の面談'),btn('編集',()=>logForm(l),'link'));a.append(r);for(const [caption,val] of [['観察した事実',l.fact],['フィードバック',l.note],['次回の確認事項',l.next]])if(val)a.append(el('small',caption),el('p',val));logs.append(a)}
 if(!logs.children.length)logs.append(el('p','面談で見えたこと、伝えたこと、次回確認することを残せます。','empty'))}
-function openForm(title,defs,submit){$('formTitle').textContent=title;$('fields').replaceChildren();for(const [name,label,type,value,required] of defs){const wrap=el('label',label);const field=el(type==='textarea'?'textarea':'input');if(type!=='textarea')field.type=type;field.required=required;field.name=name;field.value=value||'';if(type!=='date')field.maxLength=type==='textarea'?3000:100;wrap.append(field);$('fields').append(wrap)}commit=submit;$('modal').showModal()}
-function taskForm(t,template=[]){openForm(t?'課題を編集':'課題を追加',[['title','取り組む行動','text',t?.title||template[0],true],['goal','完了条件','textarea',t?.goal||template[1],true],['due','確認日（任意）','date',t?.due,false]],values=>{if(t)Object.assign(t,values);else data.tasks.push({...values,state:'未着手'});filter='すべて'})}
-function logForm(l){openForm(l?'面談記録を編集':'面談を記録',[['date','面談日','date',l?.date||day(),true],['fact','観察した事実','textarea',l?.fact,true],['note','フィードバック（任意）','textarea',l?.note,false],['next','次回の確認事項（任意）','textarea',l?.next,false]],v=>{if(l)Object.assign(l,v);else data.logs.push(v)})}
+function openForm(title,defs,submit){$('formTitle').textContent=title;$('fields').replaceChildren();for(const [name,label,type,value,required] of defs){const wrap=el('label',label);const field=el(type==='textarea'?'textarea':'input');if(type!=='textarea')field.type=type;field.required=required;field.name=name;field.value=value||'';if(type!=='date')field.maxLength=type==='textarea'?3000:100;wrap.append(field);$('fields').append(wrap)}const initial=Object.fromEntries(defs.map(([name,,,value])=>[name,value||'']));commit=values=>submit(values,initial);$('modal').showModal()}
+function applyEdits(row,values,initial){for(const [f,v] of Object.entries(values))if(v!==initial[f])row[f]=v}
+function taskForm(t,template=[]){openForm(t?'課題を編集':'課題を追加',[['title','取り組む行動','text',t?.title||template[0],true],['goal','完了条件','textarea',t?.goal||template[1],true],['due','確認日（任意）','date',t?.due,false]],(values,initial)=>{if(t)applyEdits(t,values,initial);else data.tasks.push({...values,state:'未着手'});filter='すべて'})}
+function logForm(l){openForm(l?'面談記録を編集':'面談を記録',[['date','面談日','date',l?.date||day(),true],['fact','観察した事実','textarea',l?.fact,true],['note','フィードバック（任意）','textarea',l?.note,false],['next','次回の確認事項（任意）','textarea',l?.next,false]],(v,initial)=>{if(l)applyEdits(l,v,initial);else data.logs.push(v)})}
 $('editor').onsubmit=e=>{e.preventDefault();const values={};for(const f of $('fields').querySelectorAll('input,textarea')){values[f.name]=f.value.trim();if(f.required&&!values[f.name]){f.value='';f.reportValidity();return}}commit(values);save();$('modal').close()};
 $('cancel').onclick=()=>$('modal').close();$('add').onclick=()=>taskForm();$('newLog').onclick=()=>logForm();
 for(const ex of examples){const b=btn(ex[0]+'　↗',()=>taskForm(null,ex));b.append(el('small',ex[1]));$('examples').append(b)}
 $('today').textContent=day().replaceAll('-',' / ');$('saveStatus').textContent=canSave?'記録はこのブラウザに自動保存されます。':'ブラウザ保存を利用できません。';render();
 function draw(){const c=$('terrain'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;const g=c.getContext('2d');if(!g)return;g.scale(d,d);const grad=g.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#123b31');grad.addColorStop(1,'#255a3c');g.fillStyle=grad;g.fillRect(0,0,w,h);for(let i=0;i<48;i++){g.beginPath();for(let j=0;j<=240;j++){const a=j*Math.PI/120,r=12+i*4.5,v=r*(1+.14*Math.sin(3*a+i*.025)+.09*Math.cos(5*a));const x=w*.87+v*1.16*Math.cos(a),y=h*.75+v*.74*Math.sin(a);if(j)g.lineTo(x,y);else g.moveTo(x,y)}g.strokeStyle='rgba(196,235,134,'+(.46-i*.006)+')';g.stroke()}const veil=g.createLinearGradient(0,0,w,0);veil.addColorStop(0,'#123b31');veil.addColorStop(.53,'rgba(18,59,49,.90)');veil.addColorStop(.86,'rgba(18,59,49,0)');g.fillStyle=veil;g.fillRect(0,0,w,h)}
+
+const groups=['tasks','logs'];
+const columns={tasks:['title','goal','due','state'],logs:['date','fact','note','next']};
+const device=crypto.randomUUID();
+let baseline=new Map(),clock=0,session=null,busy=false,timer=0,queued=false;
+function snapshot(){baseline=new Map();for(const g of groups)for(const row of data[g])baseline.set(row.id,{...row})}
+function stampChanges(){
+ for(const g of groups)for(const row of data[g]){
+  row.id ||= crypto.randomUUID();row.versions ||= {};
+  const before=baseline.get(row.id);
+  for(const f of columns[g])if(!row.versions[f]||!before||before[f]!==row[f]){
+   row[f]??='';row.versions[f]=[++clock,device];
+  }
+ }
+ snapshot();
+}
+function validateRemote(db){
+ if(db?.format!==1)throw Error('同期ファイルの形式が異なります。');
+ for(const g of groups){
+  if(!Array.isArray(db[g]))throw Error('同期ファイルが壊れています。');
+  const ids=new Set();
+  for(const row of db[g]){
+   if(typeof row.id!=='string'||ids.has(row.id))throw Error('記録IDが不正です。');
+   ids.add(row.id);
+   for(const f of columns[g]){
+    const v=row.versions?.[f];
+    if(typeof row[f]!=='string'||!Array.isArray(v)||!Number.isSafeInteger(v[0])||v[0]<0||typeof v[1]!=='string')throw Error('記録の形式が不正です。');
+   }
+  }
+ }
+}
+function absorb(db){
+ validateRemote(db);
+ for(const g of groups){
+  const byId=new Map(data[g].map(r=>[r.id,r]));
+  for(const other of db[g]){
+   let row=byId.get(other.id);
+   if(!row){row={id:other.id,versions:{}};data[g].push(row)}
+   for(const f of columns[g]){
+    const a=row.versions[f],b=other.versions[f];clock=Math.max(clock,b[0]);
+    if(!a||b[0]>a[0]||(b[0]===a[0]&&b[1]>a[1])){row[f]=other[f];row.versions[f]=b}
+   }
+  }
+ }
+ snapshot();
+}
+const status=s=>$('cloudState').textContent=s;
+const bytesTo64=bytes=>{let raw='';for(const n of bytes)raw+=String.fromCharCode(n);return btoa(raw)};
+function queueSync(){if(!session)return;queued=true;clearTimeout(timer);timer=setTimeout(sync,450)}
+async function api(s,path,options={}){
+ const r=await fetch('https://api.github.com/repos/'+s.repo+path,{...options,cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:s.controller.signal,headers:{Authorization:'Bearer '+s.token,Accept:'application/vnd.github+json',...(options.body?{'Content-Type':'application/json'}:{})}});
+ if(session!==s)throw Error('接続を解除しました。');return r;
+}
+function failed(r){return Error('GitHub '+r.status+'。接続先・トークンの権限・有効期限を確認してください。')}
+async function sync(){
+ if(!session||busy)return;
+ const s=session;busy=true;queued=false;status('同期中…');
+ try{
+  const info=await api(s,'');if(!info.ok)throw failed(info);
+  const meta=await info.json();if(meta.private!==true)throw Error('保存先には非公開リポジトリを指定してください。');
+  const path='/contents/mentor-desk-v1.json';
+  let success=false;
+  for(let attempt=0;attempt<4;attempt++){
+   const r=await api(s,path);let sha,remote;
+   if(r.ok){
+    const file=await r.json();sha=file.sha;
+    if(!file.content||file.encoding!=='base64')throw Error('同期ファイルを読み込めません。');
+    remote=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),v=>v.charCodeAt(0))));
+    if(session!==s)return;
+    absorb(remote);
+    localStorage.setItem(key,JSON.stringify(data));render();
+   }else if(r.status!==404)throw failed(r);
+   const db={format:1};for(const g of groups)db[g]=[...data[g]].sort((a,b)=>a.id.localeCompare(b.id));
+   if(remote&&JSON.stringify(db)===JSON.stringify(remote)){success=true;break}
+   const encoded=new TextEncoder().encode(JSON.stringify(db));
+   if(encoded.length>950000)throw Error('同期容量の上限に達しました。端末の記録は保持されています。');
+   const w=await api(s,path,{method:'PUT',body:JSON.stringify({message:'Sync coaching board',content:bytesTo64(encoded),sha,branch:meta.default_branch})});
+   if(w.ok){success=true;break}
+   if(w.status!==409&&!(w.status===422&&!sha))throw failed(w)
+  }
+  if(!success)throw Error('他の端末が更新中です。再同期してください。');
+  status('同期済み '+new Date().toLocaleTimeString('ja-JP'));$('syncBox').open=false;
+ }catch(e){if(session===s){status('同期できません　'+e.message);$('syncBox').open=true}}
+ finally{busy=false;if(queued&&session)queueSync()}
+}
+function stopSync(){const s=session;session=null;s?.controller.abort();clearTimeout(timer);queued=false;$('syncForm').hidden=false;$('syncForm').style.display='grid';$('connected').hidden=true;status('未接続')}
+$('syncForm').onsubmit=e=>{
+ e.preventDefault();const repo=$('repoInput').value.trim(),token=$('tokenInput').value.trim();
+ if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token.startsWith('github_pat_')){status('リポジトリ名と fine-grained token を確認してください。');return}
+ if(!canSave){status('ブラウザ保存が利用できません。');return}
+ session={repo,token,controller:new AbortController()};$('tokenInput').value='';$('syncForm').style.display='none';$('connected').hidden=false;queueSync()
+};
+$('syncNow').onclick=queueSync;$('disconnect').onclick=stopSync;
+window.addEventListener('online',queueSync);window.addEventListener('focus',queueSync);
+setInterval(()=>{if(session&&!document.hidden&&!busy)queueSync()},30000);
+if(canSave){
+ for(const g of groups)for(const r of data[g])for(const v of Object.values(r.versions||{}))clock=Math.max(clock,v[0]);
+ snapshot();stampChanges();
+ try{localStorage.setItem(key,JSON.stringify(data))}catch{canSave=false}
+}
+
 new ResizeObserver(draw).observe($('terrain'));
 </script></html>
