@@ -1,4 +1,5 @@
-import dashboard from './index.html';
+import home from './index.html';
+import dashboard from './coaching.html';
 
 const APP_ID = '6010149';
 const REPO = 'https://api.github.com/repos/yosuke6868/mentor-desk-data';
@@ -73,8 +74,9 @@ function validBoard(content) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
-    if (url.pathname==='/' && request.method==='GET') {
-      return new Response(dashboard.replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+    if (['/','/index.html','/coaching','/coaching/','/coaching.html'].includes(url.pathname) && request.method==='GET') {
+      const page=['/','/index.html'].includes(url.pathname)?home:dashboard;
+      return new Response(page.replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
     const metaPath = '/api/board';
     const filePath = metaPath+BOARD;
