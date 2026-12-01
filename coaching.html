@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b31"><title>ｼｮﾌﾀﾛｳの育成ダッシュボード</title>
+
+<style>
+*{box-sizing:border-box}html{color-scheme:light;scroll-behavior:smooth}body{margin:0;background:#f2f4ee;color:#193b30;font:15px/1.65 "Inter","Yu Gothic UI",Meiryo,sans-serif}header{background:#fcfdf9;border-bottom:1px solid #d4dcd1}.wrap,main{max-width:1200px;margin:auto;padding:0 4vw}header .wrap,.row,.heading,.metrics,.nav{display:flex;align-items:center;gap:12px}.wrap{height:64px}.brand{font-size:21px;font-weight:850;letter-spacing:-1px}.mark{background:#1e4a37;color:#d8fd7f;border-radius:9px;padding:0 9px;font-size:24px}.date{margin-left:auto;font:12px monospace}.heading{justify-content:space-between;margin:35px 0 20px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.05em}small,.sub{color:#617267;font-size:12px}.hero{position:relative;isolation:isolate;overflow:hidden;background:#123b31;color:white;border-radius:20px;padding:30px 34px;min-height:214px;display:flex;align-items:center}.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.hero h2{font-size:clamp(23px,3vw,34px);line-height:1.35;margin:12px 0}.hero p{color:#d4e4db;max-width:560px}.eyebrow{font:700 11px/1.4 monospace;letter-spacing:.14em;color:#b6df85}.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 26px}.metric,.panel{background:#fff;border:1px solid #d7e0d5;border-radius:15px}.metric{padding:15px 20px}.metric b{font:600 32px/1.4 "Inter",sans-serif;display:block}.metric span{font-size:12px;color:#52685b}.panel{padding:22px;min-width:0}main{padding-bottom:44px}.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.row{justify-content:space-between}.row h2{font-size:20px}.nav{gap:5px;margin:15px 0;flex-wrap:wrap}button,select,input,textarea{font:inherit}button{cursor:pointer;background:#eef3e9;color:#264635;border:1px solid transparent;border-radius:9px;padding:7px 12px;font-weight:650;font-size:13px}button:hover{filter:brightness(.94)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #69a383;outline-offset:2px}.primary,.nav [aria-pressed=true]{background:#214d39;color:#fff}.item{padding:16px 0;border-top:1px solid #e2e8df}.item h3{font-size:16px;overflow-wrap:anywhere}.item p,.entry p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.details{margin:5px 0 9px;color:#52685a}.pill{font-size:11px;padding:2px 8px;border-radius:20px;background:#e7f0db;color:#415f36}.warn{color:#ad4b29}.link{background:transparent;text-decoration:underline;text-underline-offset:3px}.empty{padding:20px 0;color:#68766c;font-size:14px}.entry{border-left:2px solid #91b676;padding:0 0 17px 14px;margin:18px 0 0}.entry h3{font-size:15px}.entry small{display:block;margin:7px 0 0}.templates{margin-top:18px}.templates .row{margin-bottom:12px}.templategrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.templategrid button{background:#f4f7ef;text-align:left;padding:14px}.templategrid small{display:block;font-weight:400;margin-top:4px}.status{font-size:12px;color:#647469;margin-top:12px}dialog{width:min(480px,94vw);border:0;border-radius:18px;color:inherit;padding:25px;box-shadow:0 18px 80px #132e3155}dialog::backdrop{background:#10271fc0}form{display:grid;gap:12px}label{display:grid;gap:4px;font-size:13px;font-weight:650}input,textarea,select{width:100%;padding:9px;border:1px solid #bcccbf;border-radius:7px;background:white;color:inherit}textarea{resize:vertical;min-height:65px}.actions{display:flex;justify-content:flex-end;gap:8px}.item select{width:auto;font-size:12px;padding:4px}.hero div{max-width:63%}@media(max-width:720px){.grid{grid-template-columns:1fr}.hero div{max-width:85%}.hero{padding:22px;min-height:175px}.heading{align-items:flex-start;flex-wrap:wrap;margin-top:20px}.metric{padding:10px}.metrics{gap:6px}.templategrid{grid-template-columns:1fr}.panel{padding:16px}.brand{font-size:18px}.date{font-size:10px}.hero p{font-size:13px}}@media(max-width:400px){.wrap small{display:none}}
+
+/* Night garden */
+:root{--ink:#e9f4e9;--muted:#9cafaa;--lime:#d0fa88;--line:#ffffff16}
+html{color-scheme:dark}
+body{background:#0b1413;color:var(--ink);font-family:"Inter","Yu Gothic UI",sans-serif;background-image:radial-gradient(ellipse at 85% 0,#264b344d,transparent 48%)}
+header{position:sticky;top:0;z-index:10;background:#0b1413d9;backdrop-filter:blur(22px);border-color:var(--line)}
+.wrap,main{max-width:1120px}.wrap{height:62px}.brand{letter-spacing:-.06em;font-size:25px}.mark{background:var(--lime);color:#13281b;border-radius:50%;width:37px;height:37px;display:grid;place-items:center;padding:0}
+small,.sub,.date{color:var(--muted)}.heading{margin:26px 0 18px}h1{font-weight:600;font-size:clamp(25px,3vw,36px);letter-spacing:-.06em}
+button{transition:transform .2s,background .2s,box-shadow .2s;background:#25342e;color:var(--ink);border-color:var(--line);padding:10px 16px;border-radius:12px}
+button:hover{filter:none;background:#34493b;transform:translateY(-2px)}button:active{transform:scale(.97)}
+.primary,.nav [aria-pressed=true]{background:var(--lime);color:#15271a;box-shadow:0 4px 22px #b9ed5820}
+.primary:hover,.nav [aria-pressed=true]:hover{background:#e4ffb6}
+.hero{min-height:210px;border:1px solid #b5eb8b30;border-radius:20px;padding:28px 32px;background:#14392c;box-shadow:0 24px 80px #0003}
+.hero canvas{width:115%;height:115%;inset:-7%;animation:landscape 20s ease-in-out infinite alternate;transform-origin:75% 65%}
+.hero h2{font-size:clamp(26px,3.4vw,42px);font-weight:550;letter-spacing:-.055em;margin:12px 0 10px;overflow-wrap:anywhere}
+.hero p{font-size:15px;line-height:1.9;color:#d2e4d4}.eyebrow{color:var(--lime);letter-spacing:.2em}
+.hero:after{content:"";position:absolute;width:240px;height:240px;right:4%;top:10%;border-radius:50%;background:#c7ff8c10;filter:blur(40px);pointer-events:none;animation:glow 9s ease-in-out infinite alternate}
+.metrics{gap:10px;margin:12px 0 20px}.metric{position:relative;padding:14px 18px;background:linear-gradient(135deg,#1e2d25,#15211d);border-color:var(--line);border-radius:20px}
+.metric b{font-size:36px;font-weight:450;letter-spacing:-.06em;line-height:1.2;margin-top:4px;color:var(--lime);font-variant-numeric:tabular-nums}
+.metric span{color:#b6c8bd}.panel{background:#121e1a;border-color:var(--line);border-radius:18px;padding:18px}.grid{gap:14px;align-items:start;grid-template-columns:1.3fr 1fr}
+.row h2{font-size:18px;letter-spacing:-.04em}.nav{margin:14px 0 12px;gap:8px}.nav button{font-size:12px;border-radius:24px;padding:7px 17px}
+.item{border:1px solid var(--line);padding:12px 14px;margin-top:8px;border-radius:12px;background:#19271f;transition:border-color .2s,transform .2s}
+.item:hover{border-color:#b6ef8050;transform:translateX(3px)}.item h3{font-size:14px;font-weight:600}.details{color:#b2c4b6;line-height:1.65;margin:7px 0}
+.item[data-state="完了"]{opacity:.65}.item[data-state="進行中"]{border-left:3px solid var(--lime)}
+select,input,textarea{background:#0c1913;border-color:#38503d;color:var(--ink)}
+.item select{padding:6px 9px;max-width:100px;flex-shrink:0}.link{font-size:12px;color:var(--lime);text-decoration:none;padding:5px 9px}.empty{color:var(--muted)}
+.entry{border-left-color:#d0fa8860;padding-left:14px;margin-top:16px}.entry h3{color:#e4f2dd}.entry p{color:#b9cdbf;line-height:1.8}.entry small{color:#7e9989}
+.templates{margin-top:16px}.templategrid{gap:10px}.templategrid button{background:#1c2c22;border:1px solid var(--line);padding:14px;line-height:1.65}.templategrid button:hover{background:#293c2d}.templategrid small{color:#a6bba8}
+dialog{background:#15261b;border:1px solid #d0fa8835;box-shadow:0 35px 120px #0009;padding:30px;border-radius:24px}
+dialog[open]{animation:enter .25s ease-out}dialog::backdrop{background:#040b08bb;backdrop-filter:blur(8px)}label{color:#b7cbb8}
+#syncBox{margin-top:24px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:12px}#syncActions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#syncError{border:1px solid #e9a85d55;background:#6d3a2029;padding:14px 20px;border-radius:14px;margin-bottom:20px;color:#ffd2a0}
+.status{color:#7a9583}.warn{color:#ffb58a}
+.hero,.metrics,.grid,.templates{animation:enter .65s both}.metrics{animation-delay:.1s}.grid{animation-delay:.2s}.templates{animation-delay:.3s}
+@keyframes enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes landscape{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.08) rotate(3deg)}}
+@keyframes glow{from{opacity:.4;transform:translateY(-20px)}to{opacity:1;transform:translateY(25px)}}
+@keyframes celebrate{0%{box-shadow:0 0 0 0 #d0fa8870}100%{box-shadow:0 0 0 18px #d0fa8800}}
+.metric.celebrate{animation:celebrate .7s ease-out}
+@media(max-width:720px){.wrap{height:58px}.wrap small{display:none}.heading{margin:20px 0 14px}.hero{min-height:185px;padding:22px}.hero div{max-width:90%}.hero h2{font-size:28px}.grid{grid-template-columns:1fr}.panel{padding:15px}.metric{padding:12px 10px}.metric b{font-size:30px}.metric span{font-size:11px}.templategrid{grid-template-columns:1fr}.metrics{gap:8px}.item{padding:12px}.item .row{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+.hero{gap:24px;justify-content:space-between}
+.hero .achievement{position:relative;flex:0 0 132px;width:132px;height:132px;max-width:none;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,#122d22 84%,transparent 86%),conic-gradient(#d0fa88 var(--progress,0%),#ffffff12 0);box-shadow:0 0 55px #b5f58818,inset 0 0 25px #b5f58818}
+.achievement strong{font-size:32px;font-weight:500;letter-spacing:-.05em;color:#e5ffba}.achievement small{color:#b4cba9;font-size:11px}
+.hero .hero-copy{max-width:72%}
+.panel,.metric{box-shadow:0 12px 35px #0002,inset 0 1px #e0ffbd0b}
+.metric{overflow:hidden;background:radial-gradient(ellipse at top right,#b8ed7130,transparent 70%),linear-gradient(135deg,#1e2d25,#15211d)}
+.metric:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#e7ffb80a 45%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+.metric:hover:after{animation:shine .8s ease-out}
+.item[data-state="完了"]{border-color:#b8ec7840;opacity:.78;background:linear-gradient(110deg,#31452a44,#19271f)}
+.item[data-state="完了"] h3:before{content:"✓";display:inline-grid;place-items:center;margin-right:8px;width:20px;height:20px;border-radius:50%;background:#d0fa8820;color:var(--lime);font-size:12px}
+#celebration{position:fixed;inset:0;z-index:30;pointer-events:none;overflow:hidden}
+.spark{position:absolute;left:50%;top:38%;width:7px;height:12px;background:var(--spark);border-radius:2px;animation:spark-flight .95s cubic-bezier(.15,.55,.45,1) forwards}
+#achievementToast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:31;background:#d0fa88;color:#172b1c;border:1px solid #efffcd;padding:11px 22px;border-radius:40px;box-shadow:0 10px 50px #0008;font-weight:700;width:max-content;max-width:calc(100vw - 24px);text-align:center;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#achievementToast[hidden]{display:none}
+@keyframes shine{to{transform:translateX(120%)}}
+@keyframes spark-flight{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--spin))}}
+@media(max-width:720px){.hero .achievement{flex-basis:90px;width:90px;height:90px}.achievement strong{font-size:24px}.hero .hero-copy{max-width:calc(100% - 110px)}.hero h2{font-size:25px}.hero{gap:16px}.hero p{font-size:12px}}
+@media(max-width:380px){.hero{flex-wrap:wrap}.hero .hero-copy{max-width:100%}.hero .achievement{flex-basis:74px;width:74px;height:74px}}
+@media(prefers-reduced-motion:reduce){.spark{display:none}}
+
+/* Compact, content-sized layout */
+body{font-size:14px}
+.wrap{height:52px}
+.brand{font-size:20px}
+.mark{width:29px;height:29px;font-size:20px}
+.heading{margin:18px 0 12px}
+h1{font-size:clamp(23px,2.8vw,30px)}
+button{padding:6px 10px;border-radius:7px}
+.hero{min-height:0;padding:18px 22px;border-radius:14px;gap:18px}
+.hero h2{font-size:clamp(23px,3vw,32px);margin:7px 0;line-height:1.3}
+.hero p{font-size:13px;line-height:1.65}
+.hero .hero-copy{max-width:calc(100% - 100px)}
+.hero .achievement{flex-basis:76px;width:76px;height:76px}
+.achievement strong{font-size:21px}
+.achievement small{font-size:10px}
+.eyebrow{font-size:10px}
+.metrics{gap:8px;margin:10px 0 16px}
+.metric{padding:10px 14px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.metric b{font-size:27px;line-height:1;margin:0}
+.metric span{font-size:12px}
+.grid{gap:12px}
+.panel{padding:14px 16px;border-radius:12px}
+.row h2{font-size:17px}
+.nav{margin:10px 0 4px;gap:5px}
+.nav button{padding:5px 12px}
+.item{padding:10px 0;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+.item:last-child{border-bottom:0}
+.item:hover{transform:none;background:#d0fa8805}
+.item[data-state="進行中"]{border-left:0}
+.item[data-state="進行中"] h3{color:var(--lime)}
+.item[data-state="完了"]{background:transparent}
+.item h3{font-size:14px}
+.item p,.entry p{font-size:13px;line-height:1.55}
+.details{margin:4px 0}
+.item select{padding:3px 6px;font-size:11px}
+.link{padding:2px 6px}
+.entry{margin:12px 0 0;padding:0 0 10px 11px}
+.entry h3{font-size:13px}
+.entry small{margin:4px 0 0;font-size:11px}
+.empty{padding:12px 0}
+.templates{margin-top:12px}
+.templates .row{margin-bottom:8px}
+.templategrid{gap:8px}
+.templategrid button{padding:10px 12px;font-size:12px;line-height:1.55;border-radius:8px}
+.templategrid small{font-size:11px;margin-top:3px;line-height:1.55}
+#syncBox{margin-top:14px;padding-top:10px}
+.status{margin-top:8px}
+@media(max-width:720px){
+ .wrap{height:48px}
+ .heading{margin:16px 0 10px}
+ .hero{min-height:0;padding:15px 16px;flex-wrap:nowrap;gap:12px}
+ .hero .hero-copy{max-width:calc(100% - 78px)}
+ .hero h2{font-size:24px}
+ .hero .achievement{flex-basis:66px;width:66px;height:66px}
+ .achievement strong{font-size:19px}
+ .achievement small{font-size:9px}
+ .panel{padding:12px}
+ .metric{padding:9px 10px;gap:5px}
+ .metric b{font-size:24px}
+ .metric span{font-size:10px}
+ .metrics{gap:6px}
+ .item{padding:10px 0}
+ .item .row{align-items:center}
+ .templategrid{grid-template-columns:1fr}
+ .templategrid button{padding:9px 11px}
+}
+@media(max-width:380px){.metric{padding:8px;flex-wrap:wrap}.hero .hero-copy{max-width:calc(100% - 78px)}}
+
+.theme-control{position:relative;flex-shrink:0}.theme-control summary{cursor:pointer;list-style:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12px}.theme-menu{position:absolute;right:0;top:calc(100% + 8px);width:170px;padding:8px;background:var(--surface,#15261b);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #0005;display:grid;gap:4px}.theme-menu button{text-align:left}.theme-menu [aria-pressed=true]{outline:2px solid var(--lime);outline-offset:-2px}
+html[data-theme="wa"]{color-scheme:light;--bg:#eee8dc;--surface:#faf6ed;--card:#f3ecdf;--ink:#302d27;--muted:#6b6052;--lime:#9c342d;--line:#81715a35;--hero:#393e32;--hero-ink:#fff6df;--button-ink:#fff;--ring:#393e32}
+html[data-theme="mario"]{color-scheme:light;--bg:#cceeff;--surface:#fff9e9;--card:#ffefc6;--ink:#233552;--muted:#52627b;--lime:#c7352a;--line:#23355255;--hero:#236caa;--hero-ink:#fff;--button-ink:#fff;--ring:#236caa}
+html[data-theme="mac"]{color-scheme:light;--bg:#fff4da;--surface:#fffdf5;--card:#fff0c2;--ink:#44281e;--muted:#77594d;--lime:#b71e28;--line:#a5633933;--hero:#ba2029;--hero-ink:#fff9dc;--button-ink:#fff;--ring:#ba2029}
+html[data-theme="christmas"]{color-scheme:dark;--bg:#101f1d;--surface:#17332b;--card:#204037;--ink:#fff1d8;--muted:#b9cabb;--lime:#f3cb77;--line:#eac27c3d;--hero:#76242e;--hero-ink:#fff3d9;--button-ink:#392519;--ring:#76242e}
+html[data-theme]:not([data-theme="normal"]) body{background:var(--bg);color:var(--ink)}
+html[data-theme]:not([data-theme="normal"]) header{background:var(--surface);border-color:var(--line)}
+html[data-theme]:not([data-theme="normal"]) :is(.panel,.metric,dialog){background:var(--surface);border-color:var(--line);color:var(--ink)}
+html[data-theme]:not([data-theme="normal"]) :is(button,input,textarea,select,.templategrid button){background:var(--card);color:var(--ink);border-color:var(--line)}
+html[data-theme]:not([data-theme="normal"]) :is(.primary,.nav [aria-pressed=true],.mark){background:var(--lime);color:var(--button-ink)}
+html[data-theme]:not([data-theme="normal"]) :is(small,.details,.entry p,.entry small,.metric span,.status,.empty){color:var(--muted)}
+html[data-theme]:not([data-theme="normal"]) :is(.entry h3,.item h3){color:var(--ink)}
+html[data-theme]:not([data-theme="normal"]) .hero{background:var(--hero);color:var(--hero-ink)}
+html[data-theme]:not([data-theme="normal"]) .hero :is(p,.eyebrow){color:var(--hero-ink)}
+html[data-theme]:not([data-theme="normal"]) .hero canvas{display:none}
+html[data-theme]:not([data-theme="normal"]) .achievement{background:radial-gradient(closest-side,var(--ring) 84%,transparent 86%),conic-gradient(#ffe297 var(--progress,0%),#ffffff26 0)}
+html[data-theme]:not([data-theme="normal"]) .achievement :is(strong,small){color:var(--hero-ink)}
+html[data-theme]:not([data-theme="normal"]) .link{color:var(--lime);background:transparent}
+html[data-theme="wa"] body{background-image:repeating-linear-gradient(90deg,transparent 0 5px,#77654804 5px 6px)}
+html[data-theme="wa"] :is(.panel,.metric,.hero){border-radius:3px}
+html[data-theme="wa"] h1,html[data-theme="wa"] .hero h2{font-family:"Yu Mincho",serif}
+html[data-theme="wa"] .hero:after{width:100px;height:100px;right:20%;top:20%;background:#b24c4266;filter:none;animation:glow 12s ease-in-out infinite alternate}
+html[data-theme="mario"] :is(.panel,.metric,.hero,button){border-radius:3px;box-shadow:3px 3px 0 #23355240}
+html[data-theme="mario"] .hero{background-image:linear-gradient(0deg,#2c7a4533 0 8px,transparent 8px),repeating-linear-gradient(90deg,transparent 0 45px,#ffffff0c 45px 48px)}
+html[data-theme="mario"] .hero:after{content:"✦";display:grid;place-items:center;color:#ffde57;font-size:55px;width:65px;height:65px;right:20%;top:25%;background:transparent;filter:none;animation:coin-bob 2s steps(6) infinite}
+html[data-theme="mac"] .hero:after{width:80px;height:80px;border:10px solid #ffd550;border-radius:50%;right:22%;top:20%;filter:none;background:none;animation:coin-bob 3s ease-in-out infinite}
+html[data-theme="mac"] .primary{box-shadow:0 3px 0 #e8b64c}
+html[data-theme="christmas"] .hero:after{inset:-80px 0 0;width:100%;height:250%;border-radius:0;background-image:radial-gradient(circle,#fff9 1px,transparent 2px),radial-gradient(circle,#ffedbc9c 1.5px,transparent 2.5px);background-size:37px 43px,63px 71px;filter:none;animation:snowfall 12s linear infinite}
+html[data-theme="christmas"] .hero:after{z-index:-1}
+html[data-theme="christmas"] .panel{border-top-color:#d8ad5b}
+@keyframes coin-bob{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-12px) rotate(8deg)}}
+@keyframes snowfall{from{transform:translateY(-40px)}to{transform:translateY(100px)}}
+@media(max-width:720px){header .date{display:none}.theme-control{margin-left:auto}.wrap{gap:8px}.brand{font-size:18px}.hero:after{opacity:.5}}
+@media(prefers-reduced-motion:reduce){html[data-theme] .hero:after{animation:none!important}}
+
+/* Completion effects follow the active theme, including while visible. */
+:root{--confetti-a:#d0fa88;--confetti-b:#f8d477;--confetti-c:#ecffe4;--toast-bg:#d0fa88;--toast-ink:#172b1c;--toast-edge:#efffcd}
+html[data-theme="wa"]{--confetti-a:#f4a4bb;--confetti-b:#ffd4df;--confetti-c:#bc566e;--toast-bg:#faf0e1;--toast-ink:#84372f;--toast-edge:#b47560}
+html[data-theme="mario"]{--confetti-a:#ffda38;--confetti-b:#ff6a4d;--confetti-c:#55b8ff;--toast-bg:#ffdf57;--toast-ink:#233552;--toast-edge:#233552}
+html[data-theme="mac"]{--confetti-a:#ffcf36;--confetti-b:#d72d32;--confetti-c:#fff4cd;--toast-bg:#b71e28;--toast-ink:#fff5d5;--toast-edge:#ffcf36}
+html[data-theme="christmas"]{--confetti-a:#fff9ee;--confetti-b:#f3cb77;--confetti-c:#e89c9e;--toast-bg:#76242e;--toast-ink:#fff3d9;--toast-edge:#f3cb77}
+#achievementToast{background:var(--toast-bg);color:var(--toast-ink);border-color:var(--toast-edge)}
+.spark[data-tone="0"]{--spark:var(--confetti-a)}
+.spark[data-tone="1"]{--spark:var(--confetti-b)}
+.spark[data-tone="2"]{--spark:var(--confetti-c)}
+html[data-theme="wa"] .spark{width:10px;height:15px;border-radius:80% 0 80% 35%}
+html[data-theme="wa"] #achievementToast{font-family:"Yu Mincho",serif;border-radius:4px;border-width:1px 4px}
+html[data-theme="mario"] .spark{width:15px;height:15px;clip-path:polygon(50% 0,61% 35%,100% 38%,70% 60%,80% 100%,50% 77%,20% 100%,30% 60%,0 38%,39% 35%)}
+html[data-theme="mario"] #achievementToast{border-radius:3px;border-width:2px;box-shadow:4px 4px 0 #233552}
+html[data-theme="mac"] .spark{width:6px;height:18px;border-radius:2px}
+html[data-theme="mac"] #achievementToast{border-width:2px;box-shadow:0 5px 0 #d6a62d,0 12px 35px #0005}
+html[data-theme="christmas"] .spark{width:10px;height:10px;border-radius:50%;box-shadow:0 0 5px var(--spark)}
+html[data-theme="christmas"] .spark[data-tone="1"]{border-radius:0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+html[data-theme="christmas"] #achievementToast{box-shadow:0 0 24px #f3cb7730,0 12px 35px #0005}
+
+#themeButton{font-size:12px;white-space:nowrap;margin-left:6px}
+.theme-scene{position:absolute!important;inset:0;max-width:none!important;pointer-events:none;z-index:-1;overflow:hidden}
+.theme-scene i{display:none;position:absolute;font-style:normal}
+.hero:has(.theme-scene){isolation:isolate}
+html[data-theme="mario"] body{background:#74c5fa;background-image:linear-gradient(#ffffff20 1px,transparent 1px);background-size:100% 32px}
+html[data-theme="mario"] :is(header,.panel,.metric){border:2px solid #233552}
+html[data-theme="mario"] .hero{background:#238fdb;border:3px solid #183b60;border-bottom:14px solid #b96a33;box-shadow:4px 4px 0 #23436466}
+html[data-theme="mario"] .hero:before{content:"";position:absolute;bottom:-1px;left:0;right:0;height:13px;background:repeating-linear-gradient(90deg,#efb166 0 30px,#75421d 30px 33px);z-index:-1}
+html[data-theme="mario"] .hero:after{display:none}
+html[data-theme="mario"] .hero h2{text-shadow:2px 3px #164b7c;font-weight:850}
+html[data-theme="mario"] .scene-cloud{display:block;right:20%;top:18px;width:78px;height:25px;border-radius:25px;background:white;box-shadow:-18px 9px white,18px 9px white;animation:cloud-drift 9s ease-in-out infinite alternate}
+.scene-cloud:before{content:"";position:absolute;left:19px;top:-15px;width:40px;height:35px;border-radius:50%;background:white}
+html[data-theme="mario"] .scene-block{display:grid;place-items:center;right:27%;bottom:23px;width:36px;height:36px;background:#ffd33e;color:#8b481d;border:3px solid #9f551c;box-shadow:inset 3px 3px #fff396;font:bold 27px monospace;animation:coin-bob 2s steps(4) infinite}
+html[data-theme="mario"] .scene-pipe{display:block;right:17%;bottom:0;width:42px;height:48px;border:3px solid #17542c;background:linear-gradient(90deg,#278b31,#95ee53 35%,#3cae31 70%,#1f712c)}
+.scene-pipe:before{content:"";position:absolute;top:-9px;left:-8px;width:52px;height:16px;background:inherit;border:3px solid #17542c}
+html[data-theme="mario"] .primary{background:#db352b;color:white;border:2px solid #6f2624;box-shadow:2px 3px #6f2624}
+html[data-theme="mac"] header{background:#bd1825;color:white;border-bottom:4px solid #ffce26}
+html[data-theme="mac"] header .mark{background:#ffce26;color:#b71e28}
+html[data-theme="mac"] header .date{color:#fff0c6}
+html[data-theme="mac"] .hero{background:linear-gradient(115deg,#9d1720,#dd2933);border:2px solid #ffd045}
+html[data-theme="mac"] .hero:after{display:none}
+html[data-theme="mac"] .hero h2{font-weight:900;text-shadow:0 3px #7b151b}
+html[data-theme="mac"] .scene-arches{display:block;right:19%;top:20%;width:80px;height:65px}
+.scene-arches:before,.scene-arches:after{content:"";position:absolute;top:0;width:41px;height:65px;border:9px solid #ffd332;border-bottom:0;border-radius:90% 90% 0 0}
+.scene-arches:before{left:0}.scene-arches:after{right:0}
+html[data-theme="mac"] .scene-fries{display:flex;align-items:flex-end;gap:4px;right:31%;bottom:10px;width:47px;height:60px;transform:rotate(-12deg);animation:coin-bob 4s ease-in-out infinite}
+.scene-fries b{width:6px;height:55px;background:#ffcf36;border-left:2px solid #ffe989}
+.scene-fries b:nth-child(even){height:45px}.scene-fries:after{content:"";position:absolute;bottom:0;left:-5px;width:55px;height:30px;background:#ee343b;border:2px solid #ffc83b;border-radius:2px 2px 12px 12px}
+html[data-theme="mac"] .metric{background:#ffcf36;border-color:#dfad23}
+html[data-theme="mac"] .templates{background:repeating-linear-gradient(135deg,#fff9eb 0 12px,#fff2d7 12px 24px)}
+html[data-theme="wa"] .hero{background:linear-gradient(110deg,#303d32,#62705b)}
+html[data-theme="wa"] .scene-sun{display:block;right:24%;top:18px;width:66px;height:66px;border-radius:50%;background:#e28775;box-shadow:0 0 0 10px #f9dfad0c}
+html[data-theme="wa"] .hero:after{background:repeating-radial-gradient(ellipse at bottom,#fff2 0 1px,transparent 2px 12px);width:220px;height:100px;border-radius:0;right:16%;top:auto;bottom:-25px;filter:none}
+html[data-theme="christmas"] .scene-tree{display:block;right:25%;bottom:5px;width:75px;height:100px;background:linear-gradient(135deg,#7bb58d,#287149);clip-path:polygon(50% 0,80% 35%,66% 35%,92% 66%,75% 66%,100% 95%,57% 95%,57% 100%,43% 100%,43% 95%,0 95%,25% 66%,8% 66%,34% 35%,20% 35%)}
+html[data-theme="christmas"] header{border-bottom:3px solid #d5b364}
+html[data-theme="christmas"] .hero{border:1px solid #d5b364;background:radial-gradient(ellipse at 65% 10%,#b34448,#6b1f2a)}
+@keyframes cloud-drift{to{transform:translateX(22px)}}
+@media(max-width:720px){.theme-scene{opacity:.3}.scene-arches{transform:scale(.7)}.wrap .brand{font-size:16px}#themeButton{font-size:11px;padding:6px;margin-left:auto}}
+@media(prefers-reduced-motion:reduce){.theme-scene i{animation:none!important}}
+@media(max-width:380px){#achievementToast{padding:9px 12px;font-size:13px}}
+.home-link{color:inherit;text-decoration:none}.home-link:hover{color:var(--lime)}
+</style><header><div class="wrap"><b class="mark">↗</b><a class="brand home-link" href="/">Mentor Desk</a><small>育成ワークスペース</small><span class="date" id="today"></span><button type="button" class="theme-control" id="themeButton">テーマ変更 · 普通</button></div></header>
+<main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
+<section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div class="theme-scene" aria-hidden="true"><i class="scene-cloud"></i><i class="scene-block">?</i><i class="scene-pipe"></i><i class="scene-arches"></i><i class="scene-fries"><b></b><b></b><b></b><b></b><b></b></i><i class="scene-sun"></i><i class="scene-tree"></i></div><div class="hero-copy"><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
+<div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
+<p id="syncError" role="alert" hidden></p><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
+<section class="panel"><div class="row"><h2>面談ログ</h2><button id="newLog">＋ 記録</button></div><div id="logs"></div></section></div>
+<section class="panel templates"><div class="row"><h2>課題のテンプレート</h2></div><div class="templategrid" id="examples"></div></section><p class="status" role="status" id="saveStatus"></p><details id="syncBox"><summary>データ管理</summary><small id="cloudState"></small><div id="syncActions"><button id="syncNow">今すぐ同期</button> <button type="button" id="cloudLink">同期版を開く</button> <button id="exportData">端末の記録を書き出す</button> <label id="importLabel" hidden>端末の記録を取り込む<input id="importData" type="file" accept=".json,application/json"></label></div></details></main>
+<div id="celebration" aria-hidden="true"></div><div id="achievementToast" role="status" hidden></div><dialog id="modal"><form id="editor"><h2 id="formTitle"></h2><div id="fields" style="display:grid;gap:12px"></div><div class="actions"><button type="button" id="cancel">キャンセル</button><button class="primary">保存</button></div></form></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const themeOptions=[['normal','普通'],['wa','和風'],['mario','マリオ風'],['mac','マック風'],['christmas','クリスマス風']];
+function applyTheme(id){
+ const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
+ document.documentElement.dataset.theme=selected[0];
+ const next=themeOptions[(themeOptions.indexOf(selected)+1)%themeOptions.length];
+ $('themeButton').textContent='テーマ変更 · '+selected[1];
+ $('themeButton').setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
+ try{localStorage.setItem('mentor-desk-theme',selected[0])}catch{}
+}
+let savedTheme='normal';try{savedTheme=localStorage.getItem('mentor-desk-theme')||'normal'}catch{}
+applyTheme(savedTheme);
+$('themeButton').onclick=()=>{
+ const index=themeOptions.findIndex(theme=>theme[0]===document.documentElement.dataset.theme);
+ applyTheme(themeOptions[(index+1)%themeOptions.length][0]);
+};
+const states=['未着手','進行中','完了'];
+const examples=[['進捗を報告する','終業前に、完了した作業・困りごと・明日の予定を共有する。'],['作業前に認識を合わせる','着手前に成果物・期限・完了条件を書き出し、先輩と確認する。'],['テスト結果を残す','実機テストの期待結果・実測結果・証跡をチケットに記録する。']];
+const key='mentor-desk-shofutaro-v1';let data={tasks:[],logs:[]},filter='すべて',commit,canSave=true;
+try{const raw=localStorage.getItem(key);if(raw){const d=JSON.parse(raw);if(!Array.isArray(d.tasks)||!Array.isArray(d.logs))throw Error();data=d}}catch{canSave=false}
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt??'';if(cls)e.className=cls;return e};
+function day(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function save(){stampChanges();queueSync();try{if(!canSave)throw Error();localStorage.setItem(key,JSON.stringify(data));$('saveStatus').textContent='このブラウザに保存済み'}catch{$('saveStatus').textContent='保存できません。この画面を閉じると今回の変更は失われます。'}render()}
+function btn(t,fn,cls){const b=el('button',t,cls);b.type='button';b.onclick=fn;return b}
+let celebrationTimer;
+function celebrateCompletion(){
+ clearTimeout(celebrationTimer);
+ const toast=$('achievementToast'),layer=$('celebration');
+ toast.textContent=data.tasks.every(t=>t.state==='完了')?'全課題クリア！ おつかれさま！':'課題クリア！ 一歩前進。';
+ toast.hidden=false;
+ layer.replaceChildren();
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  for(let i=0;i<28;i++){
+   const spark=el('i',null,'spark');
+   const angle=i*Math.PI*2/28;
+   spark.style.setProperty('--x',Math.cos(angle)*(90+Math.random()*180)+'px');
+   spark.style.setProperty('--y',Math.sin(angle)*170+150+'px');
+   spark.style.setProperty('--spin',(Math.random()*720-360)+'deg');
+   spark.dataset.tone=String(i%3);
+   layer.append(spark);
+  }
+ }
+ celebrationTimer=setTimeout(()=>{toast.hidden=true;layer.replaceChildren()},2200);
+}
+function render(){
+const ordered=[...data.tasks].sort((a,b)=>Number(a.state==='完了')-Number(b.state==='完了')||(a.due||'9999').localeCompare(b.due||'9999'));
+const active=ordered.filter(t=>t.state!=='完了'),next=active[0];
+const rate=ordered.length?Math.round((ordered.length-active.length)/ordered.length*100):0;
+$('completionRate').textContent=rate+'%';
+$('achievement').style.setProperty('--progress',rate+'%');
+$('openCount').textContent=active.length;$('doneCount').textContent=ordered.length-active.length;$('logCount').textContent=data.logs.length;
+$('focus').textContent=next?next.title:ordered.length?'すべての課題が完了':'今日の目標を決めよう';
+$('guidance').textContent=next?(next.due?'確認日 '+next.due+'　／　':'')+next.goal:ordered.length?'面談ログで成果を振り返り、次の目標を決めましょう。':'面談で合意した行動と完了条件を、最初の課題に登録しましょう。';
+$('filters').replaceChildren(...['すべて',...states].map(s=>{const b=btn(s,()=>{filter=s;render()});b.setAttribute('aria-pressed',String(s===filter));return b}));
+const list=$('tasks');list.replaceChildren();for(const t of ordered.filter(t=>filter==='すべて'||t.state===filter)){
+const a=el('article',null,'item'),r=el('div',null,'row'),select=el('select');for(const s of states)select.add(new Option(s,s,false,s===t.state));select.setAttribute('aria-label',t.title+'の進捗');select.onchange=()=>{t.state=select.value;save();if(t.state==='完了'){const card=$('doneCount').parentElement;card.classList.remove('celebrate');void card.offsetWidth;card.classList.add('celebrate');celebrateCompletion()}};
+a.dataset.state=t.state;r.append(el('h3',t.title),select);const foot=el('div',null,'row');foot.append(el('small',t.due?'確認日 '+t.due:'確認日未設定',t.due&&t.due<day()&&t.state!=='完了'?'warn':''),btn('編集',()=>taskForm(t),'link'));
+a.append(r,el('p',t.goal,'details'),foot);list.append(a)}
+if(!list.children.length)list.append(el('p',ordered.length?'該当する課題はありません。':'「課題を追加」または下のテンプレートから始められます。','empty'));
+const logs=$('logs');logs.replaceChildren();for(const l of [...data.logs].reverse()){const a=el('article',null,'entry');const r=el('div',null,'row');r.append(el('h3',l.date+' の面談'),btn('編集',()=>logForm(l),'link'));a.append(r);for(const [caption,val] of [['観察した事実',l.fact],['フィードバック',l.note],['次回の確認事項',l.next]])if(val)a.append(el('small',caption),el('p',val));logs.append(a)}
+if(!logs.children.length)logs.append(el('p','面談で見えたこと、伝えたこと、次回確認することを残せます。','empty'))}
+function openForm(title,defs,submit){$('formTitle').textContent=title;$('fields').replaceChildren();for(const [name,label,type,value,required] of defs){const wrap=el('label',label);const field=el(type==='textarea'?'textarea':'input');if(type!=='textarea')field.type=type;field.required=required;field.name=name;field.value=value||'';if(type!=='date')field.maxLength=type==='textarea'?3000:100;wrap.append(field);$('fields').append(wrap)}const initial=Object.fromEntries(defs.map(([name,,,value])=>[name,value||'']));commit=values=>submit(values,initial);$('modal').showModal()}
+function applyEdits(row,values,initial){for(const [f,v] of Object.entries(values))if(v!==initial[f])row[f]=v}
+function taskForm(t,template=[]){openForm(t?'課題を編集':'課題を追加',[['title','取り組む行動','text',t?.title||template[0],true],['goal','完了条件','textarea',t?.goal||template[1],true],['due','確認日（任意）','date',t?.due,false]],(values,initial)=>{if(t)applyEdits(t,values,initial);else data.tasks.push({...values,state:'未着手'});filter='すべて'})}
+function logForm(l){openForm(l?'面談記録を編集':'面談を記録',[['date','面談日','date',l?.date||day(),true],['fact','観察した事実','textarea',l?.fact,true],['note','フィードバック（任意）','textarea',l?.note,false],['next','次回の確認事項（任意）','textarea',l?.next,false]],(v,initial)=>{if(l)applyEdits(l,v,initial);else data.logs.push(v)})}
+$('editor').onsubmit=e=>{e.preventDefault();const values={};for(const f of $('fields').querySelectorAll('input,textarea')){values[f.name]=f.value.trim();if(f.required&&!values[f.name]){f.value='';f.reportValidity();return}}commit(values);save();$('modal').close()};
+$('cancel').onclick=()=>$('modal').close();$('add').onclick=()=>taskForm();$('newLog').onclick=()=>logForm();
+for(const ex of examples){const b=btn(ex[0]+'　↗',()=>taskForm(null,ex));b.append(el('small',ex[1]));$('examples').append(b)}
+$('today').textContent=day().replaceAll('-',' / ');$('saveStatus').textContent=canSave?'記録はこのブラウザに自動保存されます。':'ブラウザ保存を利用できません。';render();
+function draw(){const c=$('terrain'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;const g=c.getContext('2d');if(!g)return;g.scale(d,d);const grad=g.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#123b31');grad.addColorStop(1,'#255a3c');g.fillStyle=grad;g.fillRect(0,0,w,h);for(let i=0;i<48;i++){g.beginPath();for(let j=0;j<=240;j++){const a=j*Math.PI/120,r=12+i*4.5,v=r*(1+.14*Math.sin(3*a+i*.025)+.09*Math.cos(5*a));const x=w*.87+v*1.16*Math.cos(a),y=h*.75+v*.74*Math.sin(a);if(j)g.lineTo(x,y);else g.moveTo(x,y)}g.strokeStyle='rgba(196,235,134,'+(.46-i*.006)+')';g.stroke()}const veil=g.createLinearGradient(0,0,w,0);veil.addColorStop(0,'#123b31');veil.addColorStop(.53,'rgba(18,59,49,.90)');veil.addColorStop(.86,'rgba(18,59,49,0)');g.fillStyle=veil;g.fillRect(0,0,w,h)}
+
+const groups=['tasks','logs'];
+const columns={tasks:['title','goal','due','state'],logs:['date','fact','note','next']};
+const device=crypto.randomUUID();
+let baseline=new Map(),clock=0,session=null,busy=false,timer=0,queued=false;
+function snapshot(){baseline=new Map();for(const g of groups)for(const row of data[g])baseline.set(row.id,{...row})}
+function stampChanges(){
+ for(const g of groups)for(const row of data[g]){
+  row.id ||= crypto.randomUUID();row.versions ||= {};
+  const before=baseline.get(row.id);
+  for(const f of columns[g])if(!row.versions[f]||!before||before[f]!==row[f]){
+   row[f]??='';row.versions[f]=[++clock,device];
+  }
+ }
+ snapshot();
+}
+function validateRemote(db){
+ if(db?.format!==1)throw Error('同期ファイルの形式が異なります。');
+ for(const g of groups){
+  if(!Array.isArray(db[g]))throw Error('同期ファイルが壊れています。');
+  const ids=new Set();
+  for(const row of db[g]){
+   if(typeof row.id!=='string'||ids.has(row.id))throw Error('記録IDが不正です。');
+   ids.add(row.id);
+   for(const f of columns[g]){
+    const v=row.versions?.[f];
+    if(typeof row[f]!=='string'||!Array.isArray(v)||!Number.isSafeInteger(v[0])||v[0]<0||typeof v[1]!=='string')throw Error('記録の形式が不正です。');
+   }
+  }
+ }
+}
+function absorb(db){
+ validateRemote(db);
+ for(const g of groups){
+  const byId=new Map(data[g].map(r=>[r.id,r]));
+  for(const other of db[g]){
+   let row=byId.get(other.id);
+   if(!row){row={id:other.id,versions:{}};data[g].push(row)}
+   for(const f of columns[g]){
+    const a=row.versions[f],b=other.versions[f];clock=Math.max(clock,b[0]);
+    if(!a||b[0]>a[0]||(b[0]===a[0]&&b[1]>a[1])){row[f]=other[f];row.versions[f]=b}
+   }
+  }
+ }
+ snapshot();
+}
+const status=s=>$('cloudState').textContent=s;
+const bytesTo64=bytes=>{let raw='';for(const n of bytes)raw+=String.fromCharCode(n);return btoa(raw)};
+function queueSync(){if(!session)return;queued=true;clearTimeout(timer);timer=setTimeout(sync,450)}
+async function api(s,path,options={}){
+ const r=await fetch('/api/board'+path,{...options,cache:'no-store',redirect:'error',signal:s.controller.signal,headers:options.body?{'Content-Type':'application/json'}:{}});
+ if(session!==s)throw Error('接続を解除しました。');return r;
+}
+function failed(r){return Error('GitHub '+r.status+'。。ログイン状態と同期サーバーの設定を確認してください。')}
+async function sync(){
+ if(!session||busy)return;
+ const s=session;busy=true;queued=false;status('同期中…');
+ try{
+  const info=await api(s,'');if(!info.ok)throw failed(info);
+  const meta=await info.json();if(meta.private!==true)throw Error('保存先には非公開リポジトリを指定してください。');
+  const path='/contents/mentor-desk-v1.json';
+  let success=false;
+  for(let attempt=0;attempt<4;attempt++){
+   const r=await api(s,path);let sha,remote;
+   if(r.ok){
+    const file=await r.json();sha=file.sha;
+    if(!file.content||file.encoding!=='base64')throw Error('同期ファイルを読み込めません。');
+    remote=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),v=>v.charCodeAt(0))));
+    if(session!==s)return;
+    absorb(remote);
+    localStorage.setItem(key,JSON.stringify(data));render();
+   }else if(r.status!==404)throw failed(r);
+   const db={format:1};for(const g of groups)db[g]=[...data[g]].sort((a,b)=>a.id.localeCompare(b.id));
+   if(remote&&groups.every(g=>db[g].length===remote[g].length&&db[g].every((r,i)=>{const v=remote[g][i];return r.id===v.id&&columns[g].every(f=>r[f]===v[f]&&r.versions[f][0]===v.versions[f][0]&&r.versions[f][1]===v.versions[f][1])}))){success=true;break}
+   const encoded=new TextEncoder().encode(JSON.stringify(db));
+   if(encoded.length>950000)throw Error('同期容量の上限に達しました。端末の記録は保持されています。');
+   const w=await api(s,path,{method:'PUT',body:JSON.stringify({message:'Sync coaching board',content:bytesTo64(encoded),sha,branch:meta.default_branch})});
+   if(w.ok){success=true;break}
+   if(w.status!==409&&!(w.status===422&&!sha))throw failed(w)
+  }
+  if(!success)throw Error('他の端末が更新中です。再同期してください。');
+  status('同期済み '+new Date().toLocaleTimeString('ja-JP'));$('syncError').hidden=true;
+ }catch(e){if(session===s){status('同期できません');$('syncError').hidden=false;$('syncError').textContent='同期できません。'+e.message}}
+ finally{busy=false;if(queued&&session)queueSync()}
+}
+const onWorker=document.documentElement.hasAttribute('data-sync-enabled');
+$('cloudLink').onclick=()=>{
+ const address=prompt('同期版のHTTPS URLを入力してください。');
+ if(!address)return;
+ try{
+  const url=new URL(address.trim());
+  if(url.protocol!=='https:'||url.username||url.password)throw Error();
+  location.assign(url.origin+'/coaching');
+ }catch{status('有効なHTTPS URLを入力してください。')}
+};
+try{localStorage.removeItem('rockin_site:mentor-desk-data:credential')}catch{}
+$('cloudLink').hidden=onWorker;
+$('syncNow').hidden=!onWorker;
+$('importLabel').hidden=!onWorker;
+$('syncNow').onclick=queueSync;
+$('exportData').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([JSON.stringify({format:1,...data})],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='mentor-desk-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+$('importData').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const db=JSON.parse(await file.text());absorb(db);save();status('取り込み済み・同期を待っています')}catch{status('取り込みに失敗しました。書き出したJSONを確認してください。')}
+ e.target.value='';
+};
+window.addEventListener('online',queueSync);window.addEventListener('focus',queueSync);
+setInterval(()=>{if(session&&!document.hidden&&!busy)queueSync()},30000);
+if(canSave){
+ for(const g of groups)for(const r of data[g])for(const v of Object.values(r.versions||{}))clock=Math.max(clock,v[0]);
+ snapshot();stampChanges();
+ try{localStorage.setItem(key,JSON.stringify(data))}catch{canSave=false}
+}
+
+if(onWorker&&canSave){session={controller:new AbortController()};queueSync()}else{status(onWorker?'ブラウザ保存が利用できません':'端末内に保存中');$('syncBox').open=true}
+new ResizeObserver(draw).observe($('terrain'));
+</script></html>
+
