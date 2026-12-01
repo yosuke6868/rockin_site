@@ -2,8 +2,7 @@
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b31"><title>ｼｮﾌﾀﾛｳの育成ダッシュボード</title>
 <script>
 const SYNC_CONFIG = Object.freeze({
-  repository: "yosuke6868/mentor-desk-data",
-  token: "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"
+  repository: "yosuke6868/mentor-desk-data"
 });
 </script>
 <style>
@@ -12,7 +11,7 @@ const SYNC_CONFIG = Object.freeze({
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div></section>
 <div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
-<details class="panel" id="syncBox" style="margin-bottom:16px"><summary>端末間同期　<small id="cloudState" role="status">確認中</small></summary><button id="syncNow">今すぐ同期</button></details><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
+<details class="panel" id="syncBox" style="margin-bottom:16px"><summary>端末間同期　<small id="cloudState" role="status">確認中</small></summary><form id="connectForm"><label>GitHubトークン<input type="password" id="accessToken" required autocomplete="off" spellcheck="false"></label><label style="display:flex;align-items:center"><input style="width:auto" type="checkbox" id="remember">この端末に保存</label><small>自分専用のブラウザで選んでください。保存すると次回から自動で接続します。</small><button class="primary">接続して同期</button></form><div id="syncActions" hidden><button id="syncNow">今すぐ同期</button> <button id="forget">接続解除・保存トークンを削除</button></div></details><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
 <section class="panel"><div class="row"><h2>面談ログ</h2><button id="newLog">＋ 記録</button></div><div id="logs"></div></section></div>
 <section class="panel templates"><div class="row"><h2>課題のテンプレート</h2></div><div class="templategrid" id="examples"></div></section><p class="status" role="status" id="saveStatus"></p></main>
 <dialog id="modal"><form id="editor"><h2 id="formTitle"></h2><div id="fields" style="display:grid;gap:12px"></div><div class="actions"><button type="button" id="cancel">キャンセル</button><button class="primary">保存</button></div></form></dialog>
@@ -123,7 +122,7 @@ async function sync(){
     localStorage.setItem(key,JSON.stringify(data));render();
    }else if(r.status!==404)throw failed(r);
    const db={format:1};for(const g of groups)db[g]=[...data[g]].sort((a,b)=>a.id.localeCompare(b.id));
-   if(remote&&JSON.stringify(db)===JSON.stringify(remote)){success=true;break}
+   if(remote&&groups.every(g=>db[g].length===remote[g].length&&db[g].every((r,i)=>{const v=remote[g][i];return r.id===v.id&&columns[g].every(f=>r[f]===v[f]&&r.versions[f][0]===v.versions[f][0]&&r.versions[f][1]===v.versions[f][1])}))){success=true;break}
    const encoded=new TextEncoder().encode(JSON.stringify(db));
    if(encoded.length>950000)throw Error('同期容量の上限に達しました。端末の記録は保持されています。');
    const w=await api(s,path,{method:'PUT',body:JSON.stringify({message:'Sync coaching board',content:bytesTo64(encoded),sha,branch:meta.default_branch})});
@@ -135,13 +134,27 @@ async function sync(){
  }catch(e){if(session===s){status('同期できません　'+e.message);$('syncBox').open=true}}
  finally{busy=false;if(queued&&session)queueSync()}
 }
-function connectConfigured(){
+const credentialKey='rockin_site:mentor-desk-data:credential';
+function connect(token){
  if(!canSave){status('ブラウザ保存が利用できません');return}
- if(!SYNC_CONFIG.token.startsWith('github_pat_')){status('未設定：HTML先頭の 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 を差し替えてください');return}
- session ??= {repo:SYNC_CONFIG.repository,token:SYNC_CONFIG.token,controller:new AbortController()};
- queueSync();
+ session={repo:SYNC_CONFIG.repository,token,controller:new AbortController()};
+ $('connectForm').style.display='none';$('syncActions').hidden=false;queueSync()
 }
-$('syncNow').onclick=connectConfigured;
+function disconnect(){
+ session?.controller.abort();session=null;clearTimeout(timer);queued=false;
+ $('syncActions').hidden=true;$('connectForm').style.display='grid';$('syncBox').open=true;
+ $('accessToken').value='';$('remember').checked=false;
+ try{localStorage.removeItem(credentialKey);status('未接続')}catch{status('端末の保存設定を削除できません')}
+}
+$('connectForm').onsubmit=e=>{
+ e.preventDefault();const token=$('accessToken').value.trim();
+ if(!token.startsWith('github_pat_')){status('fine-grained token を入力してください');return}
+ if(!canSave){status('ブラウザ保存が利用できません');return}
+ try{if($('remember').checked)localStorage.setItem(credentialKey,token);else localStorage.removeItem(credentialKey)}
+ catch{status('保存設定を変更できません');return}
+ $('accessToken').value='';connect(token)
+};
+$('syncNow').onclick=queueSync;$('forget').onclick=disconnect;
 window.addEventListener('online',queueSync);window.addEventListener('focus',queueSync);
 setInterval(()=>{if(session&&!document.hidden&&!busy)queueSync()},30000);
 if(canSave){
@@ -150,6 +163,7 @@ if(canSave){
  try{localStorage.setItem(key,JSON.stringify(data))}catch{canSave=false}
 }
 
-connectConfigured();
+try{const saved=localStorage.getItem(credentialKey);if(saved)connect(saved);else{status('未接続');$('syncBox').open=true}}catch{status('ブラウザ保存が利用できません')}
 new ResizeObserver(draw).observe($('terrain'));
 </script></html>
+
