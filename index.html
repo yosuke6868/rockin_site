@@ -65,6 +65,74 @@ dialog[open]{animation:enter .25s ease-out}dialog::backdrop{background:#040b08bb
 @media(max-width:720px){.hero .achievement{flex-basis:90px;width:90px;height:90px}.achievement strong{font-size:24px}.hero .hero-copy{max-width:calc(100% - 110px)}.hero h2{font-size:25px}.hero{gap:16px}.hero p{font-size:12px}}
 @media(max-width:380px){.hero{flex-wrap:wrap}.hero .hero-copy{max-width:100%}.hero .achievement{flex-basis:74px;width:74px;height:74px}}
 @media(prefers-reduced-motion:reduce){.spark{display:none}}
+
+/* Compact, content-sized layout */
+body{font-size:14px}
+.wrap{height:52px}
+.brand{font-size:20px}
+.mark{width:29px;height:29px;font-size:20px}
+.heading{margin:18px 0 12px}
+h1{font-size:clamp(23px,2.8vw,30px)}
+button{padding:6px 10px;border-radius:7px}
+.hero{min-height:0;padding:18px 22px;border-radius:14px;gap:18px}
+.hero h2{font-size:clamp(23px,3vw,32px);margin:7px 0;line-height:1.3}
+.hero p{font-size:13px;line-height:1.65}
+.hero .hero-copy{max-width:calc(100% - 100px)}
+.hero .achievement{flex-basis:76px;width:76px;height:76px}
+.achievement strong{font-size:21px}
+.achievement small{font-size:10px}
+.eyebrow{font-size:10px}
+.metrics{gap:8px;margin:10px 0 16px}
+.metric{padding:10px 14px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.metric b{font-size:27px;line-height:1;margin:0}
+.metric span{font-size:12px}
+.grid{gap:12px}
+.panel{padding:14px 16px;border-radius:12px}
+.row h2{font-size:17px}
+.nav{margin:10px 0 4px;gap:5px}
+.nav button{padding:5px 12px}
+.item{padding:10px 0;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+.item:last-child{border-bottom:0}
+.item:hover{transform:none;background:#d0fa8805}
+.item[data-state="進行中"]{border-left:0}
+.item[data-state="進行中"] h3{color:var(--lime)}
+.item[data-state="完了"]{background:transparent}
+.item h3{font-size:14px}
+.item p,.entry p{font-size:13px;line-height:1.55}
+.details{margin:4px 0}
+.item select{padding:3px 6px;font-size:11px}
+.link{padding:2px 6px}
+.entry{margin:12px 0 0;padding:0 0 10px 11px}
+.entry h3{font-size:13px}
+.entry small{margin:4px 0 0;font-size:11px}
+.empty{padding:12px 0}
+.templates{margin-top:12px}
+.templates .row{margin-bottom:8px}
+.templategrid{gap:8px}
+.templategrid button{padding:10px 12px;font-size:12px;line-height:1.55;border-radius:8px}
+.templategrid small{font-size:11px;margin-top:3px;line-height:1.55}
+#syncBox{margin-top:14px;padding-top:10px}
+.status{margin-top:8px}
+@media(max-width:720px){
+ .wrap{height:48px}
+ .heading{margin:16px 0 10px}
+ .hero{min-height:0;padding:15px 16px;flex-wrap:nowrap;gap:12px}
+ .hero .hero-copy{max-width:calc(100% - 78px)}
+ .hero h2{font-size:24px}
+ .hero .achievement{flex-basis:66px;width:66px;height:66px}
+ .achievement strong{font-size:19px}
+ .achievement small{font-size:9px}
+ .panel{padding:12px}
+ .metric{padding:9px 10px;gap:5px}
+ .metric b{font-size:24px}
+ .metric span{font-size:10px}
+ .metrics{gap:6px}
+ .item{padding:10px 0}
+ .item .row{align-items:center}
+ .templategrid{grid-template-columns:1fr}
+ .templategrid button{padding:9px 11px}
+}
+@media(max-width:380px){.metric{padding:8px;flex-wrap:wrap}.hero .hero-copy{max-width:calc(100% - 78px)}}
 </style><header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span></div></header>
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div class="hero-copy"><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
