@@ -231,8 +231,23 @@ html[data-theme="christmas"] .hero{border:1px solid #d5b364;background:radial-gr
 @media(max-width:380px){#achievementToast{padding:9px 12px;font-size:13px}}
 
 .home-main{padding-top:48px;min-height:calc(100vh - 52px)}.home-main h1{font-size:clamp(32px,6vw,60px);line-height:1.15;margin-bottom:12px}.home-intro{color:var(--muted);margin-bottom:30px}.page-link{display:block;max-width:520px;color:var(--ink);text-decoration:none;transition:transform .2s,border-color .2s}.page-link:hover{transform:translateY(-3px);border-color:var(--lime)}.page-link h2{font-size:22px}.page-link p{color:var(--muted);margin:10px 0 18px}.page-link .open-link{color:var(--lime);font-weight:700}.home-main .panel{padding:24px}.home-link{color:inherit;text-decoration:none}@media(prefers-reduced-motion:reduce){.page-link{transition:none}}
+
+#themeButton{white-space:nowrap;flex-shrink:0}
+header .wrap{gap:10px}
+.home-return{display:inline-flex;align-items:center;padding:5px 10px;border:1px solid var(--line);border-radius:7px;text-decoration:none;color:var(--ink);font-size:12px;white-space:nowrap}
+.home-return:hover{background:var(--card,#25342e)}
+@media(max-width:720px){header .wrap{flex-wrap:wrap;height:auto;min-height:48px;padding-top:8px;padding-bottom:8px;gap:8px}header .brand{font-size:16px}header .mark{display:none}header .date,header .wrap small{display:none}#themeButton{margin-left:auto}.home-return{padding:5px 8px}}
+
+.home-main{padding-top:24px;min-height:0}
+.home-main h1{font-size:clamp(25px,4vw,34px);margin-bottom:6px}
+.home-intro{font-size:13px;margin-bottom:16px}
+.home-main .page-link{max-width:520px;padding:13px 16px;border-radius:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+.page-link h2{font-size:16px;line-height:1.4}
+.page-link p{font-size:12px;margin:0;line-height:1.5}
+.page-link .open-link{grid-column:2;grid-row:1 / 3;font-size:12px;white-space:nowrap}
+@media(max-width:480px){.home-main{padding-top:18px}.home-main .page-link{padding:12px;gap:4px 10px}.page-link .open-link{font-size:11px}.page-link h2{font-size:14px}}
 </style>
-<header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span><button type="button" class="theme-control" id="themeButton">テーマ変更 · 普通</button></div></header>
+<header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span><button type="button" class="theme-control" id="themeButton">テーマ変更</button></div></header>
 <main class="home-main">
 <h1>Mentor Desk</h1>
 <p class="home-intro">記録を開いて、続きをはじめよう。</p>
@@ -252,7 +267,7 @@ function applyTheme(id){
  const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
  document.documentElement.dataset.theme=selected[0];
  const next=themeOptions[(themeOptions.indexOf(selected)+1)%themeOptions.length];
- $('themeButton').textContent='テーマ変更 · '+selected[1];
+ $('themeButton').textContent='テーマ変更';
  $('themeButton').setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
  try{localStorage.setItem('mentor-desk-theme',selected[0])}catch{}
 }
