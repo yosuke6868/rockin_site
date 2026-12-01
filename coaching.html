@@ -327,7 +327,7 @@ function logForm(l){openForm(l?'面談記録を編集':'面談を記録',[['date
 $('editor').onsubmit=e=>{e.preventDefault();const values={};for(const f of $('fields').querySelectorAll('input,textarea')){values[f.name]=f.value.trim();if(f.required&&!values[f.name]){f.value='';f.reportValidity();return}}commit(values);save();$('modal').close()};
 $('cancel').onclick=()=>$('modal').close();$('add').onclick=()=>taskForm();$('newLog').onclick=()=>logForm();
 for(const ex of examples){const b=btn(ex[0]+'　↗',()=>taskForm(null,ex));b.append(el('small',ex[1]));$('examples').append(b)}
-$('today').textContent=day().replaceAll('-',' / ');$('saveStatus').textContent=canSave?'記録はこのブラウザに自動保存されます。':'ブラウザ保存を利用できません。';render();
+$('saveStatus').textContent=canSave?'記録はこのブラウザに自動保存されます。':'ブラウザ保存を利用できません。';render();
 function draw(){const c=$('terrain'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;const g=c.getContext('2d');if(!g)return;g.scale(d,d);const grad=g.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#123b31');grad.addColorStop(1,'#255a3c');g.fillStyle=grad;g.fillRect(0,0,w,h);for(let i=0;i<48;i++){g.beginPath();for(let j=0;j<=240;j++){const a=j*Math.PI/120,r=12+i*4.5,v=r*(1+.14*Math.sin(3*a+i*.025)+.09*Math.cos(5*a));const x=w*.87+v*1.16*Math.cos(a),y=h*.75+v*.74*Math.sin(a);if(j)g.lineTo(x,y);else g.moveTo(x,y)}g.strokeStyle='rgba(196,235,134,'+(.46-i*.006)+')';g.stroke()}const veil=g.createLinearGradient(0,0,w,0);veil.addColorStop(0,'#123b31');veil.addColorStop(.53,'rgba(18,59,49,.90)');veil.addColorStop(.86,'rgba(18,59,49,0)');g.fillStyle=veil;g.fillRect(0,0,w,h)}
 
 const groups=['tasks','logs'];
