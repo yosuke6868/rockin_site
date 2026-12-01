@@ -23,12 +23,70 @@ html{min-height:100%}body{min-height:100vh;min-height:100svh;background-repeat:n
  #siteHeader .site-links a{font-size:13px;padding:6px 2px;min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Shared theme collection: palettes, materials and feedback across every page. */
+html[data-theme="american"]{color-scheme:light;--bg:#e5eef1;--surface:#fffdf4;--card:#f3e5c9;--ink:#142e48;--muted:#486076;--lime:#b51f36;--line:#20425e55;--hero:#16344f;--hero-ink:#fff8e6;--button-ink:#fff;--ring:#16344f;--paper:#f3e5c9;--paper-ink:#142e48;--art:#bc2d3d;--art-dark:#b4ced7;--accent:#d6a640;--confetti-a:#bd293e;--confetti-b:#fff6db;--confetti-c:#2464a3;--toast-bg:#16344f;--toast-ink:#fff8e6;--toast-edge:#bc2d3d}
+html[data-theme="halloween"]{color-scheme:dark;--bg:#170f28;--surface:#251b38;--card:#352644;--ink:#fff1d9;--muted:#c9b5d8;--lime:#ffb05a;--line:#b48ac85c;--hero:#2b173a;--hero-ink:#fff1d9;--button-ink:#28122a;--ring:#2b173a;--paper:#33203f;--paper-ink:#fff1d9;--art:#f69a40;--art-dark:#50315d;--accent:#bdde80;--confetti-a:#ff9a3c;--confetti-b:#b39ae4;--confetti-c:#b9dd75;--toast-bg:#35203f;--toast-ink:#ffcf87;--toast-edge:#f69a40}
+html[data-theme="toy"]{color-scheme:light;--bg:#75bce8;--surface:#fff9dd;--card:#ffeb9d;--ink:#173c75;--muted:#345580;--lime:#c32929;--line:#28559066;--hero:#2759a1;--hero-ink:#fff9d0;--button-ink:#fff;--ring:#2759a1;--paper:#ffe19a;--paper-ink:#173c75;--art:#76b33b;--art-dark:#c1e6fa;--accent:#f8ca39;--confetti-a:#fbd34b;--confetti-b:#69b943;--confetti-c:#8d68bd;--toast-bg:#fbd34b;--toast-ink:#173c75;--toast-edge:#c32929}
+html[data-theme="comic"]{color-scheme:light;--bg:#ffda30;--surface:#fffef6;--card:#fff0a4;--ink:#1e1c24;--muted:#514349;--lime:#b51e25;--line:#1e1c24;--hero:#b51e25;--hero-ink:#fffce9;--button-ink:#fff;--ring:#b51e25;--paper:#fffef6;--paper-ink:#1e1c24;--art:#ee3e28;--art-dark:#ffc72c;--accent:#2276ba;--confetti-a:#f03827;--confetti-b:#ffe034;--confetti-c:#2d8bd0;--toast-bg:#ffe034;--toast-ink:#1e1c24;--toast-edge:#1e1c24}
+html[data-theme="letter"]{color-scheme:light;--bg:#e8e0d2;--surface:#fffaf0;--card:#f4ebda;--ink:#393a43;--muted:#706052;--lime:#8d3540;--line:#957b5559;--hero:#43546a;--hero-ink:#fff7e7;--button-ink:#fff;--ring:#43546a;--paper:#f7efdf;--paper-ink:#393a43;--art:#b49968;--art-dark:#e0d2b8;--accent:#8d3540;--confetti-a:#cfb57f;--confetti-b:#fff3d3;--confetti-c:#9b5660;--toast-bg:#fffaf0;--toast-ink:#72303b;--toast-edge:#ad986d}
+html[data-theme] .cta{color:var(--button-ink)}html[data-theme] .cta:hover{background:var(--lime);filter:brightness(1.1)}
+html[data-theme="american"] body{background-image:repeating-linear-gradient(90deg,transparent 0 39px,#21415f08 39px 40px);background-size:40px 100%;background-repeat:repeat}
+html[data-theme="american"] #siteHeader{border-bottom:5px solid #b51f36;background:#16344f;color:#fff8e6}
+html[data-theme="american"] #siteHeader .site-links a{color:#e2d8c4}html[data-theme="american"] #siteHeader .site-links a[aria-current]{color:#fff;border-color:#fff}html[data-theme="american"] #siteHeader #themeButton{background:#b51f36;color:white}
+html[data-theme="american"] :is(.word,.panel,.metric,.board,.project-visual,dialog){border:2px solid #21415f;box-shadow:3px 4px 0 #21415f26;border-radius:10px}
+html[data-theme="american"] :is(h1,.hero h2,.word-title){font-family:Impact,"Arial Black",system-ui,sans-serif;font-weight:900;letter-spacing:-.03em}
+html[data-theme="american"] .hero{background:repeating-linear-gradient(135deg,#16344f 0 26px,#20435f 26px 28px)}
+html[data-theme="american"] .marquee{background:#b51f36;color:#fff8e6;border-block:3px solid #fff8e6}
+html[data-theme="halloween"] body{background-image:radial-gradient(ellipse at 90% 10%,#773f742f,transparent 55%),radial-gradient(circle at 15% 35%,#ffae4520,transparent 35%);background-attachment:fixed}
+html[data-theme="halloween"] #siteHeader{border-bottom:2px solid #b77637}
+html[data-theme="halloween"] :is(.word,.panel,.board,.project-visual,dialog){border:1px solid #a36a36;box-shadow:0 4px 20px #0003}
+html[data-theme="halloween"] :is(h1,.hero h2,.word-title){font-family:Georgia,"Yu Mincho",serif;text-shadow:2px 2px #713457;letter-spacing:.025em}
+html[data-theme="halloween"] .hero{background:radial-gradient(ellipse at 80% 20%,#714674,#261830)}
+html[data-theme="halloween"] .word:hover{box-shadow:0 0 18px #ff9a3c35}
+html[data-theme="toy"] body{background-image:radial-gradient(ellipse at 50% 50%,#ffffffaa 0 32%,transparent 34%),radial-gradient(ellipse at 50% 50%,#ffffff99 0 30%,transparent 32%);background-size:210px 130px,310px 180px;background-position:10px 20px,95px 70px;background-repeat:repeat}
+html[data-theme="toy"] :is(h1,.hero h2,.word-title){font-weight:900;color:#fbd34b;-webkit-text-stroke:1px #21458c;text-shadow:2px 3px #21458c;letter-spacing:-.04em}
+html[data-theme="toy"] :is(.word,.panel,.metric,.board,.project-visual,dialog){border:2px solid #285590;border-radius:14px;box-shadow:3px 4px 0 #d4a627}
+html[data-theme="toy"] #siteHeader{border-bottom:4px solid #c32929}
+html[data-theme="toy"] .hero{background:linear-gradient(120deg,#20579b,#4389ce);border:3px solid #ffd34b}
+html[data-theme="toy"] .marquee{background:#ffd34b;color:#173c75;font-weight:800}
+html[data-theme="comic"] body{background-image:radial-gradient(#a8752740 .8px,transparent 1px);background-size:7px 7px;background-repeat:repeat}
+html[data-theme="comic"] :is(.word,.panel,.metric,.board,.project-visual,dialog){border:2px solid #1e1c24;border-radius:3px;box-shadow:4px 4px 0 #1e1c24}
+html[data-theme="comic"] :is(h1,.hero h2,.word-title){font-family:"Arial Black",system-ui,sans-serif;font-weight:950;text-shadow:2px 2px #fff;letter-spacing:-.06em}
+html[data-theme="comic"] .hero h2{color:#fff9d8;text-shadow:2px 2px #1e1c24}
+html[data-theme="comic"] #siteHeader{border-bottom:4px solid #1e1c24}
+html[data-theme="comic"] .hero{background:repeating-conic-gradient(from 10deg at 85% 50%,#b51e25 0deg 12deg,#d52c2c 12deg 24deg)}
+html[data-theme="comic"] .marquee{background:#1e1c24;color:#fff;font-weight:900}
+html[data-theme="comic"] .word:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #1e1c24}
+html[data-theme="letter"] body{background-image:repeating-linear-gradient(0deg,transparent 0 3px,#735a3205 3px 4px);background-repeat:repeat;background-size:100% 4px}
+html[data-theme="letter"] #siteHeader{border-bottom:4px solid transparent;border-image:repeating-linear-gradient(135deg,#963e48 0 12px,#fffaf0 12px 24px,#40576a 24px 36px,#fffaf0 36px 48px) 4}
+html[data-theme="letter"] :is(h1,.hero h2,.word-title){font-family:Georgia,"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:550;letter-spacing:.03em}
+html[data-theme="letter"] :is(.word,.panel,.metric,.board,.project-visual,dialog){border:1px solid #b69e77;border-radius:2px;outline:1px dashed #b69e7766;outline-offset:-6px;box-shadow:0 5px 12px #4c382516}
+html[data-theme="letter"] .word-top{border-bottom:1px solid var(--line);padding-bottom:8px}
+html[data-theme="letter"] .hero{background:linear-gradient(150deg,#43546a,#6c7a86)}
+html[data-theme="letter"] .marquee{font-family:Georgia,serif;letter-spacing:.25em}
+/* Match completion overlays and particles to the active collection. */
+html[data-theme="american"] .spark,html[data-theme="toy"] .spark{border-radius:0;clip-path:polygon(50% 0,61% 35%,100% 38%,70% 60%,80% 100%,50% 77%,20% 100%,30% 60%,0 38%,39% 35%)}
+html[data-theme="halloween"] .spark{width:15px;height:12px;border-radius:45%;box-shadow:inset 2px 0 #0003,inset -2px 0 #0003}
+html[data-theme="comic"] .spark{width:14px;height:14px;border:1px solid #1e1c24;border-radius:0}
+html[data-theme="letter"] .spark{width:16px;height:10px;border:1px solid #b49968;border-radius:1px;box-shadow:inset 0 2px #fff5}
+html[data-theme="american"] #achievementToast{border:2px solid var(--toast-edge);box-shadow:4px 4px 0 #16344f}
+html[data-theme="halloween"] #achievementToast{box-shadow:0 0 30px #fa97374d}
+html[data-theme="toy"] #achievementToast{border:3px solid #c32929;border-radius:12px;box-shadow:3px 4px #21458c;font-weight:900}
+html[data-theme="comic"] #achievementToast{border:3px solid #1e1c24;border-radius:2px;box-shadow:4px 4px #1e1c24;font-weight:900}
+html[data-theme="letter"] #achievementToast{font-family:"Yu Mincho",serif;border:2px dashed #b49968;border-radius:2px}
+html[data-theme="american"] .scene-sun,html[data-theme="halloween"] .scene-sun,html[data-theme="toy"] .scene-sun,html[data-theme="comic"] .scene-sun,html[data-theme="letter"] .scene-sun{display:block;right:20%;top:22%;width:62px;height:62px;background:var(--accent);border-radius:50%;box-shadow:none}
+html[data-theme="american"] .scene-sun{clip-path:polygon(50% 0,61% 35%,100% 38%,70% 60%,80% 100%,50% 77%,20% 100%,30% 60%,0 38%,39% 35%);background:#fff8e6}
+html[data-theme="halloween"] .scene-sun{background:#f6bb66;box-shadow:0 0 30px #ffaa5544}
+html[data-theme="toy"] .scene-sun{background:#fff;box-shadow:20px 12px #fff,-20px 12px #fff;height:28px;top:30%}
+html[data-theme="comic"] .scene-sun{clip-path:polygon(50% 0,60% 25%,90% 5%,80% 35%,100% 50%,75% 60%,90% 95%,60% 80%,50% 100%,40% 75%,10% 95%,25% 60%,0 50%,25% 35%,10% 5%,40% 25%);background:#ffda30}
+html[data-theme="letter"] .scene-sun{border:6px double #c49d78;background:#8d3540}
+
 </style>
 <header id="siteHeader"><nav class="site-nav" aria-label="メインナビゲーション"><a class="site-brand" href="/" aria-label="Mentor Desk ホーム">Mentor Desk</a><div class="site-links"><a href="/">ホーム</a><a href="/coaching">育成記録</a><a href="/game">ゲーム</a><a href="/lexicon">語録図鑑</a></div><button type="button" id="themeButton">テーマ変更</button></nav></header>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const themeOptions=[['normal','普通'],['wa','和風'],['mario','マリオ風'],['mac','マック風'],['christmas','クリスマス風']];
+const themeOptions=[['american','アメリカン'],['wa','和風'],['mario','マリオ風'],['mac','マック風'],['christmas','クリスマス風'],['halloween','ハロウィン'],['toy','トイストーリー'],['comic','コロコロコミック'],['letter','おてがみ']];
 function applyTheme(id){
  const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
  document.documentElement.dataset.theme=selected[0];
@@ -37,7 +95,7 @@ function applyTheme(id){
  $('themeButton').setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
  try{localStorage.setItem('mentor-desk-theme',selected[0])}catch{}
 }
-let savedTheme='normal';try{savedTheme=localStorage.getItem('mentor-desk-theme')||'normal'}catch{}
+let savedTheme='american';try{savedTheme=localStorage.getItem('mentor-desk-theme')||'american'}catch{}
 applyTheme(savedTheme);
 $('themeButton').onclick=()=>{
  const index=themeOptions.findIndex(theme=>theme[0]===document.documentElement.dataset.theme);
