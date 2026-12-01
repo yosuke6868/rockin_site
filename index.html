@@ -168,6 +168,26 @@ html[data-theme="christmas"] .panel{border-top-color:#d8ad5b}
 @keyframes snowfall{from{transform:translateY(-40px)}to{transform:translateY(100px)}}
 @media(max-width:720px){header .date{display:none}.theme-control{margin-left:auto}.wrap{gap:8px}.brand{font-size:18px}.hero:after{opacity:.5}}
 @media(prefers-reduced-motion:reduce){html[data-theme] .hero:after{animation:none!important}}
+
+/* Completion effects follow the active theme, including while visible. */
+:root{--confetti-a:#d0fa88;--confetti-b:#f8d477;--confetti-c:#ecffe4;--toast-bg:#d0fa88;--toast-ink:#172b1c;--toast-edge:#efffcd}
+html[data-theme="wa"]{--confetti-a:#f4a4bb;--confetti-b:#ffd4df;--confetti-c:#bc566e;--toast-bg:#faf0e1;--toast-ink:#84372f;--toast-edge:#b47560}
+html[data-theme="mario"]{--confetti-a:#ffda38;--confetti-b:#ff6a4d;--confetti-c:#55b8ff;--toast-bg:#ffdf57;--toast-ink:#233552;--toast-edge:#233552}
+html[data-theme="mac"]{--confetti-a:#ffcf36;--confetti-b:#d72d32;--confetti-c:#fff4cd;--toast-bg:#b71e28;--toast-ink:#fff5d5;--toast-edge:#ffcf36}
+html[data-theme="christmas"]{--confetti-a:#fff9ee;--confetti-b:#f3cb77;--confetti-c:#e89c9e;--toast-bg:#76242e;--toast-ink:#fff3d9;--toast-edge:#f3cb77}
+#achievementToast{background:var(--toast-bg);color:var(--toast-ink);border-color:var(--toast-edge)}
+.spark[data-tone="0"]{--spark:var(--confetti-a)}
+.spark[data-tone="1"]{--spark:var(--confetti-b)}
+.spark[data-tone="2"]{--spark:var(--confetti-c)}
+html[data-theme="wa"] .spark{width:10px;height:15px;border-radius:80% 0 80% 35%}
+html[data-theme="wa"] #achievementToast{font-family:"Yu Mincho",serif;border-radius:4px;border-width:1px 4px}
+html[data-theme="mario"] .spark{width:15px;height:15px;clip-path:polygon(50% 0,61% 35%,100% 38%,70% 60%,80% 100%,50% 77%,20% 100%,30% 60%,0 38%,39% 35%)}
+html[data-theme="mario"] #achievementToast{border-radius:3px;border-width:2px;box-shadow:4px 4px 0 #233552}
+html[data-theme="mac"] .spark{width:6px;height:18px;border-radius:2px}
+html[data-theme="mac"] #achievementToast{border-width:2px;box-shadow:0 5px 0 #d6a62d,0 12px 35px #0005}
+html[data-theme="christmas"] .spark{width:10px;height:10px;border-radius:50%;box-shadow:0 0 5px var(--spark)}
+html[data-theme="christmas"] .spark[data-tone="1"]{border-radius:0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+html[data-theme="christmas"] #achievementToast{box-shadow:0 0 24px #f3cb7730,0 12px 35px #0005}
 </style><header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span><details class="theme-control" id="themeControl"><summary id="themeLabel">テーマ · 普通</summary><div class="theme-menu" id="themeMenu" aria-label="デザインテーマ"></div></details></div></header>
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div class="hero-copy"><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
@@ -218,7 +238,7 @@ function celebrateCompletion(){
    spark.style.setProperty('--x',Math.cos(angle)*(90+Math.random()*180)+'px');
    spark.style.setProperty('--y',Math.sin(angle)*170+150+'px');
    spark.style.setProperty('--spin',(Math.random()*720-360)+'deg');
-   spark.style.setProperty('--spark',['#d0fa88','#f8d477','#ecffe4'][i%3]);
+   spark.dataset.tone=String(i%3);
    layer.append(spark);
   }
  }
