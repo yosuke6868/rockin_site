@@ -168,9 +168,69 @@ html[data-theme="christmas"] .panel{border-top-color:#d8ad5b}
 @keyframes snowfall{from{transform:translateY(-40px)}to{transform:translateY(100px)}}
 @media(max-width:720px){header .date{display:none}.theme-control{margin-left:auto}.wrap{gap:8px}.brand{font-size:18px}.hero:after{opacity:.5}}
 @media(prefers-reduced-motion:reduce){html[data-theme] .hero:after{animation:none!important}}
-</style><header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span><details class="theme-control" id="themeControl"><summary id="themeLabel">テーマ · 普通</summary><div class="theme-menu" id="themeMenu" aria-label="デザインテーマ"></div></details></div></header>
+
+/* Completion effects follow the active theme, including while visible. */
+:root{--confetti-a:#d0fa88;--confetti-b:#f8d477;--confetti-c:#ecffe4;--toast-bg:#d0fa88;--toast-ink:#172b1c;--toast-edge:#efffcd}
+html[data-theme="wa"]{--confetti-a:#f4a4bb;--confetti-b:#ffd4df;--confetti-c:#bc566e;--toast-bg:#faf0e1;--toast-ink:#84372f;--toast-edge:#b47560}
+html[data-theme="mario"]{--confetti-a:#ffda38;--confetti-b:#ff6a4d;--confetti-c:#55b8ff;--toast-bg:#ffdf57;--toast-ink:#233552;--toast-edge:#233552}
+html[data-theme="mac"]{--confetti-a:#ffcf36;--confetti-b:#d72d32;--confetti-c:#fff4cd;--toast-bg:#b71e28;--toast-ink:#fff5d5;--toast-edge:#ffcf36}
+html[data-theme="christmas"]{--confetti-a:#fff9ee;--confetti-b:#f3cb77;--confetti-c:#e89c9e;--toast-bg:#76242e;--toast-ink:#fff3d9;--toast-edge:#f3cb77}
+#achievementToast{background:var(--toast-bg);color:var(--toast-ink);border-color:var(--toast-edge)}
+.spark[data-tone="0"]{--spark:var(--confetti-a)}
+.spark[data-tone="1"]{--spark:var(--confetti-b)}
+.spark[data-tone="2"]{--spark:var(--confetti-c)}
+html[data-theme="wa"] .spark{width:10px;height:15px;border-radius:80% 0 80% 35%}
+html[data-theme="wa"] #achievementToast{font-family:"Yu Mincho",serif;border-radius:4px;border-width:1px 4px}
+html[data-theme="mario"] .spark{width:15px;height:15px;clip-path:polygon(50% 0,61% 35%,100% 38%,70% 60%,80% 100%,50% 77%,20% 100%,30% 60%,0 38%,39% 35%)}
+html[data-theme="mario"] #achievementToast{border-radius:3px;border-width:2px;box-shadow:4px 4px 0 #233552}
+html[data-theme="mac"] .spark{width:6px;height:18px;border-radius:2px}
+html[data-theme="mac"] #achievementToast{border-width:2px;box-shadow:0 5px 0 #d6a62d,0 12px 35px #0005}
+html[data-theme="christmas"] .spark{width:10px;height:10px;border-radius:50%;box-shadow:0 0 5px var(--spark)}
+html[data-theme="christmas"] .spark[data-tone="1"]{border-radius:0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+html[data-theme="christmas"] #achievementToast{box-shadow:0 0 24px #f3cb7730,0 12px 35px #0005}
+
+#themeButton{font-size:12px;white-space:nowrap;margin-left:6px}
+.theme-scene{position:absolute!important;inset:0;max-width:none!important;pointer-events:none;z-index:-1;overflow:hidden}
+.theme-scene i{display:none;position:absolute;font-style:normal}
+.hero:has(.theme-scene){isolation:isolate}
+html[data-theme="mario"] body{background:#74c5fa;background-image:linear-gradient(#ffffff20 1px,transparent 1px);background-size:100% 32px}
+html[data-theme="mario"] :is(header,.panel,.metric){border:2px solid #233552}
+html[data-theme="mario"] .hero{background:#238fdb;border:3px solid #183b60;border-bottom:14px solid #b96a33;box-shadow:4px 4px 0 #23436466}
+html[data-theme="mario"] .hero:before{content:"";position:absolute;bottom:-1px;left:0;right:0;height:13px;background:repeating-linear-gradient(90deg,#efb166 0 30px,#75421d 30px 33px);z-index:-1}
+html[data-theme="mario"] .hero:after{display:none}
+html[data-theme="mario"] .hero h2{text-shadow:2px 3px #164b7c;font-weight:850}
+html[data-theme="mario"] .scene-cloud{display:block;right:20%;top:18px;width:78px;height:25px;border-radius:25px;background:white;box-shadow:-18px 9px white,18px 9px white;animation:cloud-drift 9s ease-in-out infinite alternate}
+.scene-cloud:before{content:"";position:absolute;left:19px;top:-15px;width:40px;height:35px;border-radius:50%;background:white}
+html[data-theme="mario"] .scene-block{display:grid;place-items:center;right:27%;bottom:23px;width:36px;height:36px;background:#ffd33e;color:#8b481d;border:3px solid #9f551c;box-shadow:inset 3px 3px #fff396;font:bold 27px monospace;animation:coin-bob 2s steps(4) infinite}
+html[data-theme="mario"] .scene-pipe{display:block;right:17%;bottom:0;width:42px;height:48px;border:3px solid #17542c;background:linear-gradient(90deg,#278b31,#95ee53 35%,#3cae31 70%,#1f712c)}
+.scene-pipe:before{content:"";position:absolute;top:-9px;left:-8px;width:52px;height:16px;background:inherit;border:3px solid #17542c}
+html[data-theme="mario"] .primary{background:#db352b;color:white;border:2px solid #6f2624;box-shadow:2px 3px #6f2624}
+html[data-theme="mac"] header{background:#bd1825;color:white;border-bottom:4px solid #ffce26}
+html[data-theme="mac"] header .mark{background:#ffce26;color:#b71e28}
+html[data-theme="mac"] header .date{color:#fff0c6}
+html[data-theme="mac"] .hero{background:linear-gradient(115deg,#9d1720,#dd2933);border:2px solid #ffd045}
+html[data-theme="mac"] .hero:after{display:none}
+html[data-theme="mac"] .hero h2{font-weight:900;text-shadow:0 3px #7b151b}
+html[data-theme="mac"] .scene-arches{display:block;right:19%;top:20%;width:80px;height:65px}
+.scene-arches:before,.scene-arches:after{content:"";position:absolute;top:0;width:41px;height:65px;border:9px solid #ffd332;border-bottom:0;border-radius:90% 90% 0 0}
+.scene-arches:before{left:0}.scene-arches:after{right:0}
+html[data-theme="mac"] .scene-fries{display:flex;align-items:flex-end;gap:4px;right:31%;bottom:10px;width:47px;height:60px;transform:rotate(-12deg);animation:coin-bob 4s ease-in-out infinite}
+.scene-fries b{width:6px;height:55px;background:#ffcf36;border-left:2px solid #ffe989}
+.scene-fries b:nth-child(even){height:45px}.scene-fries:after{content:"";position:absolute;bottom:0;left:-5px;width:55px;height:30px;background:#ee343b;border:2px solid #ffc83b;border-radius:2px 2px 12px 12px}
+html[data-theme="mac"] .metric{background:#ffcf36;border-color:#dfad23}
+html[data-theme="mac"] .templates{background:repeating-linear-gradient(135deg,#fff9eb 0 12px,#fff2d7 12px 24px)}
+html[data-theme="wa"] .hero{background:linear-gradient(110deg,#303d32,#62705b)}
+html[data-theme="wa"] .scene-sun{display:block;right:24%;top:18px;width:66px;height:66px;border-radius:50%;background:#e28775;box-shadow:0 0 0 10px #f9dfad0c}
+html[data-theme="wa"] .hero:after{background:repeating-radial-gradient(ellipse at bottom,#fff2 0 1px,transparent 2px 12px);width:220px;height:100px;border-radius:0;right:16%;top:auto;bottom:-25px;filter:none}
+html[data-theme="christmas"] .scene-tree{display:block;right:25%;bottom:5px;width:75px;height:100px;background:linear-gradient(135deg,#7bb58d,#287149);clip-path:polygon(50% 0,80% 35%,66% 35%,92% 66%,75% 66%,100% 95%,57% 95%,57% 100%,43% 100%,43% 95%,0 95%,25% 66%,8% 66%,34% 35%,20% 35%)}
+html[data-theme="christmas"] header{border-bottom:3px solid #d5b364}
+html[data-theme="christmas"] .hero{border:1px solid #d5b364;background:radial-gradient(ellipse at 65% 10%,#b34448,#6b1f2a)}
+@keyframes cloud-drift{to{transform:translateX(22px)}}
+@media(max-width:720px){.theme-scene{opacity:.3}.scene-arches{transform:scale(.7)}.wrap .brand{font-size:16px}#themeButton{font-size:11px;padding:6px;margin-left:auto}}
+@media(prefers-reduced-motion:reduce){.theme-scene i{animation:none!important}}
+</style><header><div class="wrap"><b class="mark">↗</b><span class="brand">Mentor Desk</span><small>育成ワークスペース</small><span class="date" id="today"></span><button type="button" class="theme-control" id="themeButton">テーマ変更 · 普通</button></div></header>
 <main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
-<section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div class="hero-copy"><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
+<section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div class="theme-scene" aria-hidden="true"><i class="scene-cloud"></i><i class="scene-block">?</i><i class="scene-pipe"></i><i class="scene-arches"></i><i class="scene-fries"><b></b><b></b><b></b><b></b><b></b></i><i class="scene-sun"></i><i class="scene-tree"></i></div><div class="hero-copy"><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
 <div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
 <p id="syncError" role="alert" hidden></p><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
 <section class="panel"><div class="row"><h2>面談ログ</h2><button id="newLog">＋ 記録</button></div><div id="logs"></div></section></div>
@@ -183,19 +243,17 @@ const themeOptions=[['normal','普通'],['wa','和風'],['mario','マリオ風']
 function applyTheme(id){
  const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
  document.documentElement.dataset.theme=selected[0];
- $('themeLabel').textContent='テーマ · '+selected[1];
- for(const button of $('themeMenu').children)button.setAttribute('aria-pressed',String(button.dataset.theme===selected[0]));
+ const next=themeOptions[(themeOptions.indexOf(selected)+1)%themeOptions.length];
+ $('themeButton').textContent='テーマ変更 · '+selected[1];
+ $('themeButton').setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
  try{localStorage.setItem('mentor-desk-theme',selected[0])}catch{}
-}
-for(const [id,name] of themeOptions){
- const button=document.createElement('button');button.type='button';button.textContent=name;button.dataset.theme=id;
- button.onclick=()=>{applyTheme(id);$('themeControl').open=false};
- $('themeMenu').append(button);
 }
 let savedTheme='normal';try{savedTheme=localStorage.getItem('mentor-desk-theme')||'normal'}catch{}
 applyTheme(savedTheme);
-document.addEventListener('click',e=>{if(!$('themeControl').contains(e.target))$('themeControl').open=false});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('themeControl').open=false;$('themeLabel').focus()}});
+$('themeButton').onclick=()=>{
+ const index=themeOptions.findIndex(theme=>theme[0]===document.documentElement.dataset.theme);
+ applyTheme(themeOptions[(index+1)%themeOptions.length][0]);
+};
 const states=['未着手','進行中','完了'];
 const examples=[['進捗を報告する','終業前に、完了した作業・困りごと・明日の予定を共有する。'],['作業前に認識を合わせる','着手前に成果物・期限・完了条件を書き出し、先輩と確認する。'],['テスト結果を残す','実機テストの期待結果・実測結果・証跡をチケットに記録する。']];
 const key='mentor-desk-shofutaro-v1';let data={tasks:[],logs:[]},filter='すべて',commit,canSave=true;
@@ -218,7 +276,7 @@ function celebrateCompletion(){
    spark.style.setProperty('--x',Math.cos(angle)*(90+Math.random()*180)+'px');
    spark.style.setProperty('--y',Math.sin(angle)*170+150+'px');
    spark.style.setProperty('--spin',(Math.random()*720-360)+'deg');
-   spark.style.setProperty('--spark',['#d0fa88','#f8d477','#ecffe4'][i%3]);
+   spark.dataset.tone=String(i%3);
    layer.append(spark);
   }
  }
