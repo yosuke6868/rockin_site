@@ -46,10 +46,33 @@ async function installationToken(pem) {
 function json(value,status=200) {
   return Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
 }
+const boardFields = {tasks:['title','goal','due','state'],logs:['date','fact','note','next']};
+function validBoard(content) {
+  try {
+    if (typeof content !== 'string' || content.length > 1266668) return false;
+    const bytes = Uint8Array.from(atob(content), c => c.charCodeAt(0));
+    if (bytes.length > 950000) return false;
+    const board = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+    if (board?.format !== 1) return false;
+    for (const [group, fields] of Object.entries(boardFields)) {
+      if (!Array.isArray(board[group])) return false;
+      const ids = new Set();
+      for (const row of board[group]) {
+        if (typeof row?.id !== 'string' || !row.id || ids.has(row.id)) return false;
+        ids.add(row.id);
+        for (const field of fields) {
+          const version = row.versions?.[field];
+          if (typeof row[field] !== 'string' || !Array.isArray(version) ||
+              !Number.isSafeInteger(version[0]) || version[0] < 0 || typeof version[1] !== 'string') return false;
+        }
+      }
+    }
+    return true;
+  } catch { return false; }
+}
 export default {
-  async fetch(request,env,ctx) {
+  async fetch(request,env) {
     const url = new URL(request.url);
-    if (!ctx.access) return json({error:'Sign-in required'},403);
     if (url.pathname==='/' && request.method==='GET') {
       return new Response(dashboard.replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
@@ -70,7 +93,7 @@ export default {
       const options = {method:request.method,headers:auth};
       if (write) {
         const body = await request.json();
-        if (typeof body.content!=='string' || body.content.length>1266668 || (body.sha!==undefined && !/^[a-f0-9]{40}$/.test(body.sha))) return json({},400);
+        if (!validBoard(body?.content) || (body.sha!==undefined && (typeof body.sha!=='string' || !/^[a-f0-9]{40}$/.test(body.sha)))) return json({},400);
         options.body=JSON.stringify({message:'Sync coaching board',content:body.content,sha:body.sha,branch:meta.default_branch});
       }
       const result = await fetch(REPO+BOARD,options);
