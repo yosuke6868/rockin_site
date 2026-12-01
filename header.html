@@ -3,30 +3,28 @@ html[data-theme="wa"]{color-scheme:light;--bg:#eee8dc;--surface:#faf6ed;--card:#
 html[data-theme="mario"]{color-scheme:light;--bg:#cceeff;--surface:#fff9e9;--card:#ffefc6;--ink:#233552;--muted:#52627b;--lime:#c7352a;--line:#23355255;--hero:#236caa;--hero-ink:#fff;--button-ink:#fff;--ring:#236caa}
 html[data-theme="mac"]{color-scheme:light;--bg:#fff4da;--surface:#fffdf5;--card:#fff0c2;--ink:#44281e;--muted:#77594d;--lime:#b71e28;--line:#a5633933;--hero:#ba2029;--hero-ink:#fff9dc;--button-ink:#fff;--ring:#ba2029}
 html[data-theme="christmas"]{color-scheme:dark;--bg:#101f1d;--surface:#17332b;--card:#204037;--ink:#fff1d8;--muted:#b9cabb;--lime:#f3cb77;--line:#eac27c3d;--hero:#76242e;--hero-ink:#fff3d9;--button-ink:#392519;--ring:#76242e}
-#siteHeader{position:sticky;top:0;z-index:50;background:var(--surface,#0b1413);color:var(--ink,#e9f4e9);border-bottom:1px solid var(--line,#ffffff20);max-width:none;padding:0;display:block}
-#siteHeader .site-nav{max-width:1120px;margin:auto;min-height:52px;padding:8px 4vw;display:flex;gap:14px;align-items:center}
+
+html{min-height:100%}body{min-height:100vh;min-height:100svh;background-repeat:no-repeat}
+#siteHeader{position:sticky;top:0;z-index:50;display:block;max-width:none;margin:0;padding:0;border:0;border-bottom:1px solid var(--line,#ffffff20);background:var(--surface,#0b1413);color:var(--ink,#e9f4e9);font:14px/1.5 system-ui,sans-serif}
+#siteHeader .site-nav{box-sizing:border-box;max-width:1120px;margin:auto;padding:10px 4vw;display:grid;grid-template-columns:1fr auto auto;gap:24px;align-items:center;min-height:64px}
 #siteHeader a{color:inherit;text-decoration:none;white-space:nowrap}
-#siteHeader .site-brand{font-size:20px;font-weight:800;letter-spacing:-1px}
-#siteHeader .site-home{font-size:12px}
-#siteHeader #today{font-size:11px;color:var(--muted,#9cafaa);margin-left:auto}
-#siteHeader #themeButton{margin-left:auto;cursor:pointer;font:600 12px system-ui;padding:7px 11px;border-radius:8px;border:1px solid var(--line,#ffffff30);background:var(--card,#25342e);color:var(--ink,#e9f4e9);white-space:nowrap}
+#siteHeader .site-brand{font-size:20px;font-weight:800;letter-spacing:-.6px;justify-self:start}
+#siteHeader .site-links{display:flex;align-items:center;gap:4px}
+#siteHeader .site-links a{display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 12px;border-bottom:2px solid transparent;color:var(--muted,#9cafaa)}
+#siteHeader .site-links a:hover,#siteHeader .site-links a[aria-current="page"]{color:var(--ink,#e9f4e9);border-bottom-color:var(--lime,#d0fa88)}
+#siteHeader .site-links a[aria-current="page"]{font-weight:700}
+#siteHeader #themeButton{margin:0;min-height:40px;padding:8px 12px;border-radius:8px;border:1px solid var(--line,#ffffff30);background:var(--card,#25342e);color:inherit;font:600 13px system-ui;white-space:nowrap;cursor:pointer}
 #siteHeader :focus-visible{outline:3px solid var(--lime,#d0fa88);outline-offset:3px}
-@media(max-width:600px){#siteHeader #today{display:none}#siteHeader .site-nav{gap:10px;padding:8px 12px}#siteHeader .site-brand{font-size:17px}}
-
-/* Shared layout baseline, including short pages and narrow screens. */
-html{min-height:100%}
-body{min-height:100vh;min-height:100svh;background-repeat:no-repeat}
-#siteHeader{font-family:system-ui,sans-serif;line-height:1.5}
-#siteHeader .site-nav{gap:12px}
-#siteHeader .site-home,#siteHeader #themeButton{min-height:36px;display:inline-flex;align-items:center}
-#siteHeader #themeButton{margin-left:0;flex-shrink:0}
-#siteHeader #today{margin-left:auto}
-@media(max-width:600px){#siteHeader .site-nav{gap:8px}#siteHeader #themeButton{margin-left:auto}}
-@media(max-width:350px){#siteHeader .site-nav{gap:6px;padding-inline:8px}#siteHeader .site-brand{font-size:16px}#siteHeader .site-home{font-size:11px}#siteHeader #themeButton{padding-inline:8px}}
+@media(max-width:640px){
+ #siteHeader .site-nav{grid-template-columns:1fr auto;gap:4px 12px;padding:8px 16px 0}
+ #siteHeader .site-brand{font-size:19px}
+ #siteHeader #themeButton{grid-column:2;grid-row:1}
+ #siteHeader .site-links{grid-column:1/-1;grid-row:2;gap:16px}
+ #siteHeader .site-links a{font-size:13px;padding:6px 2px;min-height:40px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-
 </style>
-<header id="siteHeader"><nav class="site-nav" aria-label="共通ナビゲーション"><a class="site-brand" href="/">Mentor Desk</a><a class="site-home" href="/">← ホームへ戻る</a><span id="today"></span><button type="button" id="themeButton">テーマ変更</button></nav></header>
+<header id="siteHeader"><nav class="site-nav" aria-label="メインナビゲーション"><a class="site-brand" href="/" aria-label="Mentor Desk ホーム">Mentor Desk</a><div class="site-links"><a href="/">ホーム</a><a href="/coaching">育成記録</a><a href="/game">ゲーム</a></div><button type="button" id="themeButton">テーマ変更</button></nav></header>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -45,6 +43,10 @@ $('themeButton').onclick=()=>{
  const index=themeOptions.findIndex(theme=>theme[0]===document.documentElement.dataset.theme);
  applyTheme(themeOptions[(index+1)%themeOptions.length][0]);
 };
-$('today').textContent=new Date().toLocaleDateString('ja-JP');
+const cleanPath=location.pathname.replace(/\.html$/,'').replace(/\/$/,'');
+const path=cleanPath==='/index'?'/' : cleanPath||'/';
+for(const link of document.querySelectorAll('#siteHeader .site-links a')){
+ if(link.getAttribute('href')===path)link.setAttribute('aria-current','page');
+}
 })();
 </script>
