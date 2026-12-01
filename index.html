@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Personal Lifestyle Dashboard</title>
+
+<style>
+
+:root{
+--bg:#0f172a;
+--panel:#1e293b;
+--panel2:#334155;
+--text:#f8fafc;
+--muted:#94a3b8;
+
+--green:#22c55e;
+--orange:#f59e0b;
+--red:#ef4444;
+--blue:#3b82f6;
+}
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+}
+
+body{
+background:var(--bg);
+color:var(--text);
+padding:16px;
+}
+
+.header{
+display:flex;
+align-items:center;
+gap:15px;
+margin-bottom:15px;
+}
+
+.avatar{
+width:110px;
+height:110px;
+flex-shrink:0;
+background:#182335;
+border-radius:20px;
+padding:8px;
+}
+
+.title h1{
+font-size:22px;
+}
+
+.title p{
+color:var(--muted);
+margin-top:4px;
+}
+
+.card{
+background:var(--panel);
+border-radius:18px;
+padding:16px;
+margin-bottom:14px;
+box-shadow:0 4px 20px rgba(0,0,0,.25);
+}
+
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+}
+
+.kpi{
+background:var(--panel2);
+padding:12px;
+border-radius:12px;
+}
+
+.kpi-title{
+font-size:12px;
+color:var(--muted);
+}
+
+.kpi-value{
+font-size:28px;
+font-weight:700;
+margin-top:6px;
+}
+
+.score{
+text-align:center;
+}
+
+.score-circle{
+width:140px;
+height:140px;
+margin:auto;
+position:relative;
+}
+
+.score-circle svg{
+transform:rotate(-90deg);
+}
+
+.score-value{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+font-size:34px;
+font-weight:bold;
+}
+
+.bar{
+height:12px;
+background:#172033;
+border-radius:50px;
+overflow:hidden;
+margin-top:6px;
+}
+
+.fill{
+height:100%;
+}
+
+.badge{
+padding:6px 10px;
+border-radius:999px;
+display:inline-block;
+margin-top:8px;
+font-size:12px;
+}
+
+.good{
+background:#184d2b;
+}
+
+.warn{
+background:#5c4310;
+}
+
+ul{
+padding-left:18px;
+}
+
+li{
+margin-bottom:8px;
+}
+
+.check-row{
+display:flex;
+justify-content:space-between;
+padding:10px 0;
+border-bottom:1px solid rgba(255,255,255,.08);
+}
+
+textarea{
+width:100%;
+height:120px;
+background:#111827;
+border:1px solid #334155;
+color:white;
+padding:12px;
+border-radius:12px;
+margin-top:10px;
+}
+
+.small{
+font-size:13px;
+color:var(--muted);
+}
+
+</style>
+</head>
+<body>
+
+<div class="header">
+
+<div class="avatar">
+
+<svg viewBox="0 0 200 200">
+
+<circle cx="100" cy="65" r="38" fill="#f3d5b5"/>
+
+<rect x="62" y="108" width="76" height="52" rx="12" fill="#2563eb"/>
+
+<rect x="85" y="105" width="30" height="42" fill="#fff"/>
+
+<circle cx="87" cy="62" r="4"/>
+
+<circle cx="113" cy="62" r="4"/>
+
+<path d="M88 80 Q100 92 112 80"
+stroke="#333"
+stroke-width="4"
+fill="none"/>
+
+<path d="M62 46
+Q100 5
+138 46"
+fill="#222"/>
+
+</svg>
+
+</div>
+
+<div class="title">
+<h1>生活改善ダッシュボード</h1>
+<p>対象: ｼｮﾌﾀﾛｳ</p>
+<p>最終更新: 今日 08:10</p>
+</div>
+
+</div>
+
+<div class="card score">
+
+<h2>総合ライフスコア</h2>
+
+<div class="score-circle">
+
+<svg width="140" height="140">
+
+<circle
+cx="70"
+cy="70"
+r="58"
+stroke="#243247"
+stroke-width="14"
+fill="none"
+/>
+
+<circle
+cx="70"
+cy="70"
+r="58"
+stroke="#22c55e"
+stroke-width="14"
+fill="none"
+stroke-linecap="round"
+stroke-dasharray="364"
+stroke-dashoffset="72"
+/>
+
+</svg>
+
+<div class="score-value">
+80
+</div>
+
+</div>
+
+<div class="badge good">
+改善傾向
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>主要指標</h2>
+
+<div class="grid">
+
+<div class="kpi">
+<div class="kpi-title">平均睡眠</div>
+<div class="kpi-value">7.1h</div>
+</div>
+
+<div class="kpi">
+<div class="kpi-title">遅刻回数</div>
+<div class="kpi-value">1</div>
+</div>
+
+<div class="kpi">
+<div class="kpi-title">運動日数</div>
+<div class="kpi-value">4</div>
+</div>
+
+<div class="kpi">
+<div class="kpi-title">タスク達成率</div>
+<div class="kpi-value">91%</div>
+</div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>生活バランス</h2>
+
+睡眠
+<div class="bar">
+<div class="fill"
+style="width:82%;background:#22c55e">
+</div>
+</div>
+
+食事
+<div class="bar">
+<div class="fill"
+style="width:74%;background:#3b82f6">
+</div>
+</div>
+
+運動
+<div class="bar">
+<div class="fill"
+style="width:65%;background:#f59e0b">
+</div>
+</div>
+
+メンタル
+<div class="bar">
+<div class="fill"
+style="width:88%;background:#22c55e">
+</div>
+</div>
+
+業務集中
+<div class="bar">
+<div class="fill"
+style="width:71%;background:#60a5fa">
+</div>
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>本日の行動計画</h2>
+
+<div class="check-row">
+<span>23:30までに就寝</span>
+<input type="checkbox">
+</div>
+
+<div class="check-row">
+<span>昼休み10分散歩</span>
+<input type="checkbox">
+</div>
+
+<div class="check-row">
+<span>出社15分前到着</span>
+<input type="checkbox">
+</div>
+
+<div class="check-row">
+<span>水2L摂取</span>
+<input type="checkbox">
+</div>
+
+<div class="check-row">
+<span>退勤前に翌日整理</span>
+<input type="checkbox">
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>AIアドバイス</h2>
+
+<p class="small">
+
+過去7日間の傾向から、
+睡眠時間は安定しています。
+
+一方で運動量が平日中盤に低下しています。
+
+昼休みの短時間歩行を
+習慣化することで、
+午後の集中力改善が期待できます。
+
+</p>
+
+</div>
+
+<div class="card">
+
+<h2>面談・観察記録</h2>
+
+<textarea>
+・朝はやや低速
+・指示理解は良好
+・褒めると伸びる傾向あり
+・金曜夕方の集中力低下あり
+・睡眠確保時は成果向上
+</textarea>
+
+</div>
+
+</body>
+</html>
