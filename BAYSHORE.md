@@ -23,3 +23,30 @@ N06 represents Ohashi JCT as a single crossing. `shuto-network.mjs` adds a separ
 The Bayshore (Kanagawa and full length) and Yokohama Port courses can detour through Daikoku PA in either travel direction. Tick the stop in the course picker or choose it in the last 1.55 km before the modeled ramp. The game guides the car along the parking aisle and holds at the marked stop until the driver selects 本線へ戻る. It is a playable stop on the same trip, not a separate roadside level. The interchange ramps, parking rows and facilities are schematic, referenced to [GSI aerial imagery](https://maps.gsi.go.jp/#17/35.461570/139.680250/&base=seamlessphoto&ls=seamlessphoto&disp=1) and the [PA operator's guide](https://www.shutoko-sv.jp/pa/daikoku). Real facilities and traffic restrictions are not simulated.
 
 Five port silhouettes use approximate geographic anchors: [Landmark Tower](https://yokohama-landmark.jp/about/), [Cosmo Clock 21](https://cosmoworld.jp/faq/), [the sail-shaped hotel](https://www.icyokohama-grand.com/aboutus/), Red Brick Warehouse and Marine Tower. Near the waterfront the pan control suspends driving and looks toward Minato Mirai. Both bridge silhouettes are modeled separately: [Yokohama Bay Bridge](https://www.shutoko.co.jp/activities/database/bridge/bay-bridge/) has two cable planes and a lower deck, while [Tsurumi Tsubasa Bridge](https://www.shutoko.co.jp/activities/database/bridge/tsubasa/) has inverted-Y pylons and a central cable plane. All visuals are drawn locally on the canvas; no aerial photos or external models are loaded at runtime.
+
+## 描画性能の確認
+
+フライト側の `flight-performance.mjs` から描画デッドラインと計測器を共有。走行物理は描画の許可に関係なく、従来どおり各コールバックで進む。道路の固定サンプルを再利用し、キャンバスに届かない図形・光だけを省く。解像度、道路の分割間隔、窓・街灯・橋・横浜のランドマークの密度は変更していない。
+
+画面上部の **FPS** を押すと、約2秒ごとに Canvas の描画完了FPS、完了間隔P95、平均描画処理時間が出る。描画処理時間は JavaScript 側の Canvas 呼び出しが戻るまでの時間で、GPU の表示完了は含まない。停止・夜景ビュー・大黒PAでの休憩中・画面外では計測せず、再開時は新しいサンプルを取る。
+
+### 再現方法
+
+1. `node --test tests/*.test.mjs`。比較の時刻列は 1/60 秒から10秒まで。理想的な60Hzで旧条件は200描画、新条件は600描画を許可する。実機性能や実測FPSではない。
+2. 変更前 (`b0b87d5`) と変更後の checkout をそれぞれ Wrangler でローカル起動する。
+3. Playwright／Chromium を用意し、`node scripts/bayshore-render-compare.cjs http://127.0.0.1:8789 http://127.0.0.1:8788` を実行する。必要なら `PLAYWRIGHT_MODULE` と `BROWSER_EXECUTABLE` で場所を指定できる。`VISUAL_ONLY=1` はベンチマークのみ省略する。
+
+比較スクリプトは4場面を同じ開始地点と操作で走行させ、前後の実行順を入れ替えて2回ずつ計測する。各回は約1.6秒のウォームアップ、約5秒のサンプル。ブラウザ比較には、11場面×2画面幅の停止画比較、同じ時刻列・キー入力での物理比較、2本指の同時押し、大黒PAの選択から本線合流まで、FPS表示の停止と再開も含む。
+
+### ヘッドレス Chromium 158.0.8127.0 での比較
+
+同じホストで各2回。スマホ相当は390×844 CSS px／DPR 3のエミュレーション。FPSは Canvas 呼び出しの完了間隔であり、端末の実機計測やディスプレイへの表示FPSではない。
+
+| 走行場面 | 完了FPS 前 → 後 | 完了間隔P95 前 → 後 (ms) | 平均描画処理 前 → 後 (ms) |
+| --- | ---: | ---: | ---: |
+| C1都心・デスクトップ幅 | 20.0 → 43.3–43.4 | 53.6–54.4 → 28.2–29.1 | 8.27–8.76 → 6.18–6.31 |
+| 横浜ベイブリッジ・デスクトップ幅 | 20.0 → 50.4–57.1 | 53.0–54.4 → 20.2–25.3 | 6.32–6.35 → 4.50–5.88 |
+| みなとみらい・スマホ相当幅 | 20.0 → 56.8–58.2 | 53.4–56.3 → 21.1–23.0 | 8.58–8.72 → 5.98–6.20 |
+| 大黒PA進入手前・スマホ相当幅 | 20.0 → 60.0 | 53.2–53.3 → 18.7–20.2 | 5.06–5.45 → 3.95–3.97 |
+
+4場面とも平均30fps以上、完了間隔P95は33.3 ms未満だった。モバイル端末での達成は未確認。端末では **FPS** を表示し、C1・みなとみらい・大黒PAの入口を走って、フレーム落ちと2本指操作を確認する。

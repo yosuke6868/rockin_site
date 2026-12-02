@@ -131,3 +131,5 @@ footer{color:var(--muted);font-size:.78rem}
  .drive-local-copy{font-size:.70rem}
  .drive-local-actions button{padding-inline:6px;font-size:.69rem}
 }
+
+.fps-readout{position:absolute;bottom:8px;left:8px;z-index:1;max-width:calc(100% - 16px);padding:3px 7px;border:1px solid #79c3c1;border-radius:6px;background:#0d1b2deb;color:#dcfff7;font:750 .75rem/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
