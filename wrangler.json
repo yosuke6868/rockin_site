@@ -21,7 +21,9 @@
         "**/train-sim.mjs",
         "**/flight-client.js",
         "**/flight-sim.mjs",
-        "**/flight-world.mjs"
+        "**/flight-world.mjs",
+        "**/bayshore-client.js",
+        "**/bayshore-sim.mjs"
       ],
       "fallthrough": true
     }

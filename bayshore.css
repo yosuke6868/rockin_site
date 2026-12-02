@@ -1,0 +1,40 @@
+html[data-theme=bayshore]{color-scheme:dark;--bg:#091422;--surface:#122338;--card:#182e44;--ink:#eff8ff;--muted:#aabdce;--line:#36526c;--lime:#a1eddf}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#091422}body{font:16px/1.48 system-ui,sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% 10%,#20354c,#0b1727 72%)}
+body::before,body::after,#themeButton,[hidden]{display:none!important}
+#siteHeader .site-nav{grid-template-columns:auto minmax(0,1fr);gap:10px}#siteHeader .site-links{min-width:0;overflow-x:auto}
+a{color:#b4f9e7;text-underline-offset:3px}
+button,select{border:1px solid var(--line);border-radius:8px;background:#192e46;color:var(--ink);min-height:42px;padding:5px 8px;font:750 .82rem/1.12 system-ui,sans-serif}
+button{cursor:pointer;touch-action:manipulation}button:is(:hover,[aria-pressed=true],[data-active=true]){border-color:#8ae3dc;background:#294b5e}button:disabled{opacity:.55;cursor:default}
+:where(a,button,select):focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+h1,h2,p,dl{margin:0}
+#bayshoreApp{max-width:1100px;margin:auto;padding:11px 14px 22px}
+.drive-head,.top,footer{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}.drive-head{margin-bottom:8px}
+.eyebrow{color:var(--lime);font-size:.69rem;font-weight:850;letter-spacing:.14em}
+h1{font-size:clamp(1.45rem,4vw,2.45rem);line-height:1.15;letter-spacing:-.045em}
+.drive-head span,footer{color:var(--muted);font-size:.78rem}
+.sim,.panel{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.top{padding:5px 7px}.actions,.spawn{display:flex;align-items:center;gap:4px}.spawn label{color:var(--muted);font-size:.75rem}.spawn select{max-width:100%;min-width:0}
+.wind{position:relative;aspect-ratio:1100/610;background:#101a2c;isolation:isolate}
+#dash{display:block;width:100%;height:100%}
+.road-status,.notice{position:absolute;top:8px;border:1px solid #a0d9d98c;border-radius:6px;background:#0d1b2deb;padding:3px 7px;font-size:.77rem;font-weight:800;pointer-events:none}
+.road-status{left:8px}.notice{right:8px;color:#ffe4ab;border-color:#dbb877}
+.wind noscript{position:absolute;top:50%;left:24%;background:var(--surface)}
+.gauges{display:grid;grid-template-columns:.9fr 1fr 1.15fr .95fr;gap:1px;background:#34506a}.gauges div{background:#122239;min-width:0;padding:5px 9px}
+.gauges dt{font-size:.71rem;color:var(--muted)}.gauges dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}.gauges strong{font-size:clamp(1.08rem,3vw,1.65rem);line-height:1.12}
+.gauges small{color:#abc8d3;font-size:.64rem;margin-left:2px}.gauges strong[data-warn=true]{color:#ffd09f}
+.deck{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:6px 8px}.lanes,.pedals{display:flex;align-items:center;gap:4px}
+.lanes button{width:46px;font-size:1rem}.pedals button{min-height:47px;touch-action:none;-webkit-touch-callout:none;user-select:none}
+.gas{background:#9fe9d8;color:#123243;border-color:#b0ffee}.gas:is(:hover,[data-active=true]){background:#c1fff0;color:#11333e}
+.brake[data-active=true]{background:#864d56;border-color:#ffc4be}
+#laneDots{display:flex;gap:3px;padding:0 2px}#laneDots i{width:4px;height:12px;border-radius:3px;background:#5b7188}#laneDots i.lit{background:#b1ffea;box-shadow:0 0 7px #73ead1}
+#progress{height:4px;background:#28455a}#progress i{display:block;width:0;height:100%;background:#8cf0d8}
+.notes{display:grid;grid-template-columns:1.15fr 1fr;gap:7px;margin-top:8px}.panel{padding:9px 11px}.panel h2{font-size:1.04rem}.panel p,.panel details{margin-top:4px;font-size:.81rem;color:var(--muted)}.panel summary{color:var(--ink);cursor:pointer}
+.result{margin-top:8px;scroll-margin-top:90px}.result button{margin-top:5px}footer{margin-top:9px}
+@media(max-width:800px){#siteHeader .site-links{grid-column:1/-1}}
+@media(max-width:650px){
+ #bayshoreApp{padding:7px 7px 16px}.drive-head span{font-size:.69rem}
+ .top{padding:4px;gap:4px}.top button,.top select,.spawn label{font-size:.66rem;padding-inline:4px}.top select{max-width:119px}.top button,.top select{min-height:40px}
+ .wind{aspect-ratio:1.51}.road-status,.notice{top:5px;font-size:.64rem}.road-status{left:5px}.notice{right:5px}
+ .gauges div{padding:4px 4px}.gauges dt{font-size:.61rem}.gauges small{font-size:.56rem}
+ .deck{padding:5px 4px}.deck button{min-height:44px;padding-inline:4px;font-size:.71rem}.lanes button{width:32px}.pedals button{min-height:47px}.notes{grid-template-columns:1fr}
+}
