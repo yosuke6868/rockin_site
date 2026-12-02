@@ -3,6 +3,7 @@ import {NETWORK_ENTRIES,NETWORK_MAINLINES,directionLabels,mainlineCoords} from '
 
 import {daikokuAvailable,YOKOHAMA_SIGHTS} from '/yokohama-scene.mjs';
 import {makeYokohamaRenderer} from '/yokohama-render.mjs';
+import {createDrawClock,createFrameMeter} from '/flight-performance.mjs';
 
 const enclosed=kind=>kind==='tunnel'||kind==='spiral';
 
@@ -10,9 +11,12 @@ const $=id=>document.getElementById(id),cv=$('dash'),g=cv.getContext('2d');
 const W=1100,H=610,CX=550,CY=251,F=735,EYE=1.69,NEAR=2.5;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-let run=makeDrive(),paused=reduce,dirty=true,raf=0,idle=0,onscreen=true,last=0,lastPaint=0,lastTick=-1,viewWidth=W,resultSent=false,effectT=0;
+let run=makeDrive(),paused=reduce,dirty=true,raf=0,idle=0,onscreen=true,last=0,lastTick=-1,viewWidth=W,resultSent=false,effectT=0;
 const EFFECT_LENGTH=4.7;
-let portView=false;
+let portView=false,fpsEnabled=false;
+const drawClock=createDrawClock(),frameMeter=createFrameMeter();
+let clipL=0,clipR=W,clipT=0,clipB=H;
+const outside=(l,t,r,b,pad=0)=>r<clipL-pad||l>clipR+pad||b<clipT-pad||t>clipB+pad;
 const random=seeded(70512),pick=a=>a[Math.floor(random()*a.length)];
 const sky=document.createElement('canvas');sky.width=W;sky.height=H;
 const colors={warm:'#ffca85',tail:'#ff6466',ice:'#84c9ff',teal:'#64f3e4',white:'#eff8ff',violet:'#b28dff',fire:'#ff8e39',soot:'#41384b'};
@@ -21,7 +25,7 @@ const glows=Object.fromEntries(Object.entries(colors).map(([k,c])=>{
  q.addColorStop(0,c+'ef');q.addColorStop(.16,c+'a1');q.addColorStop(.48,c+'32');q.addColorStop(1,c+'00');
  b.fillStyle=q;b.fillRect(0,0,90,90);return[k,a];
 }));
-function glow(x,y,w,h,c,a=1){const alpha=g.globalAlpha;g.globalAlpha*=a;g.drawImage(glows[c],x-w,y-h,w*2,h*2);g.globalAlpha=alpha}
+function glow(x,y,w,h,c,a=1){if(outside(x-w,y-h,x+w,y+h))return;const alpha=g.globalAlpha;g.globalAlpha*=a;g.drawImage(glows[c],x-w,y-h,w*2,h*2);g.globalAlpha=alpha}
 const port=makeYokohamaRenderer(g,mapMetres,{F,X:CX,W,H,glow});
 const waterfront=()=>activeRoute().network&&!enclosed(laneSection(run.pos).kind)&&port.visible(trackPoint(run.pos,run.path));
 {
@@ -123,16 +127,30 @@ const laneSection=d=>section(d,run.path);
 const height=d=>roadHeight(d,run.path);
 
 let at=0,base=0,bank=0,cam;
-const projection=new Map();
+// Grid samples repeat between frames. Only cache world geometry, never a
+// camera-relative projection, traffic position, or PA variant across routes.
+const mainProjection=new Map(),forkProjection=new Map(),worldSamples=new Map();
+let worldPath;
+function sampleRoad(d,id){
+ if(!Number.isInteger(d))return {...roadPose(d,id),h:roadHeight(d,id)};
+ let samples=worldSamples.get(id);
+ if(!samples){samples=new Map();worldSamples.set(id,samples)}
+ let point=samples.get(d);
+ if(!point){
+  if(samples.size>=4096)samples.delete(samples.keys().next().value);
+  point={...roadPose(d,id),h:roadHeight(d,id)};samples.set(d,point);
+ }
+ return point;
+}
 function projectBase(d,id){
- if(!projection.has(id))projection.set(id,new Map());
- const cache=projection.get(id);
- if(cache.has(d))return cache.get(d);
- const p=roadPose(d,id),dx=p.x-cam.x,dn=p.n-cam.n;
+ // The only second route in a frame is the other Ariake branch.
+ const cache=id===run.path?mainProjection:forkProjection,known=cache.get(d);
+ if(known)return known;
+ const p=sampleRoad(d,id),dx=p.x-cam.x,dn=p.n-cam.n;
  const q={
   x:dx*cam.fn-dn*cam.fx,z:dx*cam.fx+dn*cam.fn,
   right:p.fn*cam.fn+p.fx*cam.fx,forward:p.fn*cam.fx-p.fx*cam.fn,
-  y:EYE+cam.h-roadHeight(d,id),
+  y:EYE+cam.h-p.h,
  };
  cache.set(d,q);
  return q;
@@ -141,16 +159,40 @@ function P(d,x,y=0,id=run.path){
  const p=projectBase(d,id),k=F/Math.max(NEAR,p.z+x*p.forward);
  return [CX+(p.x+x*p.right)*k,base+(p.y-y+x*bank)*k];
 }
+// A whole primitive must miss the visible canvas before it can be skipped.
+function quadVisible(a,b,c,d){
+ return !(a[0]<clipL&&b[0]<clipL&&c[0]<clipL&&d[0]<clipL||
+          a[0]>clipR&&b[0]>clipR&&c[0]>clipR&&d[0]>clipR||
+          a[1]<clipT&&b[1]<clipT&&c[1]<clipT&&d[1]<clipT||
+          a[1]>clipB&&b[1]>clipB&&c[1]>clipB&&d[1]>clipB);
+}
+function quadPath(a,b,c,d){
+ g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(c[0],c[1]);g.lineTo(d[0],d[1]);g.closePath();
+}
+function quad(a,b,c,d,fill){
+ if(!quadVisible(a,b,c,d))return;
+ g.beginPath();quadPath(a,b,c,d);g.fillStyle=fill;g.fill();
+}
 function poly(pts,c,edge,w=1){
+ if(!edge&&pts.length===4){quad(pts[0],pts[1],pts[2],pts[3],c);return}
  g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=c;g.fill();
  if(edge){g.strokeStyle=edge;g.lineWidth=w;g.stroke()}
 }
-function line(a,b,c,w=1){g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle=c;g.lineWidth=w;g.stroke()}
-function oval(x,y,rx,ry,c){g.beginPath();g.ellipse(x,y,rx,ry,0,0,2*Math.PI);g.fillStyle=c;g.fill()}
+function line(a,b,c,w=1){
+ if(outside(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1]),w))return;
+ g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.strokeStyle=c;g.lineWidth=w;g.stroke();
+}
+function oval(x,y,rx,ry,c){
+ if(outside(x-rx,y-ry,x+rx,y+ry))return;
+ g.beginPath();g.ellipse(x,y,rx,ry,0,0,2*Math.PI);g.fillStyle=c;g.fill();
+}
 function txt(s,x,y,size,c='#effaf9',weight=780,align='center'){g.fillStyle=c;g.font=weight+' '+size+'px system-ui,sans-serif';g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y)}
-function strip(a,b,x1,x2,y,c){poly([P(a,x1,y),P(a,x2,y),P(b,x2,y),P(b,x1,y)],c)}
-function face(a,b,x,y1,y2,c){poly([P(a,x,y1),P(b,x,y1),P(b,x,y2),P(a,x,y2)],c)}
-function panel(d,x1,x2,y1,y2,c,edge){poly([P(d,x1,y1),P(d,x2,y1),P(d,x2,y2),P(d,x1,y2)],c,edge,.85)}
+function strip(a,b,x1,x2,y,c){quad(P(a,x1,y),P(a,x2,y),P(b,x2,y),P(b,x1,y),c)}
+function face(a,b,x,y1,y2,c){quad(P(a,x,y1),P(b,x,y1),P(b,x,y2),P(a,x,y2),c)}
+function panel(d,x1,x2,y1,y2,c,edge){
+ const a=P(d,x1,y1),b=P(d,x2,y1),e=P(d,x2,y2),f=P(d,x1,y2);
+ if(edge)poly([a,b,e,f],c,edge,.85);else quad(a,b,e,f,c);
+}
 function lit(d,x,y,col,factor=1){
  const [u,v]=P(d,x,y),z=d-at,scale=clamp(150/z,.52,6.8)*factor;
  if(u<-50||u>W+50||v<-50||v>H+50)return;
@@ -432,6 +474,14 @@ function sceneryShape(o){
   }
  }
 }
+function firstSceneryAtOrBelow(scenery,far){
+ let low=0,high=scenery.length;
+ while(low<high){
+  const i=(low+high)>>1;
+  if(scenery[i].pos>far)low=i+1;else high=i;
+ }
+ return low;
+}
 function roadView(){
  const near=at+NEAR,scenery=activeScenery();
  let far=at+960;
@@ -439,11 +489,10 @@ function roadView(){
  for(let d=at+65;d<far;d+=35)if(projectBase(d,run.path).z<NEAR+7){far=d-35;break}
  const points=[near,far];
  for(let p=Math.ceil(near/3)*3;p<far;p+=p-at<112?3:p-at<440?6:11)points.push(p);
- for(const s of activeRoute().sections.slice(1))if(s.from>near&&s.from<far)points.push(s.from);
+ for(const s of activeRoute().sections){if(s.from>=far)break;if(s.from>near)points.push(s.from)}
  points.sort((a,b)=>b-a);
  const mobile=run.cars.filter(c=>c.pos>near&&c.pos<far&&(!c.oncoming||!enclosed(terrainAt(c.pos,run.path)))).sort((a,b)=>b.pos-a.pos);
- let i=0,j=0;
- while(i<scenery.length&&scenery[i].pos>far)i++;
+ let i=firstSceneryAtOrBelow(scenery,far),j=0;
  for(let k=0;k<points.length-1;k++){
   const b=points[k],a=points[k+1];if(a>=b)continue;road(a,b,(a+b)*.5);
   while((i<scenery.length&&scenery[i].pos>=a)||(j<mobile.length&&mobile[j].pos>=a)){
@@ -457,15 +506,21 @@ function panel2(x,y,w,h,c,edge=''){
  g.fillStyle=c;g.fillRect(x,y,w,h);
  if(edge){g.strokeStyle=edge;g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1)}
 }
+// Canvas gradients use the current transform at draw time.
+function gradient(y1,y2,stops){
+ const grad=g.createLinearGradient(0,y1,0,y2);
+ for(const [where,colour] of stops)grad.addColorStop(where,colour);
+ return grad;
+}
+const bodyGrad=gradient(457,H,[[0,'#485265'],[.32,'#1d2a42'],[1,'#101825']]);
+const glassGrad=gradient(25,475,[[0,'#77a5d606'],[.7,'#93d1ea00'],[1,'#c5c3ed14']]);
+const tunnelGrad=gradient(0,H,[[0,'#343342'],[.6,'#424256'],[1,'#253749']]);
 function cockpit(){
- const body=g.createLinearGradient(0,457,0,H);
- body.addColorStop(0,'#485265');body.addColorStop(.32,'#1d2a42');body.addColorStop(1,'#101825');
  poly([[0,0],[W,0],[W,29],[W-53,45],[W-160,23],[167,23],[46,43],[0,25]],'#182639','#42516a',1.3);
  poly([[0,13],[51,34],[26,291],[52,416],[138,469],[0,520]],'#19263b','#4a5669');
  poly([[W,13],[W-55,34],[W-29,302],[W-60,427],[W-107,466],[W,520]],'#172639','#42536c');
- const grad=g.createLinearGradient(0,25,0,475);grad.addColorStop(0,'#77a5d606');grad.addColorStop(.7,'#93d1ea00');grad.addColorStop(1,'#c5c3ed14');
- g.fillStyle=grad;g.fillRect(55,35,W-107,423);
- poly([[0,482],[122,461],[388,454],[782,443],[965,465],[W,485],[W,H],[0,H]],body,'#697790',2.2);
+ g.fillStyle=glassGrad;g.fillRect(55,35,W-107,423);
+ poly([[0,482],[122,461],[388,454],[782,443],[965,465],[W,485],[W,H],[0,H]],bodyGrad,'#697790',2.2);
  line([140,476],[689,476],'#87d7cb61',1.25);line([831,466],[963,481],'#7aa9ba75',1.35);
  const t=run.speed*3.6;
  panel2(238,500,290,81,'#0a2230','#4c7385');
@@ -533,21 +588,25 @@ function render(){
  const sx=cv.width/viewWidth,sy=cv.height/H;
  g.setTransform(sx,0,0,sy,-(W-viewWidth)*sx/2,0);
  const shake=run.crash&&!reduce?Math.max(0,1-effectT/.66):0;
- g.translate(Math.sin(effectT*64)*13*shake,Math.cos(effectT*47)*7*shake);
+ const dx=Math.sin(effectT*64)*13*shake,dy=Math.cos(effectT*47)*7*shake;
+ g.translate(dx,dy);
+ // Two backing pixels of slack for antialiasing and sprite sampling.
+ clipL=(W-viewWidth)/2-dx-2/sx;clipR=clipL+viewWidth+4/sx;
+ clipT=-dy-2/sy;clipB=H-dy+2/sy;
+ if(worldPath!==run.path){worldPath=run.path;worldSamples.clear()}
  at=run.pos;
  const pose=roadPose(at,run.path);
  cam={...pose,x:pose.x+pose.fn*run.x,n:pose.n-pose.fx*run.x,h:height(at)};
  if(portView){
-  const dx=port.look.x-cam.x,dn=port.look.n-cam.n,t=Math.hypot(dx,dn);
-  cam.fx=dx/t;cam.fn=dn/t;
+  const east=port.look.x-cam.x,dn=port.look.n-cam.n,t=Math.hypot(east,dn);
+  cam.fx=east/t;cam.fn=dn/t;
  }
  const grade=portView?0:(height(at+2)-height(at-2))/4;
  const sway=reduce?0:Math.sin(at*.225)*Math.min(1.5,run.speed*.055);
  base=portView?328:CY+F*grade+sway;bank=reduce?0:clamp((run.lane*3.55-3.55-run.x)*.010,-.032,.032);
- projection.clear();
+ mainProjection.clear();forkProjection.clear();
  if(enclosed(terrainAt(at,run.path))){
-  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#343342');bg.addColorStop(.6,'#424256');bg.addColorStop(1,'#253749');
-  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.fillStyle=tunnelGrad;g.fillRect(0,0,W,H);
  }else{
   g.fillStyle='#070e25';g.fillRect(-20,-20,W+40,H+40);
   g.drawImage(sky,0,base-CY*.95-17);
@@ -565,7 +624,7 @@ const pNow=()=>performance.now();
 const input=k=>keys.has(k)||[...map.values()].includes(k)||(pulses[k]||0)>pNow();
 function n(id,s){const e=$(id);if(e.textContent!==String(s))e.textContent=s}
 function flag(id,on,label){$(id).setAttribute('aria-pressed',String(on));n(id,label)}
-function clear(){map.clear();keys.clear();for(const k in pulses)delete pulses[k];last=0;update(true)}
+function clear(){map.clear();keys.clear();for(const k in pulses)delete pulses[k];last=0;resetRendering();update(true)}
 const wheelControls={gas:0,brake:0,laneLeft:-1,laneRight:1};
 const driveDeck=$('gas').closest('.deck');
 const nativeTouch='ontouchstart' in window||navigator.maxTouchPoints>0;
@@ -922,7 +981,7 @@ function update(force=false){
 }
 function fit(){
  const b=cv.getBoundingClientRect(),q=Math.min(devicePixelRatio||1,1.58);if(!b.width||!b.height)return;
- viewWidth=Math.min(W,H*b.width/b.height);cv.width=Math.min(1690,Math.round(b.width*q));cv.height=Math.min(980,Math.round(b.height*q));dirty=true;wake();
+ viewWidth=Math.min(W,H*b.width/b.height);cv.width=Math.min(1690,Math.round(b.width*q));cv.height=Math.min(980,Math.round(b.height*q));resetRendering();dirty=true;wake();
 }
 function moving(){return !paused&&!portView&&!run.parked&&(!run.done||run.crash&&!reduce&&effectT<EFFECT_LENGTH)}
 function wake(){
@@ -930,13 +989,38 @@ function wake(){
  if(onscreen&&(dirty||moving()))raf=requestAnimationFrame(frame);
  else if(!onscreen&&moving())idle=setTimeout(()=>{idle=0;frame(pNow())},200);
 }
+function driving(){return !paused&&!portView&&!run.parked&&!run.done}
+function fpsStatus(){
+ return document.hidden||!onscreen?'画面外 · 計測停止':run.parked?'大黒PAで休憩中':portView?'夜景ビュー · 計測停止':paused?'一時停止中':run.done?'走行終了':'計測中…';
+}
+function resetMeter(){
+ frameMeter.reset();
+ if(fpsEnabled)n('fpsReadout',fpsStatus());
+}
+function resetRendering(){drawClock.reset();resetMeter()}
+$('fpsToggle').addEventListener('click',()=>{
+ fpsEnabled=!fpsEnabled;$('fpsReadout').hidden=!fpsEnabled;
+ $('fpsToggle').setAttribute('aria-pressed',String(fpsEnabled));resetMeter();
+});
 function frame(now){
  raf=0;if(document.hidden)return;
  const dt=last?Math.min(.8,(now-last)/1000):1/60;
- if(!paused&&!portView&&!run.parked&&!run.done){advance(run,dt,{gas:input('gas'),brake:input('brake')});dirty=true}
+ // Physics still steps on every callback, independent of the draw deadline.
+ const active=driving();
+ if(active){advance(run,dt,{gas:input('gas'),brake:input('brake')});dirty=true}
+ if(active&&!driving())resetRendering();
  if(run.crash&&!reduce&&effectT<EFFECT_LENGTH){effectT=Math.min(EFFECT_LENGTH,effectT+dt);dirty=true}
- last=now;update();if(onscreen&&dirty&&(now-lastPaint>34||paused||portView||run.done)){render();dirty=false;lastPaint=now}wake();
+ last=now;update();
+ if(onscreen&&dirty&&drawClock.take(now,!moving())){
+  const measure=fpsEnabled&&driving(),start=measure?pNow():0;
+  render();dirty=false;
+  if(measure){
+   const end=pNow(),sample=frameMeter.record(end,end-start);
+   if(sample)n('fpsReadout',sample.fps.toFixed(1)+' FPS · 間隔 P95 '+sample.p95Ms.toFixed(1)+' ms · 描画処理 '+sample.drawMs.toFixed(1)+' ms');
+  }
+ }
+ wake();
 }
 if('ResizeObserver' in window)new ResizeObserver(fit).observe(cv);else window.addEventListener('resize',fit);
-if('IntersectionObserver' in window)new IntersectionObserver(entries=>{onscreen=entries[0].isIntersecting;clearTimeout(idle);idle=0;wake()}).observe(cv);
+if('IntersectionObserver' in window)new IntersectionObserver(entries=>{const visible=entries[0].isIntersecting;if(visible===onscreen)return;onscreen=visible;clearTimeout(idle);idle=0;resetRendering();wake()}).observe(cv);
 fit();reset();
