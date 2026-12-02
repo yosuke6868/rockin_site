@@ -51,6 +51,12 @@
   <path d="m13 17 6-5 8 1" fill="none" stroke="#ffe0ad" stroke-width="2" stroke-linecap="round"/>
   <path d="m19 32 6-4 6 4m-6-4v8" fill="none" stroke="#6b4939" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
  </symbol>
+ <symbol id="lock-sprite" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="11" fill="#244354" stroke="#fff1c8" stroke-width="1.4"/>
+  <rect x="7" y="11" width="10" height="7" rx="1.5" fill="#ffd476"/>
+  <path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="#ffd476" stroke-linecap="round" stroke-width="1.5"/>
+  <path d="M12 14v1.5" stroke="#244354" stroke-linecap="round" stroke-width="1.4"/>
+ </symbol>
  <symbol id="wave-sprite" viewBox="0 0 32 32">
   <path d="M2 18c5 0 5-4 9-4s5 4 10 4c4 0 6-2 9-3M2 25c5 0 5-4 9-4s5 4 10 4c4 0 6-2 9-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
  </symbol>
@@ -62,7 +68,7 @@
   <div class="crab-badge"><svg aria-hidden="true"><use href="#crab-sprite"/></svg></div>
   <div><p class="crab-eyebrow">TIDEPOOL TRAILS</p>
   <h1>カニさんの潮だまり迷路</h1>
-  <p class="crab-lead">貝を集めて、満潮前に巣穴へ。</p></div>
+  <p class="crab-lead">必要な点を集め、満潮前に巣穴へ。</p></div>
  </header>
 
  <nav id="stage-picker" class="stage-picker" aria-label="ステージ選択"></nav>
@@ -91,7 +97,7 @@
   </section>
   <aside class="crab-side" aria-label="スコアと遊び方">
    <section class="crab-scoreboard" aria-label="スコア">
-    <div class="crab-score"><div><svg aria-hidden="true"><use href="#shell-sprite"/></svg><span>エネルギー</span></div><strong id="crab-score">0</strong></div>
+    <div class="crab-score"><div><svg aria-hidden="true"><use href="#shell-sprite"/></svg><span>エネルギー</span></div><span class="crab-score-points"><strong id="crab-score">0</strong><small aria-label="必要点"> / <b id="crab-target"></b></small></span></div>
     <div class="crab-score"><div><svg aria-hidden="true"><use href="#wave-sprite"/></svg><span>残り歩数</span></div><span><strong id="crab-left">0</strong><small> 歩</small></span></div>
     <div class="crab-meter" id="crab-meter" aria-hidden="true"></div>
     <div class="crab-stat"><span>巣穴まで最短</span><b id="crab-distance">—</b></div>
@@ -103,7 +109,7 @@
     <ul>
      <li><svg class="legend-shell" aria-hidden="true"><use href="#shell-sprite"/></svg><span><b>貝</b>　数字の分だけエネルギーが増える。1マスにつき1回。</span></li>
      <li><svg aria-hidden="true"><use href="#reef-sprite"/></svg><span><b>岩礁</b>　通れない。</span></li>
-     <li><svg aria-hidden="true"><use href="#home-sprite"/></svg><span><b>巣穴</b>　入るとゴール。ここまで持ち帰った分が記録になる。</span></li>
+     <li><svg aria-hidden="true"><use href="#home-sprite"/></svg><span><b>巣穴</b>　必要点に達すると開く。貝を持ち帰るとクリア。</span></li>
      <li><i class="warp-mark warp-a" aria-hidden="true">A</i><span><b>ワープ</b>　踏むと同じ文字のマスへ。移動は合わせて1歩。第2ステージから登場。</span></li>
      <li><svg aria-hidden="true"><use href="#rock-sprite"/></svg><span><b>押せる岩</b>　岩に向かって歩くと、1マス先の空いた砂地に押せる。引くことはできない。最終ステージに登場。</span></li>
     </ul>

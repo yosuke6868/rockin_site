@@ -1,4 +1,4 @@
-import { DIRECTIONS, STAGES, neighbor, readBests, saveBest, shortestHome, startRun, step } from './crab-maze.mjs';
+import { DIRECTIONS, STAGES, neighbor, pointsNeeded, readBests, saveBest, shortestHome, startRun, step } from './crab-maze.mjs';
 
 const byId = id => document.getElementById(id);
 const board = byId('crab-board');
@@ -57,7 +57,7 @@ function selectStage(index) {
   run = startRun(stage);
   history = [];
   previousBest = bests[stage.id];
-  action = stageNotes[index];
+  action = stage.target + '点以上集めて帰ろう。' + stageNotes[index];
   byId('stage-number').textContent = 'STAGE ' + String(index + 1).padStart(2, '0') + ' / 03';
   byId('stage-title').textContent = stage.name;
   byId('stage-level').textContent = stage.level;
@@ -82,7 +82,7 @@ function selectStage(index) {
       node.dataset.value = shell >= 5 ? 'rare' : 'common';
     }
     if (kind === 'reef') node.append(sprite('reef', 'reef-icon'));
-    if (kind === 'goal') node.append(sprite('home', 'goal-icon'));
+    if (kind === 'goal') node.append(sprite('home', 'goal-icon'), sprite('lock', 'goal-lock'));
     if (kind === 'a' || kind === 'b') {
       const marker = document.createElement('span');
       marker.className = 'warp-mark warp-' + kind;
@@ -118,12 +118,15 @@ function render() {
   if (run.rock >= 0) cells[run.rock].node.append(rockSprite);
   else rockSprite.remove();
 
+  const needed = pointsNeeded(stage, run);
+  cells[stage.goal].node.dataset.locked = String(needed > 0);
   const distance = shortestHome(stage, run);
   const warning = run.status === 'tide' || (run.status === 'playing' && distance >= run.left);
   const meter = byId('crab-meter');
   meter.dataset.warning = String(warning);
   meter.style.setProperty('--tide-left', (100 * run.left / stage.budget) + '%');
   byId('crab-score').textContent = run.score;
+  byId('crab-target').textContent = stage.target;
   byId('crab-left').textContent = run.left;
   byId('crab-distance').textContent = Number.isFinite(distance) ? distance + ' 歩' : '道なし';
   byId('crab-best').textContent = bests[stage.id] ?? '—';
@@ -131,7 +134,7 @@ function render() {
   let message = action;
   if (run.status === 'playing') {
     if (distance > run.left) message += ' 残りの歩数では巣穴に届かない。一歩戻してみよう。';
-    else if (distance === run.left) message += ' 残りは寄り道できないよ。';
+    else if (distance === run.left) message += ' 巣穴までの歩数がぎりぎりだよ。';
   }
   status.dataset.warning = String(warning);
   status.textContent = message;
@@ -150,7 +153,9 @@ function renderResult() {
   byId('result-title').textContent = cleared ? '巣穴に帰れた！' : '潮が満ちてきた！';
   byId('result-detail').textContent = cleared
     ? '持ち帰ったエネルギー ' + run.score + ' ／ この迷路の最高 ' + stage.maximum
-    : '巣穴に着かなかったので記録には残らないよ。';
+    : pointsNeeded(stage, run) > 0
+      ? '帰るには' + stage.target + '点必要。今回の記録は残らないよ。'
+      : '巣穴に着かなかったので記録には残らないよ。';
   resultAction.textContent = cleared && stageIndex < STAGES.length - 1 ? '次の迷路へ' : 'もう一度';
 }
 
@@ -159,8 +164,12 @@ function move(direction) {
   const old = run;
   const next = step(stage, old, direction);
   if (next === old) {
-    action = neighbor(stage, old.at, direction) === old.rock && old.rock >= 0
-      ? 'その方向には岩を押せない。' : 'そこは通れない。';
+    const entry = neighbor(stage, old.at, direction);
+    if (entry === stage.goal && pointsNeeded(stage, old)) {
+      action = '巣穴はまだ閉まっている。あと' + pointsNeeded(stage, old) + '点集めよう。';
+    } else {
+      action = entry === old.rock && old.rock >= 0 ? 'その方向には岩を押せない。' : 'そこは通れない。';
+    }
     render();
     return;
   }
@@ -173,7 +182,10 @@ function move(direction) {
   else if (run.status === 'tide') action = '満潮。もう一度挑戦するか、一歩戻せるよ。';
   else if (run.via >= 0) action = 'ワープ ' + stage.tiles[run.via].toUpperCase() + '！ 同じ印のマスへ移動。';
   else if (run.pushed) action = '岩を1マス押した。';
-  else if (run.score > old.score) action = 'エネルギー +' + (run.score - old.score) + '！';
+  else if (run.score > old.score) {
+    action = 'エネルギー +' + (run.score - old.score) + '！';
+    if (pointsNeeded(stage, old) && !pointsNeeded(stage, run)) action += ' 必要点に到達。巣穴が開いた！';
+  }
   else action = '残り ' + run.left + ' 歩。';
   render();
   if (run.via >= 0) {

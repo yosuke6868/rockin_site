@@ -56,6 +56,9 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
 .crab-cell:nth-child(4n) { background-position: 5px -6px; }
 .crab-cell[data-kind="reef"] { background: radial-gradient(ellipse at center, #3f8f9b, #27677c); }
 .crab-cell[data-kind="goal"] { background: radial-gradient(#a9dbc1, #65b29c); }
+.crab-cell[data-locked="true"] { background: radial-gradient(#bac6a5, #8da699); }
+.crab-cell .goal-lock { display: none; width: 58%; height: 58%; align-self: end; margin-bottom: 4%; }
+.crab-cell[data-locked="true"] .goal-lock { display: block; }
 .crab-cell[data-kind="start"] { background: #fbe6ba; }
 .crab-cell[data-kind="a"], .crab-cell[data-kind="b"] { background: radial-gradient(#fbdbb6, #e5b6a7); }
 .crab-cell[data-kind="b"] { background: radial-gradient(#f8e5b7, #dec57d); }
@@ -113,6 +116,7 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
 .crab-score svg { color: var(--lime); }
 .crab-score:nth-child(2) svg { color: #287584; }
 .crab-score > span { white-space: nowrap; }
+.crab-score-points small { color: var(--muted); font-size: .8rem; font-weight: 650; }
 .crab-score strong { font-size: 1.75rem; line-height: 1; letter-spacing: -.06em; }
 .crab-score strong, .crab-stat b { font-variant-numeric: tabular-nums; }
 .crab-meter { height: 8px; margin: 6px 0 10px; overflow: hidden; border-radius: 9px; background: #e9dac5; }
@@ -143,6 +147,7 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
   .crab-score strong { font-size: 1.4rem; }
   .crab-score svg { width: 20px; height: 20px; }
   .crab-score div { gap: 3px; }
+  .crab-score:first-child svg { display: none; }
   .crab-meter { grid-column: 1/-1; margin: 1px 0 4px; height: 5px; }
   .crab-stat { font-size: .8125rem; padding: 3px 0; }
   .crab-play { padding: 9px; border-radius: 13px; }
