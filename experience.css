@@ -24,9 +24,6 @@
 .flight-preflight .tourbar{padding:0;border:0;background:none}
 .flight-preflight .tourbar select{max-width:100%}
 .experience .care-bar .wallet{margin-inline-start:auto}
-#shibuyaApp.watching .experience-heading,body.watching #aquariumApp .experience-heading{display:none}
-body.watching #aquariumApp.experience{width:100%;padding:0}
-body.watching #aquariumApp .experience-view{height:100dvh;aspect-ratio:auto}
 
 @media(max-width:650px){
  .experience{--experience-gutter:20px;padding-block:10px 15px}
@@ -40,4 +37,54 @@ body.watching #aquariumApp .experience-view{height:100dvh;aspect-ratio:auto}
  .flight-preflight .topbar{flex-basis:100%}
  .flight-preflight .tourbar{gap:5px;padding-top:3px}
  .experience .care-bar .wallet{gap:5px}
+}
+
+/* The three observation windows share the whole interface, not just the canvas. */
+.experience--observe .observation-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;min-height:60px;padding:6px 8px}
+.observation-options,.observation-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.observation-actions{justify-content:flex-end}
+.observation-toolbar button{padding:5px 8px;min-width:32px;border-radius:7px;white-space:nowrap;font:720 .79rem/1.2 system-ui,sans-serif}
+.observation-toolbar button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:var(--bg)}
+.observation-view{position:relative;isolation:isolate;overflow:hidden}
+.observation-view canvas{display:block;width:100%;height:100%}
+.observation-camera,.observation-sighting{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;border:1px solid color-mix(in srgb,var(--lime) 42%,transparent);border-radius:7px;background:color-mix(in srgb,var(--bg) 90%,transparent);color:var(--ink)}
+.observation-camera{top:8px;left:8px;padding:5px 8px;pointer-events:none}
+.observation-camera>span{width:6px;height:6px;border-radius:50%;background:var(--lime)}
+.observation-camera strong,.observation-camera small,.observation-sighting strong,.observation-sighting small{display:block;line-height:1.35}
+.observation-camera strong{font-size:.68rem;letter-spacing:.10em}
+.observation-camera small,.observation-sighting small{font-size:.69rem;color:var(--muted)}
+.observation-sighting{left:8px;bottom:8px;padding:4px 4px 4px 8px}
+.observation-sighting strong{font-size:.82rem}
+.observation-sighting button{min-width:36px;min-height:36px;padding:0}
+.observation-status{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:55px;padding:7px 10px;background:var(--surface)}
+.observation-status-copy{min-width:0;line-height:1.3}
+.observation-status-copy strong{display:flex;align-items:center;gap:6px;font-size:.83rem}
+.observation-status-copy small{display:block;margin-top:2px;font-size:.70rem;color:var(--muted)}
+.observation-status-count{flex:none;color:var(--lime);white-space:nowrap;font-size:.82rem;font-weight:750;font-variant-numeric:tabular-nums}
+.observation-notes{margin-block-start:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.observation-notes-heading{padding:9px 10px;border-block-end:1px solid var(--line)}
+.observation-notes-heading :is(p,h2){margin:0}
+.observation-notes-heading .eyebrow{line-height:1.5;color:var(--lime);font-size:.65rem;font-weight:800;letter-spacing:.13em}
+.observation-notes-heading h2{font-size:1.1rem;line-height:1.35}
+.observation-notes-body{padding:9px 10px}
+.observation-notes-body :is(.city-tools,.savanna-species){margin-block-start:0}
+.observation-notes-body>.care-bar{padding-inline:0}
+.observation-exit{position:absolute;z-index:10;inset-block-start:max(12px,env(safe-area-inset-top));inset-inline-end:max(12px,env(safe-area-inset-right));min-height:44px;padding-inline:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:.78rem;font-weight:750}
+body.observation-view-only{overflow:hidden;overscroll-behavior:none}
+body.observation-view-only #siteHeader{display:none!important}
+.experience--observe.observation-watching{position:fixed;inset:0;z-index:70;width:100%;margin:0;padding:0;background:var(--bg)}
+.observation-watching :is(.experience-heading,.observation-toolbar,.observation-status,.observation-notes,.experience-footer),
+.observation-watching .observation-view>:not(canvas,[data-watch-exit]){display:none!important}
+.observation-watching .observation-stage{border:0;border-radius:0}
+.experience--observe.observation-watching .observation-view{height:100vh;height:100dvh;aspect-ratio:auto}
+.observation-watching .observation-view canvas{width:min(100%,150dvh);height:100%;margin-inline:auto}
+
+@media(max-width:650px){
+ .experience--observe .observation-toolbar{gap:4px;padding:5px}
+ .observation-options,.observation-actions{gap:3px}
+ .observation-toolbar button{padding-inline:5px;font-size:.72rem}
+}
+@media(min-width:320px) and (max-width:360px){
+ .observation-options,.observation-actions{flex-wrap:nowrap}
+ .observation-toolbar button{padding-inline:3px;font-size:.70rem}
 }

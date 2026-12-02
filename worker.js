@@ -29,6 +29,7 @@ export { Aquarium } from './aquarium-store.js';
 export { CutieVotes } from './cutie-votes.js';
 import home from './index.html';
 import experienceCSS from './experience.css';
+import observationJS from './observation-client.js';
 import homeBayshore from './home-media/bayshore.webp';
 import homeAquarium from './home-media/aquarium.webp';
 import sharedHeader from './header.html';
@@ -120,6 +121,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname==='/experience.css' && request.method==='GET') {
       return new Response(experienceCSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    }
+    if (url.pathname==='/observation.js' && request.method==='GET') {
+      return new Response(observationJS,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
     if (Object.hasOwn(homePreviews,url.pathname) && ['GET','HEAD'].includes(request.method)) {
       return new Response(request.method==='HEAD'?null:homePreviews[url.pathname],{

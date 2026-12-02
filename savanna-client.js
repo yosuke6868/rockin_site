@@ -1,3 +1,4 @@
+import {connectObservationWatch} from '/observation.js';
 import {WIDTH as W, HEIGHT as H, POND, SPECIES, seeded, createSavanna, advance, describe, pickAnimal} from '/savanna-sim.mjs';
 
 const $ = id => document.getElementById(id);
@@ -5,9 +6,9 @@ const app = $('savannaApp'), canvas = $('savannaCanvas'), ctx = canvas.getContex
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const world = createSavanna();
 const palette = {
-  day: {label:'昼の観察窓', sky:['#468fb1','#b5d5cd','#f9e2ab'], sun:[760,112,32,'#fff4c2','#ffeea0'], haze:'#efd2a0', hills:['#929d85','#a8a080','#aaa271'], field:['#ac9a5a','#a9914c','#665332'], tree:['#584b37','#525b37','#778158'], water:['#527e82','#8da299','#4c6b63'], foam:'#e4d39b', grass:['#ddc57e','#7d6d43','#5b5635'], notes:'明るい草原。水場の手前と奥を見比べてみよう。'},
-  dusk: {label:'夕暮れの観察窓', sky:['#424059','#bd775e','#f8c685'], sun:[742,199,53,'#fff2ad','#f9bc70'], haze:'#f3ae7a', hills:['#8c7575','#917064','#987359'], field:['#b08559','#a97945','#533c2a'], tree:['#49362c','#423e2a','#6b5a35'], water:['#866a63','#e2a16c','#4e5550'], foam:'#ffd49b', grass:['#e8ba73','#977049','#524830'], notes:'水辺の夕暮れ。気になる動物をタップしてみよう。'},
-  night: {label:'月夜の観察窓', sky:['#10182e','#33445b','#6a7680'], sun:[747,151,34,'#e5e8d7','#bac9de'], haze:'#7c8796', hills:['#535e73','#4b5467','#484f5d'], field:['#636559','#4d5142','#30322c'], tree:['#2d3130','#343d32','#4f5847'], water:['#3d526a','#818b93','#2b3c49'], foam:'#b5c6c6', grass:['#938c6b','#5c6048','#353c32'], notes:'月の光が水に映る。草の影で足を止める動物もいる。'},
+  day: {label:'昼の観察窓', sky:['#468fb1','#b5d5cd','#f9e2ab'], sun:[760,112,32,'#fff4c2','#ffeea0'], haze:'#efd2a0', hills:['#929d85','#a8a080','#aaa271'], field:['#ac9a5a','#a9914c','#665332'], tree:['#584b37','#525b37','#778158'], water:['#527e82','#8da299','#4c6b63'], foam:'#e4d39b', grass:['#ddc57e','#7d6d43','#5b5635'], notes:'昼の草原。水場の手前と奥を見比べよう。'},
+  dusk: {label:'夕暮れの観察窓', sky:['#424059','#bd775e','#f8c685'], sun:[742,199,53,'#fff2ad','#f9bc70'], haze:'#f3ae7a', hills:['#8c7575','#917064','#987359'], field:['#b08559','#a97945','#533c2a'], tree:['#49362c','#423e2a','#6b5a35'], water:['#866a63','#e2a16c','#4e5550'], foam:'#ffd49b', grass:['#e8ba73','#977049','#524830'], notes:'夕暮れの水場。動物をタップで観察。'},
+  night: {label:'月夜の観察窓', sky:['#10182e','#33445b','#6a7680'], sun:[747,151,34,'#e5e8d7','#bac9de'], haze:'#7c8796', hills:['#535e73','#4b5467','#484f5d'], field:['#636559','#4d5142','#30322c'], tree:['#2d3130','#343d32','#4f5847'], water:['#3d526a','#818b93','#2b3c49'], foam:'#b5c6c6', grass:['#938c6b','#5c6048','#353c32'], notes:'水に月の光が映る。草の影も見てみよう。'},
 };
 const shapes = new Map();
 const path = d => {
@@ -30,7 +31,7 @@ const gradient = (c,x0,y0,x1,y1,colors) => {
 
 const lake = path('M 321 482 Q 341 458 407 445 Q 452 429 498 435 Q 529 428 577 425 Q 632 422 685 436 Q 741 439 766 454 Q 806 465 813 484 Q 816 505 761 526 Q 708 549 621 550 Q 571 559 493 550 Q 440 546 386 531 Q 329 518 320 498 Q 316 490 321 482 Z');
 const backgrounds = new Map();
-let light='dusk', paused=reduced.matches, watching=false, selected=null;
+let light='dusk', paused=reduced.matches, selected=null;
 let visible=true, frameId=0, lastFrame=0, lastUi=-1;
 
 function hill(c,color,base,offset,points){
@@ -332,12 +333,6 @@ function pause(value){
   if(paused&&frameId){cancelAnimationFrame(frameId);frameId=0;}
   wake();
 }
-function watch(value){
-  watching=value;app.classList.toggle('watching',watching);
-  const button=$('savannaWatch');
-  button.textContent=watching?'鑑賞を終了':'鑑賞';button.setAttribute('aria-pressed',String(watching));
-}
-
 for(const [kind,info] of Object.entries(SPECIES)){
   const button=document.createElement('button');
   button.type='button';button.dataset.kind=kind;
@@ -357,9 +352,8 @@ for(const [kind,info] of Object.entries(SPECIES)){
 $('savannaCount').textContent=String(world.animals.length);
 for(const button of document.querySelectorAll('[data-sun]'))button.onclick=()=>tune(button.dataset.sun);
 $('savannaPause').onclick=()=>pause(!paused);
-$('savannaWatch').onclick=()=>watch(!watching);
+connectObservationWatch(app);
 $('clearSighting').onclick=()=>select(null);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&watching)watch(false);});
 canvas.addEventListener('click',e=>{
   const b=canvas.getBoundingClientRect(), width=b.width*H/b.height;
   select(pickAnimal(world.animals,(W-width)/2+(e.clientX-b.left)*width/b.width,(e.clientY-b.top)*H/b.height));

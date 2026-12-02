@@ -272,31 +272,34 @@ test('a single vehicle switch cycles from car to train to plane and back', async
   });
 });
 
-test('a single animal switch cycles all observation pages and stays out of viewing mode', async () => {
+test('animal changes follow fish, animals, humans with the same viewing controls', async () => {
   await withPage({ viewport: { width: 375, height: 667 } }, async (page, go) => {
     await go('/');
     await page.locator('#animals a[href="/aquarium"]').click();
     await page.waitForURL('**/aquarium');
     const change = page.getByRole('link', { name: '動物変更', exact: true });
-    assert.equal(await change.getAttribute('href'), '/shibuya');
-    assert.equal(await page.locator('main .experience-switch').count(), 1);
-    await page.locator('#watch').click();
-    assert.equal(await change.isVisible(), false);
-    await page.keyboard.press('Escape');
-    await change.click();
-    await page.waitForURL('**/shibuya');
-    assert.equal(await change.getAttribute('href'), '/savanna');
-    await page.locator('#watch').click();
-    assert.equal(await change.isVisible(), false);
-    await page.locator('#watch').click();
-    await change.click();
-    await page.waitForURL('**/savanna');
-    assert.equal(await change.getAttribute('href'), '/aquarium');
-    await page.locator('#savannaWatch').click();
-    assert.equal(await change.isVisible(), false);
-    await page.keyboard.press('Escape');
-    await change.click();
-    await page.waitForURL('**/aquarium');
+    const enter = page.locator('[data-watch-enter]');
+    const exit = page.locator('[data-watch-exit]');
+    for (const [i, next] of ['/savanna', '/shibuya', '/aquarium'].entries()) {
+      assert.equal(await change.getAttribute('href'), next);
+      assert.equal(await page.locator('main .experience-switch').count(), 1);
+      await enter.click();
+      assert.equal(await change.isVisible(), false);
+      for (const selector of ['#siteHeader','.observation-toolbar','.observation-status','.observation-notes','.observation-camera']) {
+        assert.equal(await page.locator(selector).isVisible(), false, selector);
+      }
+      const fullscreen = await page.locator('.observation-view').boundingBox();
+      assert.equal(fullscreen.width, 375);
+      assert.equal(fullscreen.height, 667);
+      assert.equal(await exit.isVisible(), true);
+      assert.equal(await exit.evaluate(button => document.activeElement===button), true);
+      if (i%2) await exit.click();
+      else await page.keyboard.press('Escape');
+      assert.equal(await exit.isVisible(), false);
+      assert.equal(await enter.evaluate(button => document.activeElement===button), true);
+      await change.click();
+      await page.waitForURL(new URL(next,base).href);
+    }
   });
 });
 
@@ -305,7 +308,7 @@ test('each experience family shares heading, switch, frame, and toolbar geometry
     await withPage({ viewport: { width, height: 820 }, reducedMotion: 'reduce' }, async (page, go) => {
       for (const [family, paths] of [
         ['sim', ['/bayshore', '/train', '/flight']],
-        ['observe', ['/aquarium', '/shibuya', '/savanna']],
+        ['observe', ['/aquarium', '/savanna', '/shibuya']],
       ]) {
         let first;
         for (const route of paths) {
@@ -321,6 +324,10 @@ test('each experience family shares heading, switch, frame, and toolbar geometry
               toolbar: rect('.experience-toolbar'),
               view: rect('.experience-view'),
               radius: getComputedStyle(main.querySelector('.experience-stage')).borderTopLeftRadius,
+              status: main.querySelector('.observation-status')?.getBoundingClientRect().toJSON(),
+              notes: main.querySelector('.observation-notes')?.getBoundingClientRect().toJSON(),
+              notesHeading: main.querySelector('.observation-notes-heading')?.getBoundingClientRect().toJSON(),
+              camera: main.querySelector('.observation-camera')?.getBoundingClientRect().toJSON(),
               canvas: rect('.experience-view canvas'),
             };
           });
@@ -329,7 +336,16 @@ test('each experience family shares heading, switch, frame, and toolbar geometry
           assert.ok(layout.heading.bottom <= layout.stage.top && layout.toolbar.bottom <= layout.view.top + 1, route);
           assert.ok(layout.switch.right <= layout.heading.right && layout.switch.height >= 44, route);
           assert.ok(Math.abs(layout.canvas.width - layout.view.width) <= 1 && Math.abs(layout.canvas.height - layout.view.height) <= 1, route);
+          if (family === 'observe') {
+            assert.equal(await page.locator('.observation-notes-heading h2').textContent(), '観察メモ');
+            assert.equal(await page.locator('.observation-toolbar .observation-actions [data-watch-enter]').count(), 1);
+          }
           if (first) {
+            if (family === 'observe') {
+              for (const [part, key] of [['toolbar','height'],['view','y'],['status','y'],['status','height'],['notes','y'],['notesHeading','height'],['camera','x'],['camera','y']]) {
+                assert.ok(Math.abs(layout[part][key] - first[part][key]) <= 1, route + ' ' + part + ' ' + key);
+              }
+            }
             for (const [part, key] of [['heading','x'],['heading','y'],['heading','width'],['switch','right'],['stage','width'],['view','width'],['view','height']]) {
               assert.ok(Math.abs(layout[part][key] - first[part][key]) <= 1, route + ' ' + part + ' ' + key);
             }

@@ -1,3 +1,4 @@
+import {connectObservationWatch} from '/observation.js';
 import {createCity,CROSSINGS,LANES,seeded} from '/shibuya-sim.mjs';
 
 const $=id=>document.getElementById(id);
@@ -410,11 +411,7 @@ function syncPause(){
 }
 $('pause').addEventListener('click',()=>{paused=!paused;syncPause();startFrame()});
 $('speed').addEventListener('click',()=>{speed=speed===1?2:1;$('speed').textContent=speed+'×';$('speed').setAttribute('aria-label','再生速度 '+speed+'倍。切り替える')});
-$('watch').addEventListener('click',()=>{
- const mode=$('shibuyaApp').classList.toggle('watching');
- $('watch').setAttribute('aria-pressed',String(mode));$('watch').textContent=mode?'鑑賞を終了':'鑑賞';
- if(mode)$('shibuyaApp').scrollIntoView({block:'start'});
-});
+connectObservationWatch($('shibuyaApp'));
 document.querySelectorAll('[data-light-choice]').forEach(b=>b.addEventListener('click',()=>{
  light=b.dataset.lightChoice;document.documentElement.dataset.light=light;
  document.querySelectorAll('[data-light-choice]').forEach(e=>e.setAttribute('aria-pressed',String(e===b)));renderNow();

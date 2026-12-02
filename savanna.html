@@ -12,28 +12,34 @@
 <!-- SHARED_HEADER -->
 <main id="savannaApp" class="experience experience--observe">
  <header class="experience-heading">
-  <div class="experience-identity"><p class="eyebrow">THE WATERHOLE · SAVANNA WATCH</p><h1>サバンナの水辺</h1><p class="experience-subtitle">アカシアの草原で、水を飲みに来る動物を眺める。</p></div>
-  <a class="experience-switch animal-switch" href="/aquarium">動物変更</a>
+  <div class="experience-identity"><p class="eyebrow">THE WATERHOLE · SAVANNA WATCH</p><h1>サバンナの水辺</h1><p class="experience-subtitle">草原の水場を訪れる動物を眺める。</p></div>
+  <a class="experience-switch animal-switch" href="/shibuya">動物変更</a>
  </header>
- <section class="savanna-stage experience-stage" aria-label="サバンナの観察">
-  <div class="savanna-toolbar experience-toolbar" aria-label="観察の操作">
-   <div class="light-options" role="group" aria-label="サバンナの時間帯">
+ <section class="savanna-stage experience-stage observation-stage" aria-label="サバンナの観察">
+  <div class="experience-toolbar observation-toolbar" aria-label="観察の操作">
+   <div class="observation-options" role="group" aria-label="サバンナの時間帯">
     <button type="button" data-sun="day" aria-pressed="false">昼</button><button type="button" data-sun="dusk" aria-pressed="true">夕暮れ</button><button type="button" data-sun="night" aria-pressed="false">夜</button>
    </div>
-   <div class="view-options"><button id="savannaPause" type="button" aria-pressed="false">一時停止</button><button id="savannaWatch" type="button" aria-pressed="false">鑑賞</button></div>
+   <div class="observation-actions"><button id="savannaPause" type="button" aria-pressed="false">一時停止</button><button id="savannaWatch" type="button" data-watch-enter aria-pressed="false">鑑賞</button></div>
   </div>
-  <div class="savanna-view experience-view">
+  <div class="savanna-view experience-view observation-view">
    <canvas id="savannaCanvas" width="1120" height="680" aria-label="水場のある草原。ゾウ、キリン、シマウマ、ライオンが歩きます。下の動物ボタンでも個体を選べます。"></canvas>
-   <div class="savanna-marker" aria-hidden="true"><span></span><div><strong>WATERHOLE 01</strong><small id="savannaLightLabel">夕暮れの観察窓</small></div></div>
-   <div class="savanna-sighting" id="sighting" hidden><div><strong id="sightingName"></strong><small id="sightingState"></small></div><button id="clearSighting" type="button" aria-label="動物の選択を解除">×</button></div>
+   <div class="observation-camera" aria-hidden="true"><span></span><div><strong>WATERHOLE 01</strong><small id="savannaLightLabel">夕暮れの観察窓</small></div></div>
+   <div class="observation-sighting" id="sighting" hidden><div><strong id="sightingName"></strong><small id="sightingState"></small></div><button id="clearSighting" type="button" aria-label="動物の選択を解除">×</button></div>
+   <button type="button" class="observation-exit" data-watch-exit hidden>鑑賞を終了</button>
    <noscript><p class="savanna-noscript">動物を眺めるにはJavaScriptを有効にしてください。</p></noscript>
   </div>
-  <div class="savanna-status experience-readouts"><p id="savannaStatus">水辺の夕暮れ。気になる動物をタップしてみよう。</p><span><strong id="savannaCount">12</strong> 頭</span></div>
+  <div class="observation-status experience-readouts">
+   <div class="observation-status-copy"><strong>水場のようす</strong><small id="savannaStatus">夕暮れの水場。動物をタップで観察。</small></div>
+   <span class="observation-status-count"><strong id="savannaCount">12</strong> 頭</span>
+  </div>
  </section>
- <section class="savanna-guide" aria-labelledby="savannaGuideTitle">
-  <div><p class="eyebrow">FIELD GUIDE</p><h2 id="savannaGuideTitle">水辺で見つかる動物</h2></div>
+<section class="observation-notes" aria-labelledby="observationNotesTitle">
+ <header class="observation-notes-heading"><p class="eyebrow">OBSERVATION NOTES</p><h2 id="observationNotesTitle">観察メモ</h2></header>
+ <div class="observation-notes-body">
   <div class="savanna-species" id="savannaSpecies"></div>
- </section>
+ </div>
+</section>
  <footer class="experience-footer"><span>SAVANNA WATERHOLE</span><p>実在の保護区とは連動しない、架空の観察窓です。</p><a href="/">ホームへ戻る</a></footer>
 </main>
 <script type="module" src="/savanna.js"></script>
