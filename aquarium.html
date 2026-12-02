@@ -21,7 +21,7 @@
 <div class="panel" data-view="awards" hidden><div class="section-title"><div><p class="eyebrow">SMALL STEPS, BIG OCEAN</p><h2>海の実績</h2></div><span id="awardCount" class="pill"></span></div><div id="awardsGrid" class="awards-grid"></div></div>
 <div class="panel" data-view="gallery" hidden><div class="section-title"><div><p class="eyebrow">OPEN AQUARIUMS</p><h2>みんなの水槽めぐり</h2></div></div><details class="profile-settings"><summary>自分の水槽を公開・設定する</summary><form id="profileForm"><label>ニックネーム<input id="ownerName" maxlength="16" placeholder="海の旅人"></label><label>水槽の名前<input id="aquariumName" maxlength="30" placeholder="わたしの小さな海"></label><label class="checkbox"><input id="publicTank" type="checkbox">水槽をみんなに公開する</label><p class="muted">魚・装飾・ニックネームを公開します。本名・連絡先は入力しないでください。</p><button class="primary" type="submit">設定を保存</button></form></details><div id="galleryGrid" class="gallery-grid"></div><div class="save-note"><h3>記録について</h3><p>育成記録はサーバーに保存され、このブラウザの鍵で呼び出します。ブラウザのデータを消すと同じ記録を開けなくなるため、鍵をバックアップできます。</p><button id="exportKey">復元キーを表示</button><button id="importKey">復元キーで開く</button></div></div>
 </section>
-<footer class="aquarium-footer"><span>SAKANA OCEAN</span><p>忙しい日にも、ひと息ぶんの海を。</p><a href="/shibuya">姉妹スポット · さかなの街</a><a href="/">ホームへ戻る</a></footer>
+<footer class="aquarium-footer"><span>SAKANA OCEAN</span><p>忙しい日にも、ひと息ぶんの海を。</p><a href="/shibuya">渋谷スクランブルを眺める</a><a href="/">ホームへ戻る</a></footer>
 </main>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="detailDialog"><button class="close" aria-label="閉じる">×</button><div id="fishDetail"></div></dialog>
@@ -29,3 +29,4 @@
 <dialog id="keyDialog"><button class="close" aria-label="閉じる">×</button><h2>水族館の復元キー</h2><p>このキーを持つ人は、あなたの水槽を編集できます。公開しないでください。</p><input id="recoveryKey" readonly aria-label="復元キー"><button id="copyKey" class="primary">コピー</button></dialog>
 <script type="module" src="/aquarium.js"></script>
 </body></html>
+

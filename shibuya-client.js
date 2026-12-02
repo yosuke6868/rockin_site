@@ -46,7 +46,7 @@ const wallGroups=[
  {x:380,y:-520,w:165,d:183,h:424,accent:2,tower:true},
  {x:-674,y:-384,w:167,d:243,h:238,accent:4,sign:'CINEMA'},
  {x:-505,y:-375,w:125,d:237,h:262,accent:3,sign:'渋谷センター街',screen:'city'},
- {x:-378,y:-390,w:235,d:180,h:316,accent:0,sign:'SHIBUYA TSUTAYA',title:'QFRONT',screen:'ocean'},
+ {x:-378,y:-390,w:235,d:180,h:316,accent:0,sign:'SHIBUYA TSUTAYA',title:'QFRONT',screen:'plaza'},
  {x:146,y:-435,w:94,d:139,h:214,accent:5,sign:'井の頭通り'},
  {x:145,y:-362,w:174,d:148,h:270,accent:1,sign:'SHIBUYA109',title:'MAGNET',screen:'pop'},
  {x:326,y:-349,w:132,d:205,h:315,accent:2,tower:true,sign:'SHIBUYA',screen:'music'},
@@ -126,8 +126,8 @@ function building(b,p){
   g.fillStyle='#141c37';g.fillRect(0,0,w-14,25);txt(b.title,(w-14)/2,12,b.title==='QFRONT'?20:18,'#fff7ff',950,'center');g.restore();
  }
  if(b.screen){
-  const screenH=b.screen==='ocean'?172:b.screen==='pop'?151:b.screen==='city'?104:115;
-  const screenW=b.w-(b.screen==='ocean'?18:16), top=b.h-(b.title?36:29);
+  const screenH=b.screen==='plaza'?172:b.screen==='pop'?151:b.screen==='city'?104:115;
+  const screenW=b.w-(b.screen==='plaza'?18:16), top=b.h-(b.title?36:29);
   views.push({b,y:fend+1,z:top,w:screenW,h:screenH});
  }
 }
@@ -206,30 +206,26 @@ function screens(t,mode){
   g.fillStyle='#111c32';g.fillRect(-4,-5,w+8,h+10);
   g.strokeStyle=neons[b.accent];g.lineWidth=1.6;g.strokeRect(-2,-2,w+4,h+4);
   g.beginPath();g.rect(0,0,w,h);g.clip();
-  const colours=b.screen==='ocean'?['#0666aa','#14cdc4','#072c68']:b.screen==='pop'?['#902170','#ed68a7','#64227e']:b.screen==='city'?['#864418','#df824b','#c84b54']:['#361468','#565cba','#2381b3'];
+  const colours=b.screen==='plaza'?['#0666aa','#14cdc4','#072c68']:b.screen==='pop'?['#902170','#ed68a7','#64227e']:b.screen==='city'?['#864418','#df824b','#c84b54']:['#361468','#565cba','#2381b3'];
   const grad=g.createLinearGradient(0,h,w,0);grad.addColorStop(0,colours[0]);grad.addColorStop(.5,colours[1]);grad.addColorStop(1,colours[2]);
   g.fillStyle=grad;g.fillRect(0,0,w,h);
-  if(b.screen==='ocean'){
-   const ex=w*.5,ey=h*.55;
-   for(let j=0;j<5;j++){
-    g.beginPath();g.moveTo(0,h*(.42+j*.14));g.bezierCurveTo(w*.24,h*(.21+j*.15),w*.68,h*(.67+j*.08),w,h*(.31+j*.14));
-    g.strokeStyle=j%2?'#acffea75':'#e1fff26d';g.lineWidth=j===0?2.6:1.25;g.stroke();
+  if(b.screen==='plaza'){
+   const ex=w*.5, event=mode==='screen';
+   for(let j=0;j<7;j++){
+    const dx=w*(j*.20-.15)+Math.sin(t*(event?1.7:.7)+j)*w*.11;
+    const c=event?(j%2?'#ff95c78d':'#ffdc9e85'):(j%2?'#83eae397':'#b6edff76');
+    const y=h*(.54+Math.sin(t*.9+j)*.13);
+    poly([[ex,h*.11],[dx-11,y],[dx+12,y],[ex+5,h*.11]],c);
+    if(event)glow(dx,y,16,15,j%2?'hot':'warm',.77);
    }
-   if(mode==='screen'){
-    for(let i=0;i<5;i++){
-     const x=w*(.16+i*.17),y=h*(.48+Math.sin(t*2+i)*.075),r=7+(i%3)*3;
-     glow(x,y,r*2,r*2,'mint');disk(x,y,r,r*.58,'#aaffef');
-     for(let j=-2;j<=2;j++)segment([x+j*r*.34,y+2],[x+j*r*.34+Math.sin(t*4+j)*r*.28,y+r*1.38],'#adf9ff',1.5);
-    }
-    txt('さかなの海',ex,h*.78,w*.093,'#efffff',940,'center');
-   }else{
-    const fishX=ex+Math.sin(t*.8)*w*.088;
-    disk(fishX,ey,w*.16,h*.105,'#c7fff2');poly([[fishX-w*.13,ey],[fishX-w*.27,ey-h*.09],[fishX-w*.26,ey+h*.1]],'#bcfff9');
-    disk(fishX+w*.10,ey-h*.018,3.3,3.4,'#164575');
-    txt('SAKANA VISION',ex,h*.78,w*.086,'#f1ffff',980,'center');
+   for(let j=0;j<18;j++){
+    const a=w*(.03+j*.056),wave=(Math.sin(t*1.2+j*2)*.5+.5),height=h*(.09+wave*.16);
+    g.fillStyle=j%4===0?'#e1fbffaa':'#0e3158';
+    g.fillRect(a,h*.88-height,w*.044,height);
    }
    txt('Q’s EYE  /  SHIBUYA CROSSING',w*.07,h*.13,w*.045,'#eaffff',850);
-   txt('SHIBUYA  •  TOKYO',ex,h*.91,w*.048,'#d1fbff',800,'center');
+   txt(event?'CITY LIGHT SHOW':'SHIBUYA',ex,h*.58,event?w*.084:w*.166,'#f1ffff',960,'center');
+   txt(event?'SPECIAL SCREENING':'SATELLITE VISION',ex,h*.91,w*.045,'#e1fdff',800,'center');
   } else if(b.screen==='pop'){
    for(let j=0;j<7;j++){
     const x=((t*7+j*w*.22)%(w+w*.30))-w*.15;

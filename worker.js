@@ -1,3 +1,7 @@
+import train from './train.html';
+import trainCSS from './train.css';
+import trainJS from './train-client.js';
+import trainSim from './train-sim.mjs';
 import shibuya from './shibuya.html';
 import shibuyaCSS from './shibuya.css';
 import shibuyaJS from './shibuya-client.js';
@@ -93,6 +97,14 @@ function validBoard(content) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (['/train','/train/','/train.html'].includes(url.pathname) && request.method==='GET') {
+      return new Response(train.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+    }
+    const trainAssets={'/train.css':[trainCSS,'text/css'],'/train.js':[trainJS,'text/javascript'],'/train-sim.mjs':[trainSim,'text/javascript']};
+    if(Object.hasOwn(trainAssets,url.pathname) && request.method==='GET'){
+      const [asset,type]=trainAssets[url.pathname];
+      return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    }
     if (['/shibuya','/shibuya/','/shibuya.html'].includes(url.pathname) && request.method==='GET') {
       return new Response(shibuya.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
