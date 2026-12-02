@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {NETWORK_ENTRIES,NETWORK_MAINLINES,networkSpec,mainlineCoords} from '../shuto-network.mjs';
-import {advance,makeDrive,mapMetres,networkPath,roadHeight,roadPose,route,trackPoint} from '../bayshore-sim.mjs';
+import {advance,makeDrive,mapMetres,networkPath,roadHeight,roadPose,route,trackPoint,chooseDaikoku,leaveDaikoku} from '../bayshore-sim.mjs';
 
 const inter=(id,rev=false)=>route(networkPath(id,rev));
 const dist=(p,q)=>Math.hypot(p.x-q.x,p.n-q.n);
@@ -85,5 +85,44 @@ test('cruise drives through the spiral and bridges without special input or endi
   for(let i=0;i<18000&&drive.pos<stop&&!drive.done;i++)advance(drive,.04);
   assert.ok(drive.pos>=stop,id);
   assert.equal(drive.crash,null,id);
+ }
+});
+
+test('Daikoku detour keeps both mainline directions and the K5 connection continuous',()=>{
+ for(const id of ['bay-all','bay-west','yokohama-port']){
+  for(const rev of [false,true]){
+   const a=inter(id,rev),b=route(networkPath(id,rev,true)),p=b.parking;
+   assert.ok(p.entry<p.lot&&p.lot<p.stop&&p.stop<p.leave&&p.leave<p.merge);
+   assert.ok(p.merge-p.entry>500&&p.merge-p.entry<1550);
+   assert.equal(dist(trackPoint(0,a.id),trackPoint(0,b.id)),0);
+   assert.ok(dist(trackPoint(a.end,a.id),trackPoint(b.end,b.id))<.001);
+   assert.ok(dist(trackPoint(p.entry-25,a.id),trackPoint(p.entry-25,b.id))<.001);
+   const spot=trackPoint(p.stop,b.id);
+   assert.ok(dist(spot,mapMetres([139.679792,35.461339]))<50);
+   assert.ok(b.line.some(x=>x.d===p.merge&&a.line.some(y=>dist(x,y)<.001)));
+   assert.equal(roadHeight(p.stop,b.id),3.2);
+  }
+ }
+});
+
+test('Daikoku can be chosen on the road, holds the car parked, and returns to the same trip',()=>{
+ for(const id of ['bay-west','yokohama-port']){
+  for(const rev of [false,true]){
+   const normal=inter(id,rev),detour=route(networkPath(id,rev,true)),p=detour.parking;
+   const run=makeDrive(undefined,undefined,normal.id);
+   run.pos=p.entry-180;run.cars=[];
+   assert.equal(chooseDaikoku(run),true);
+   assert.equal(run.pos,p.entry-180);assert.equal(run.path,detour.id);
+   assert.equal(chooseDaikoku(run),true);assert.equal(run.path,normal.id);
+   assert.equal(chooseDaikoku(run),true);
+   for(let i=0;i<3000&&!run.parked&&!run.done;i++)advance(run,.04);
+   assert.equal(run.parked,true);
+   assert.equal(run.speed,0);assert.equal(run.pos,p.stop);
+   assert.equal(chooseDaikoku(run),false);
+   advance(run,10,{gas:true});assert.equal(run.pos,p.stop);
+   assert.equal(leaveDaikoku(run),true);assert.equal(run.parked,false);
+   for(let i=0;i<5000&&run.pos<p.merge+30&&!run.done;i++)advance(run,.04);
+   assert.ok(run.pos>=p.merge+30);assert.equal(run.crash,null);assert.equal(run.parked,false);
+  }
  }
 });

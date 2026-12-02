@@ -5,6 +5,8 @@ import bayshoreSim from './bayshore-sim.mjs';
 import bayshoreMap from './bayshore-map.mjs';
 import shutoNetwork from './shuto-network.mjs';
 import shutoAtlas from './shuto-atlas.mjs';
+import yokohamaScene from './yokohama-scene.mjs';
+import yokohamaRender from './yokohama-render.mjs';
 import flight from './flight.html';
 import flightCSS from './flight.css';
 import flightJS from './flight-client.js';
@@ -67,7 +69,7 @@ export default {
     if (['/bayshore','/bayshore/','/bayshore.html'].includes(url.pathname) && request.method==='GET') {
       return new Response(bayshore.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
-    const bayshoreAssets={'/bayshore.css':[bayshoreCSS,'text/css'],'/bayshore.js':[bayshoreJS,'text/javascript'],'/bayshore-sim.mjs':[bayshoreSim,'text/javascript'],'/bayshore-map.mjs':[bayshoreMap,'text/javascript'],'/shuto-network.mjs':[shutoNetwork,'text/javascript'],'/shuto-atlas.mjs':[shutoAtlas,'text/javascript']};
+    const bayshoreAssets={'/bayshore.css':[bayshoreCSS,'text/css'],'/bayshore.js':[bayshoreJS,'text/javascript'],'/bayshore-sim.mjs':[bayshoreSim,'text/javascript'],'/bayshore-map.mjs':[bayshoreMap,'text/javascript'],'/shuto-network.mjs':[shutoNetwork,'text/javascript'],'/shuto-atlas.mjs':[shutoAtlas,'text/javascript'],'/yokohama-scene.mjs':[yokohamaScene,'text/javascript'],'/yokohama-render.mjs':[yokohamaRender,'text/javascript']};
     if(Object.hasOwn(bayshoreAssets,url.pathname) && request.method==='GET'){
       const [asset,type]=bayshoreAssets[url.pathname];
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});

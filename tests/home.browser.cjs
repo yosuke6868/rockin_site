@@ -661,3 +661,52 @@ test('the Yokohama tour offers Bay Bridge directly and retains the legacy drive 
   assert.match(await page.locator('#roadStatus').textContent(),/大井南/);
  });
 });
+
+test('Daikoku detour stops at the lot and resumes the drive on mobile',async()=>{
+ await withPage({viewport:{width:375,height:720},isMobile:true,hasTouch:true,reducedMotion:'reduce'},async(page,go)=>{
+  await go('/bayshore?trip=daikoku');
+  assert.equal(await page.locator('#paChoice').isChecked(),true);
+  assert.equal(await page.locator('#networkMap').getAttribute('data-mode'),'daikoku');
+  assert.ok(await page.locator('#networkPaLine').evaluate(e=>e.getTotalLength()>250));
+  const lot=await page.locator('#networkStart option').filter({hasText:'大黒PA・駐車場'}).getAttribute('value');
+  await page.locator('#networkStart').selectOption(lot);
+  await page.locator('#driveNetwork').click();
+  assert.match(await page.locator('#roadStatus').textContent(),/大黒PA/);
+  await page.locator('#pause').click();
+  await page.locator('#paLeave').waitFor({state:'visible',timeout:12000});
+  const parked=await page.locator('#progress').getAttribute('aria-valuenow');
+  assert.equal(await page.locator('#speed').textContent(),'0');
+  assert.equal(await page.locator('#gas').isDisabled(),true);
+  await page.locator('#paLeave').click();
+  await page.waitForFunction(p=>Number(document.querySelector('#progress').getAttribute('aria-valuenow'))>Number(p),parked);
+  assert.equal(await page.locator('#paLeave').isVisible(),false);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
+ });
+});
+
+test('both bridges, the Minato Mirai panorama and a live Daikoku choice are reachable',async()=>{
+ await withPage({viewport:{width:1440,height:900},reducedMotion:'reduce'},async(page,go)=>{
+  await go('/bayshore?trip=minato');
+  assert.equal(await page.locator('#networkCourse').inputValue(),'yokohane');
+  await page.locator('#driveNetwork').click();
+  const watch=page.locator('#portLook'),canvas=page.locator('#dash');
+  const before=await canvas.evaluate(e=>e.toDataURL());
+  await watch.click();
+  assert.equal(await watch.getAttribute('aria-pressed'),'true');
+  await page.waitForFunction(img=>document.querySelector('#dash').toDataURL()!==img,before);
+  assert.match(await page.locator('#localHint').textContent(),/みなとみらい/);
+  await watch.click();
+  assert.equal(await watch.getAttribute('aria-pressed'),'false');
+  await page.locator('#networkCourse').selectOption('bay-west');
+  assert.equal(await page.locator('#networkStart option').filter({hasText:'鶴見つばさ橋'}).count(),1);
+  const bay=await page.locator('#networkStart option').filter({hasText:'横浜ベイブリッジ'}).getAttribute('value');
+  await page.locator('#networkStart').selectOption(bay);
+  await page.locator('#driveNetwork').click();
+  const pos=await page.locator('#progress').getAttribute('aria-valuenow');
+  await page.locator('#paTurn').click();
+  assert.equal(await page.locator('#paTurn').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#progress').getAttribute('aria-valuenow'),pos);
+  await page.locator('#paTurn').click();
+  assert.equal(await page.locator('#paTurn').getAttribute('aria-pressed'),'false');
+ });
+});

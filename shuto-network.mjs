@@ -1,4 +1,5 @@
 import {SHUTO_ATLAS} from './shuto-atlas.mjs';
+import {daikokuAvailable,PA_AISLE,PA_APPROACH,PA_DEPARTURE,paCurve,paPoint} from './yokohama-scene.mjs';
 
 const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const definitions=new Map(SHUTO_ATLAS.map(r=>[r[0],r]));
@@ -52,8 +53,11 @@ function base(id){
 }
 
 function piece(id,{from=0,to,flip=false}={}){
- const line=base(id),end=to??line.coords.length-1;
- let out={
+ return trim(base(id),from,to,flip);
+}
+function trim(line,from=0,to,flip=false){
+ const end=to??line.coords.length-1;
+ const out={
   code:line.code,kind:line.kind,coords:line.coords.slice(from,end+1),
   stops:line.stops.filter(([i])=>i>=from&&i<=end).map(([i,name])=>[i-from,name]),
   ranges:line.ranges.filter(([a,b])=>b>from&&a<end).map(([a,b,...meta])=>[Math.max(0,a-from),Math.min(end,b)-from,...meta]),
@@ -137,14 +141,41 @@ function path(id){
  }
  throw new RangeError('Unknown Shuto course '+id);
 }
+function insertDaikoku(legs){
+ const hits=legs.flatMap((p,i)=>p.stops.filter(([,name])=>name==='大黒JCT').map(([index])=>({i,index})));
+ const first=hits[0],last=hits.at(-1);
+ const approach=legs[first.i],depart=legs[last.i];
+ const enter=nearby(approach.coords,first.index,-1,265),exit=nearby(depart.coords,last.index,1,420);
+ const before=trim(approach,0,enter),after=trim(depart,exit);
+ const a=before.coords.at(-1),b=after.coords[0];
+ const side=p=>p.code==='K5'?'k5':p.coords.at(-1)[0]<139.678971?'bridge':'tokyo';
+ const inSide=side(before);
+ const outSide=after.code==='K5'?'k5':b[0]<139.678971?'bridge':'tokyo';
+ const entry=PA_APPROACH[inSide].map(paPoint),aisle=PA_AISLE.map(paPoint),tail=PA_DEPARTURE[outSide].map(paPoint);
+ const points=[a,...entry,...aisle,...tail,b];
+ const {out,indices}=paCurve(points.map(xy),xy(before.coords.at(-2)),xy(after.coords[1]));
+ const coords=out.map(lonLat);
+ coords[0]=a;coords[coords.length-1]=b;
+ const lot=indices[1+entry.length],stop=indices[2+entry.length],leave=indices[entry.length+aisle.length];
+ const detour={
+  code:'PA',kind:'parkramp',coords,
+  stops:[[0,'大黒PA入口'],[lot,'大黒PA・駐車場'],[leave,'大黒PA出口'],[coords.length-1,'大黒JCT・本線合流']],
+  ranges:[[lot,leave,'parking','大黒PA',3.2]],
+  parking:[lot,stop,leave],
+ };
+ return [...legs.slice(0,first.i),before,detour,after,...legs.slice(last.i+1)];
+}
 export function networkSpec(id,reversed=false){
  const key=id+':'+(reversed?'r':'f');
  if(courses.has(key))return courses.get(key);
- const e=networkEntry(id);
- if(!e)return null;
- let legs=path(id);
+ const viaPA=id.endsWith('+pa'),entryId=viaPA?id.slice(0,-3):id;
+ const e=networkEntry(entryId);
+ if(!e||(viaPA&&!daikokuAvailable(entryId)))return null;
+ let legs=path(entryId);
  if(reversed)legs=legs.reverse().map(reverse);
+ if(viaPA)legs=insertDaikoku(legs);
  const coords=[],stops=new Map(),cuts=[],grades=[];
+ let parking=null;
  for(const p of legs){
   const first=coords.length?coords.length-1:0;
   if(coords.length&&pointKey(coords.at(-1))!==pointKey(p.coords[0]))throw new Error('Disconnected Shuto course '+id);
@@ -156,13 +187,17 @@ export function networkSpec(id,reversed=false){
    const [a,b]=borders.slice(i,i+2),range=p.ranges.find(([u,v])=>a>=u&&b<=v);
    cuts.push({a:first+a,b:first+b,code:p.code,kind:range?.[2]??p.kind,landmark:range?.[3],alt:range?.[4]??(p.kind==='tunnel'?-13:8)});
   }
+  if(p.parking){
+   const [lot,stop,leave]=p.parking;
+   parking={entry:first,lot:first+lot,stop:first+stop,leave:first+leave,merge:end};
+  }
   if(p.grade){
    const [atStart,atEnd,a,b,center,lap2]=p.grade;
    grades.push({start:first,end,turnFrom:first+a,turnTo:first+b,lap2:first+lap2,atStart,atEnd,center});
   }
  }
  stops.set(0,reversed?e.end:e.start);stops.set(coords.length-1,reversed?e.start:e.end);
- const result={...e,id:'net-'+key,coords,stops,cuts,grades,reversed};
+ const result={...e,id:'net-'+key,coords,stops,cuts,grades,parking,reversed,entryId};
  courses.set(key,result);return result;
 }
 
