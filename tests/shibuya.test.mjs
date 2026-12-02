@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createCity,seeded,PHASES,CYCLE,LANES,phaseAt,EVENTS} from '../shibuya-sim.mjs';
+import {createCity,seeded,PHASES,CYCLE,LANES,phaseAt,EVENTS,MAX_PEDESTRIANS} from '../shibuya-sim.mjs';
 
 test('signals follow the complete cycle including pedestrian clearance and amber',()=>{
  let t=0;
@@ -12,6 +12,22 @@ test('signals follow the complete cycle including pedestrian clearance and amber
  }
  assert.equal(t,CYCLE);
  assert.equal(phaseAt(CYCLE).id,'walk');
+});
+
+test('rush-hour street opens with packed corners and real queues in eight lanes',()=>{
+ const city=createCity(seeded(46));
+ assert.equal(city.humans.filter(p=>p.state==='wait').length,144);
+ assert.equal(city.cars.length,40);
+ assert.equal(LANES.length,8);
+ assert.ok(city.cars.some(c=>c.kind==='bus'));
+ assert.ok(city.cars.some(c=>c.kind==='taxi'));
+ city.step(5);
+ assert.ok(city.humans.filter(p=>p.state==='cross').length>=75);
+ city.step(9);
+ assert.ok(city.walked>=140);
+ city.step(39);
+ assert.ok(city.vehicles>=65);
+ assert.ok(city.humans.filter(p=>p.state==='wait').length>=140);
 });
 
 test('people enter only on walk, vehicles enter only on their green, and the intersection clears',()=>{
@@ -35,9 +51,9 @@ test('people enter only on walk, vehicles enter only on their green, and the int
    }
    for(let lane=0;lane<LANES.length;lane++){
     const row=city.cars.filter(c=>c.lane===lane).sort((a,b)=>b.position-a.position);
-    for(let i=1;i<row.length;i++)assert.ok(row[i-1].position-row[i].position>=46.95,'vehicles preserve lane spacing');
+    for(let i=1;i<row.length;i++)assert.ok(row[i-1].position-row[i].position>=57.95,'vehicles preserve lane spacing');
    }
-   assert.ok(city.humans.length<=117);
+   assert.ok(city.humans.length<=MAX_PEDESTRIANS);
   }
   assert.ok(city.walked>80);
   assert.ok(city.vehicles>40);

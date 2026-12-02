@@ -22,13 +22,16 @@ export const EVENTS = [
   {id:'wind', name:'ビル風', detail:'落ち葉が舞って、足もとを横切りました。', duration:13},
 ];
 export const PERSONS = ['帰り道の学生','買い物帰りの人','駅に向かう人','夜の散歩をする人','友だちと待ち合わせする人','仕事帰りの人','カメラを持った人','街を見に来た人'];
-const COATS=['#efb8af','#b3dbcb','#7baed8','#e5d9b6','#e2869f','#8493c8','#e7edda','#58bdad','#d9a881','#6d88b2'];
-const CARS=['#a6c7dd','#f5dba4','#8798b8','#dc978d','#a8dad2','#e3e1d8'];
+const COATS=['#efada7','#b3dbcb','#7baed8','#e5d9b6','#f39db1','#9aa4e7','#eee7d3','#58bdad','#e4af81','#7896ba','#526582','#d3a2e7','#435e7a','#eb8990','#f2c75e','#455271'];
+const CARS=['#a6c7dd','#f5dba4','#8798b8','#dc978d','#a8dad2','#e3e1d8','#74809c','#faf0d9'];
 export const LANES=[
-  {axis:'ns',dir:1,x:-70},{axis:'ns',dir:-1,x:70},
-  {axis:'ew',dir:1,y:69},{axis:'ew',dir:-1,y:-69},
+  {axis:'ns',dir:1,x:-82},{axis:'ns',dir:1,x:-35},{axis:'ns',dir:-1,x:35},{axis:'ns',dir:-1,x:82},
+  {axis:'ew',dir:1,y:82},{axis:'ew',dir:1,y:35},{axis:'ew',dir:-1,y:-35},{axis:'ew',dir:-1,y:-82},
 ];
 const WAIT=-164, CLEAR=164;
+export const MAX_PEDESTRIANS=380;
+const SEED_CROWD_PER_ROUTE=12;
+const MAX_QUEUE=22;
 const lerp=(a,b,p)=>a+(b-a)*p;
 export function phaseAt(t){
   let n=((t%CYCLE)+CYCLE)%CYCLE;
@@ -42,25 +45,29 @@ export function seeded(seed) {
 export function createCity(random=Math.random){
   const range=(a,b)=>lerp(a,b,random()), choose=xs=>xs[Math.floor(random()*xs.length)];
   const city={time:0,humans:[],cars:[],walked:0,vehicles:0,density:1,event:null,history:[],phase:phaseAt(0),eventIndex:Math.floor(random()*EVENTS.length)};
-  let uid=0, humanIn=0, carIn=0, eventAt=range(27,48), lastEnter=0;
+  let uid=0,humanIn=0,cityCarIn=0,eventAt=range(27,48);
   const pairs=Array.from({length:12},(_,i)=>[i>>1,!!(i%2)]);
+  const lastEnter=Array(12).fill(0);
   function spawnHuman(immediate=false, preferred){
     const [route,reverse]=preferred||choose(pairs), [a,b]=CROSSINGS[route],start=reverse?b:a,end=reverse?a:b;
-    const offset=range(-12,12), vx=end[0]-start[0],vy=end[1]-start[1],length=Math.hypot(vx,vy);
+    const offset=range(-16,16),vx=end[0]-start[0],vy=end[1]-start[1],length=Math.hypot(vx,vy);
     const dx=-vy/length*offset,dy=vx/length*offset;
     const from=[start[0]+dx,start[1]+dy],to=[end[0]+dx,end[1]+dy];
-    const group=city.humans.filter(p=>p.route===route&&p.reverse===reverse&&p.state==='wait').length;
-    if(group>=6)return;
+    const used=new Set(city.humans.filter(p=>p.route===route&&p.reverse===reverse&&['wait','approach'].includes(p.state)).map(p=>p.queue));
+    let slot=0;while(used.has(slot))slot++;
+    if(slot>=MAX_QUEUE)return;
     const corner=[Math.sign(start[0]),Math.sign(start[1])], tail=[Math.sign(end[0]), Math.sign(end[1])];
-    const entry=[corner[0]*(Math.abs(from[0])+range(30,90)),corner[1]*(Math.abs(from[1])+range(20,67))];
-    const exit=[tail[0]*(Math.abs(to[0])+range(28,74)),tail[1]*(Math.abs(to[1])+range(18,66))];
-    const p={id:++uid,route,reverse,from,to,entry,exit,x:entry[0],y:entry[1],speed:range(84,112),size:range(.85,1.12),sway:range(0,8),coat:choose(COATS),role:choose(PERSONS),state:immediate?'wait':'approach',progress:0,ready:city.time+range(0,.65),queue:group,umbrella:random()<.83};
+    const entry=[corner[0]*(Math.max(145,Math.abs(from[0]))+range(38,132)),corner[1]*(Math.max(145,Math.abs(from[1]))+range(25,106))];
+    const exit=[tail[0]*(Math.max(142,Math.abs(to[0]))+range(35,123)),tail[1]*(Math.max(142,Math.abs(to[1]))+range(21,100))];
+    const p={id:++uid,route,reverse,from,to,entry,exit,x:entry[0],y:entry[1],speed:range(94,124),size:range(.83,1.2),sway:range(0,8),coat:choose(COATS),skin:choose(['#e9c4a8','#f4cebc','#c99d80','#a67662']),bag:random()<.28,role:choose(PERSONS),state:immediate?'wait':'approach',progress:0,ready:city.time+range(.02,.6)+slot*.17,queue:slot,umbrella:random()<.83};
     if(immediate)[p.x,p.y]=halt(p);
     city.humans.push(p);
   }
   function spawnCar(lane,position){
-    if(city.cars.some(c=>c.lane===lane&&Math.abs(c.position-position)<48))return;
-    city.cars.push({id:++uid,lane,position,speed:0,target:range(159,193),coat:choose(CARS),size:range(.9,1.15),committed:false});
+    if(city.cars.some(c=>c.lane===lane&&Math.abs(c.position-position)<58))return;
+    const kind=choose(['car','car','car','car','taxi','taxi','van','bus']);
+    const coat=kind==='taxi'?choose(['#fae294','#8fd1b6','#e6eef8']):kind==='bus'?choose(['#80c0ad','#c0dce9','#a4c7d1']):choose(CARS);
+    city.cars.push({id:++uid,lane,position,speed:0,target:range(174,207),kind,coat,size:range(.92,1.12),committed:false});
   }
   function move(p,a,b,dt){
     const dist=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1]));
@@ -69,10 +76,11 @@ export function createCity(random=Math.random){
     return p.progress>=1;
   }
   function halt(p){
-    const [x,y]=p.from;return [Math.sign(x)*(Math.max(Math.abs(x),136)+4+p.queue*4),Math.sign(y)*(Math.max(Math.abs(y),136)+4+p.queue*4)];
+    const [x,y]=p.from,row=Math.floor(p.queue/5),col=p.queue%5,base=p.route%3;
+    return [Math.sign(x)*(Math.max(Math.abs(x),138)+5+row*6+col*5+base*3),Math.sign(y)*(Math.max(Math.abs(y),138)+5+row*7+(4-col)*5+((base+1)%3)*3)];
   }
-  for(const pair of pairs){spawnHuman(true,pair);spawnHuman(true,pair)}
-  for(let i=0;i<LANES.length;i++){spawnCar(i,-185);spawnCar(i,-251)}
+  for(const pair of pairs)for(let i=0;i<SEED_CROWD_PER_ROUTE;i++)spawnHuman(true,pair);
+  for(let i=0;i<LANES.length;i++)for(let row=0;row<5;row++)spawnCar(i,-175-row*63-Math.floor(range(0,6)));
   city.trigger=()=>{
     if(city.event)return city.event;
     const e=EVENTS[city.eventIndex++%EVENTS.length];
@@ -93,14 +101,17 @@ export function createCity(random=Math.random){
     if(!city.event&&city.time>=eventAt)city.trigger();
     if(city.time>=humanIn){
       const surge=city.event?.id==='rush';
-      if(city.humans.length<117)spawnHuman(false);
-      humanIn=city.time+range(.27,.59)/(city.density*(surge?2.4:1));
+      if(city.humans.length<MAX_PEDESTRIANS){
+        spawnHuman(false);
+        if(city.humans.length<MAX_PEDESTRIANS&&(surge||city.density>1.25))spawnHuman(false);
+      }
+      humanIn=city.time+range(.07,.15)/(city.density*(surge?1.5:1));
     }
-    if(city.time>=carIn){spawnCar(Math.floor(random()*4),-545);carIn=city.time+range(.6,1.5)}
+    if(city.time>=cityCarIn){spawnCar(Math.floor(random()*LANES.length),-550);cityCarIn=city.time+range(.18,.44)}
     for(const p of city.humans){
       if(p.state==='approach'&&move(p,p.entry,halt(p),dt)){p.state='wait';p.progress=0;p.ready=city.time+range(.1,.4)}
-      else if(p.state==='wait'&&id==='walk'&&left>1.05&&city.time>=p.ready&&city.time-lastEnter>.065&&!(city.event?.id==='music'&&p.from[0]>0&&p.from[1]>0&&p.id%3===0)){
-        p.state='enter';p.progress=0;p.depart=[p.x,p.y];lastEnter=city.time;
+      else if(p.state==='wait'&&id==='walk'&&left>1.2&&city.time>=p.ready&&city.time-lastEnter[p.route*2+Number(p.reverse)]>.12&&!(city.event?.id==='music'&&p.from[0]>0&&p.from[1]>0&&p.id%3===0)){
+        p.state='enter';p.progress=0;p.depart=[p.x,p.y];lastEnter[p.route*2+Number(p.reverse)]=city.time;
       }else if(p.state==='enter'&&move(p,p.depart,p.from,dt)){p.state='cross';p.progress=0}
       else if(p.state==='cross'&&move(p,p.from,p.to,dt)){p.state='exit';p.progress=0;city.walked++}
       else if(p.state==='exit'&&move(p,p.to,p.exit,dt)){p.state='gone'}
@@ -110,7 +121,7 @@ export function createCity(random=Math.random){
       const row=city.cars.filter(c=>c.lane===lane).sort((a,b)=>b.position-a.position);
       row.forEach((c,i)=>{
         const green=id===LANES[lane].axis&&left>2.1;
-        const obstacle=i?row[i-1].position-47:Infinity;
+        const obstacle=i?row[i-1].position-58:Infinity;
         let limit=Math.min(obstacle,c.committed||green?Infinity:WAIT);
         const throttle=Math.max(0,Math.min(c.target,(limit-c.position)*3.5));
         c.speed=Math.max(0,Math.min(c.speed+dt*213,throttle));
