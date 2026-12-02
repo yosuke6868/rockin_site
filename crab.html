@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja" data-fixed-theme="crab">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="潮が満ちるまでに、見えている貝をなるべく多く拾って巣穴へ。カニさんのルートを考える迷路ゲーム。">
+<title>カニさんの潮だまり迷路 | Mentor Desk</title>
+<link rel="stylesheet" href="/crab.css">
+</head>
+<body>
+<!-- SHARED_HEADER -->
+<svg class="crab-sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="crab-sprite" viewBox="0 0 48 48">
+  <ellipse cx="24" cy="39" rx="15" ry="4" fill="#633835" opacity=".23"/>
+  <path d="m16 28-5 1-4 5m10-2-4 3-2 5m20-12 6 1 4 5m-10-2 4 3 2 5M15 25l-6-5m24 5 6-5" fill="none" stroke="#a43229" stroke-width="3" stroke-linecap="round"/>
+  <path d="M9 22C-1 20 2 12 6 10l2 5 5-3c5 3 3 10-4 10Zm30 0c10-2 7-10 3-12l-2 5-5-3c-5 3-3 10 4 10Z" fill="#ff7c5d" stroke="#9f322a" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M10 27c0-6 5-9 14-9s14 3 14 9-6 11-14 11-14-5-14-11Z" fill="#f56750" stroke="#9f322a" stroke-width="1.5"/>
+  <path d="M13 26c1-5 9-7 14-5" fill="none" stroke="#ffb797" stroke-width="2" stroke-linecap="round"/>
+  <path d="M18 22v-8m12 8v-8" stroke="#ac352c" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="18" cy="14" r="4" fill="#fff7e0" stroke="#a43229" stroke-width="1.2"/>
+  <circle cx="30" cy="14" r="4" fill="#fff7e0" stroke="#a43229" stroke-width="1.2"/>
+  <circle cx="19" cy="14" r="1.7" fill="#2d2728"/><circle cx="29" cy="14" r="1.7" fill="#2d2728"/>
+  <path d="M21 27q3 4 6 0" fill="none" stroke="#672627" stroke-width="1.4" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="shell-sprite" viewBox="0 0 40 40">
+  <path d="M6 24c-3-3 0-7 3-8 0-4 3-6 7-6 2-3 6-3 8 0 4 0 7 2 7 6 3 1 6 5 3 8l-10 9h-8Z" fill="currentColor" stroke="#743f38" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="m9 19 8 10m-3-15 5 14m7-14-5 14m10-9-8 10m-3-17v13" fill="none" stroke="#fff8db" stroke-width="1.7" stroke-linecap="round" opacity=".8"/>
+  <path d="m30 2 1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff7ce"/>
+ </symbol>
+ <symbol id="home-sprite" viewBox="0 0 48 48">
+  <path d="M4 38h40C42 23 37 15 24 15S6 24 4 38Z" fill="#b46d50" stroke="#513830" stroke-width="1.5"/>
+  <path d="M12 38c1-9 5-15 12-15s11 6 12 15Z" fill="#183b41"/>
+  <path d="M8 31c4-8 10-12 16-12" fill="none" stroke="#f2a777" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M26 15V3l13 4-13 5" fill="#fff2a0" stroke="#685232" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M3 39h42" stroke="#78d7ba" stroke-width="2" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="reef-sprite" viewBox="0 0 48 48">
+  <path d="m2 30 5-15 11-6 9 8 8-5 9 9 2 12-9 7H12Z" fill="#335f6a"/>
+  <path d="m2 30 5-15 11-6 9 8-9 14Z" fill="#547985"/>
+  <path d="m28 19 7-7 9 9-6 6Z" fill="#648a8d"/>
+  <path d="m12 40 6-9 9-14 11 10 8 6-9 7Z" fill="#274c5a"/>
+  <path d="m9 17 8-4m15 5 3-3" stroke="#92b4ac" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
+  <path d="m4 38 6 2m28 3 7-3" stroke="#72cabe" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+ </symbol>
+ <symbol id="rock-sprite" viewBox="0 0 48 48">
+  <ellipse cx="24" cy="40" rx="18" ry="4" fill="#6a4b36" opacity=".26"/>
+  <path d="m5 32 4-15 9-9 14 1 10 13 1 12-7 6H12Z" fill="#a77b62" stroke="#624132" stroke-width="1.6"/>
+  <path d="m9 17 9-9 14 1 6 8-12 7-11-2Z" fill="#e0b98d"/>
+  <path d="m5 32 10-10 11 2 10 16H12Z" fill="#bb8c6a"/>
+  <path d="m28 27 10-7 4 2 1 12-7 6Z" fill="#8d624f"/>
+  <path d="m13 17 6-5 8 1" fill="none" stroke="#ffe0ad" stroke-width="2" stroke-linecap="round"/>
+  <path d="m19 32 6-4 6 4m-6-4v8" fill="none" stroke="#6b4939" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+ </symbol>
+ <symbol id="wave-sprite" viewBox="0 0 32 32">
+  <path d="M2 18c5 0 5-4 9-4s5 4 10 4c4 0 6-2 9-3M2 25c5 0 5-4 9-4s5 4 10 4c4 0 6-2 9-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="direction-sprite" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<main id="crab-main" class="crab-main">
+ <header class="crab-heading">
+  <div class="crab-badge"><svg aria-hidden="true"><use href="#crab-sprite"/></svg></div>
+  <div><p class="crab-eyebrow">TIDEPOOL TRAILS</p>
+  <h1>カニさんの潮だまり迷路</h1>
+  <p class="crab-lead">貝を集めて、満潮前に巣穴へ。</p></div>
+ </header>
+
+ <nav id="stage-picker" class="stage-picker" aria-label="ステージ選択"></nav>
+ <noscript><p>遊ぶにはJavaScriptを有効にしてください。</p></noscript>
+ <div class="crab-layout">
+  <section class="crab-play" aria-labelledby="stage-title">
+   <div class="play-heading"><div><span id="stage-number" class="crab-eyebrow"></span><h2 id="stage-title"></h2></div><span class="play-level" id="stage-level"></span></div>
+   <div class="crab-board-wrap"><div id="crab-board" class="crab-board" role="region" aria-label="迷路盤面。矢印キーで移動" tabindex="0"></div></div>
+   <div class="play-controls">
+    <div class="move-pad" role="group" aria-label="移動">
+     <button data-move="up" aria-label="上へ" type="button"><svg aria-hidden="true"><use href="#direction-sprite"/></svg></button>
+     <button data-move="left" aria-label="左へ" type="button"><svg aria-hidden="true"><use href="#direction-sprite"/></svg></button>
+     <button data-move="down" aria-label="下へ" type="button"><svg aria-hidden="true"><use href="#direction-sprite"/></svg></button>
+     <button data-move="right" aria-label="右へ" type="button"><svg aria-hidden="true"><use href="#direction-sprite"/></svg></button>
+    </div>
+    <div class="crab-secondary">
+     <button class="crab-button" id="crab-undo" type="button">一歩戻す</button>
+     <button class="crab-button" id="crab-reset" type="button">やり直す</button>
+    </div>
+   </div>
+   <p id="crab-status" class="crab-status" role="status" aria-live="polite"></p>
+   <section id="crab-result" class="crab-result" aria-labelledby="result-title" hidden>
+    <div><p class="crab-eyebrow" id="result-kind"></p><h3 id="result-title"></h3><p id="result-detail"></p></div>
+    <button class="crab-button crab-button--primary" id="result-action" type="button"></button>
+   </section>
+  </section>
+  <aside class="crab-side" aria-label="スコアと遊び方">
+   <section class="crab-scoreboard" aria-label="スコア">
+    <div class="crab-score"><div><svg aria-hidden="true"><use href="#shell-sprite"/></svg><span>エネルギー</span></div><strong id="crab-score">0</strong></div>
+    <div class="crab-score"><div><svg aria-hidden="true"><use href="#wave-sprite"/></svg><span>残り歩数</span></div><span><strong id="crab-left">0</strong><small> 歩</small></span></div>
+    <div class="crab-meter" id="crab-meter" aria-hidden="true"></div>
+    <div class="crab-stat"><span>巣穴まで最短</span><b id="crab-distance">—</b></div>
+    <div class="crab-stat"><span>自己ベスト</span><b id="crab-best">—</b></div>
+   </section>
+   <details class="crab-help" id="crab-help" open>
+    <summary>遊び方・マスの意味</summary>
+    <p>矢印キーか方向ボタンで1マスずつ移動。隣のマスを直接タップしても動けるよ。潮は移動したときだけ進む。</p>
+    <ul>
+     <li><svg class="legend-shell" aria-hidden="true"><use href="#shell-sprite"/></svg><span><b>貝</b>　数字の分だけエネルギーが増える。1マスにつき1回。</span></li>
+     <li><svg aria-hidden="true"><use href="#reef-sprite"/></svg><span><b>岩礁</b>　通れない。</span></li>
+     <li><svg aria-hidden="true"><use href="#home-sprite"/></svg><span><b>巣穴</b>　入るとゴール。ここまで持ち帰った分が記録になる。</span></li>
+     <li><i class="warp-mark warp-a" aria-hidden="true">A</i><span><b>ワープ</b>　踏むと同じ文字のマスへ。移動は合わせて1歩。第2ステージから登場。</span></li>
+     <li><svg aria-hidden="true"><use href="#rock-sprite"/></svg><span><b>押せる岩</b>　岩に向かって歩くと、1マス先の空いた砂地に押せる。引くことはできない。最終ステージに登場。</span></li>
+    </ul>
+    <p>ベストはステージごとに、このブラウザに保存されるよ。</p>
+   </details>
+  </aside>
+ </div>
+</main>
+<script type="module" src="/crab.js"></script>
+</body>
+</html>

@@ -8,17 +8,17 @@ const { join } = require('node:path');
 const base = new URL(process.env.SITE_URL || 'http://127.0.0.1:8788');
 const destinations = [
   '/bayshore', '/flight', '/train', '/shibuya', '/aquarium', '/savanna',
-  '/game', '/lab', '/travel', '/fortune', '/cutie',
+  '/game', '/crab', '/lab', '/travel', '/fortune', '/cutie',
 ];
 const themeOrder = ['american', 'wa', 'mario', 'mac', 'christmas', 'halloween', 'toy', 'comic', 'letter', 'american'];
 const fixedThemes = {
   '/bayshore': 'bayshore', '/flight': 'flight', '/train': 'rail', '/shibuya': 'city',
-  '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink',
+  '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink', '/crab': 'crab',
 };
 const shelves = {
   vehicles: ['/bayshore'],
   animals: ['/aquarium'],
-  'small-plays': ['/game', '/lab', '/travel', '/fortune'],
+  'small-plays': ['/game', '/crab', '/lab', '/travel', '/fortune'],
   annex: ['/cutie'],
 };
 let browser;
@@ -154,7 +154,7 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
     assert.equal(await leisureLinks.first().isVisible(), false);
     assert.equal(await annexLinks.first().isVisible(), false);
     const routes = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
-    assert.deepEqual(await routes(leisureLinks), ['/game', '/lab', '/travel', '/fortune']);
+    assert.deepEqual(await routes(leisureLinks), ['/game', '/crab', '/lab', '/travel', '/fortune']);
     assert.deepEqual(await routes(annexLinks), ['/cutie']);
     async function assertVertical(links) {
       const boxes = await Promise.all((await links.all()).map(item => item.boundingBox()));
@@ -472,11 +472,11 @@ test('mobile touch steers while holding the accelerator and never selects a butt
   });
 });
 
-test('the mobile shell fits all twelve public pages and primary controls at 320–430px', async () => {
+test('the mobile shell fits all public pages and primary controls at 320–430px', async () => {
   for (const width of [320, 375, 430]) {
     await withPage({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, async (page, go) => {
       for (const [route, control] of [
-        ['/', '.hero-actions .cta'], ['/game', '[data-dir="0,1"]'], ['/lab', '#start'],
+        ['/', '.hero-actions .cta'], ['/game', '[data-dir="0,1"]'], ['/crab', '[data-move="up"]'], ['/lab', '#start'],
         ['/travel', '#spin'], ['/fortune', '#draw'],
         ['/cutie', '.fan-tabs a:first-child'],
         ...destinations.slice(0, 6).map(route => [route, '.experience-switch']),
@@ -709,4 +709,76 @@ test('both bridges, the Minato Mirai panorama and a live Daikoku choice are reac
   await page.locator('#paTurn').click();
   assert.equal(await page.locator('#paTurn').getAttribute('aria-pressed'),'false');
  });
+});
+
+test('crab maze keeps every cell visible, handles touch and keys, and saves a separate record', async () => {
+  await withPage({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' },
+    async (page, go) => {
+      await go('/crab');
+      await page.waitForSelector('.crab-cell[data-crab="true"]');
+      const value = id => page.locator('#crab-' + id).textContent();
+      assert.equal(await page.locator('.crab-cell:visible').count(), 99);
+      assert.equal(await page.locator('.shell-value:visible').count(), 8);
+      assert.equal(await page.locator('.goal-icon:visible').count(), 1);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375);
+      await page.evaluate(() => localStorage.setItem('explorer-best', '77'));
+      await page.locator('[data-move="left"]').tap();
+      assert.equal(await value('left'), '28');
+      await page.locator('[data-cell="11"]').tap();
+      await page.locator('#crab-board').focus();
+      await page.keyboard.press('ArrowDown');
+      for (const key of [...Array(7).fill('Right'), 'Down', 'Down', 'Right', 'Right', 'Right']) {
+        await page.keyboard.press('Arrow' + key);
+      }
+      assert.equal(await page.locator('#result-title').textContent(), '巣穴に帰れた！');
+      assert.equal(await value('score'), '3');
+      assert.equal(await value('best'), '3');
+      await page.reload();
+      await page.waitForSelector('.crab-cell[data-crab="true"]');
+      assert.equal(await value('best'), '3');
+      assert.equal(await page.evaluate(() => localStorage.getItem('explorer-best')), '77');
+
+      await page.getByRole('button', { name: /第2ステージ/ }).tap();
+      assert.equal(await value('best'), '—');
+      for (const direction of ['down', 'down', 'right', 'right']) {
+        await page.locator('[data-move="' + direction + '"]').tap();
+      }
+      assert.equal(await page.locator('[data-crab="true"]').getAttribute('data-cell'), '9');
+      assert.match(await value('status'), /ワープ A/);
+      await page.locator('#crab-undo').tap();
+      assert.equal(await page.locator('[data-crab="true"]').getAttribute('data-cell'), '23');
+      assert.equal(await value('left'), '25');
+    });
+});
+
+test('crab maze pushes and undoes the rock, can reach a perfect route, and can recover from high tide', async () => {
+  await withPage({ viewport: { width: 1024, height: 800 }, reducedMotion: 'reduce' }, async (page, go) => {
+    await go('/crab');
+    await page.getByRole('button', { name: /第3ステージ/ }).click();
+    const board = page.locator('#crab-board');
+    const play = async (...moves) => {
+      await board.focus();
+      for (const move of moves) await page.keyboard.press('Arrow' + move);
+    };
+    assert.equal(await page.locator('.crab-cell .warp-mark:visible').count(), 4);
+    assert.equal(await page.locator('.current-rock:visible').count(), 1);
+    assert.equal(await page.locator('[data-rock="true"]').getAttribute('data-cell'), '71');
+    await play('Up','Right','Right','Down','Down','Down','Right','Right','Left','Right','Right','Down');
+    assert.equal(await page.locator('[data-rock="true"]').getAttribute('data-cell'), '82');
+    assert.match(await page.locator('#crab-status').textContent(), /岩を1マス/);
+    await page.locator('#crab-undo').click();
+    assert.equal(await page.locator('[data-rock="true"]').getAttribute('data-cell'), '71');
+    assert.equal(await page.locator('[data-crab="true"]').getAttribute('data-cell'), '60');
+    await play('Down','Down','Right','Right','Right','Right','Right','Up','Up');
+    assert.equal(await page.locator('#result-kind').textContent(), 'PERFECT ROUTE');
+    assert.equal(await page.locator('#crab-best').textContent(), '24');
+    await page.locator('#result-action').click();
+    assert.equal(await page.locator('[data-rock="true"]').getAttribute('data-cell'), '71');
+    await play(...Array.from({ length: 11 }, () => ['Up','Down']).flat());
+    assert.equal(await page.locator('#result-kind').textContent(), 'HIGH TIDE');
+    assert.equal(await page.locator('#crab-best').textContent(), '24');
+    await page.locator('#crab-undo').click();
+    assert.equal(await page.locator('#crab-result').isVisible(), false);
+    assert.equal(await page.locator('#crab-left').textContent(), '1');
+  });
 });

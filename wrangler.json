@@ -23,6 +23,8 @@
         "**/*.css",
         "**/aquarium-client.js",
         "**/observation-client.js",
+        "**/crab-client.js",
+        "**/crab-maze.mjs",
         "**/shibuya-client.js",
         "**/shibuya-sim.mjs",
         "**/savanna-client.js",

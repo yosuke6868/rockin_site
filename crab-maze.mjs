@@ -1,0 +1,202 @@
+// # is a reef, S is the starting beach, G is home, and digits are shell energy, matching letters are warp entrances, and O is a pushable rock.
+const stages = [
+  { id: 'sunny-inlet', name: 'ひだまりの入江', level: 'やさしい', budget: 28, rows: [
+    'S..2#.....4',
+    '.##.#.###..',
+    '....3...#..',
+    '#.#.###.#.#',
+    '6.#...#...G',
+    '..#.#.#.#..',
+    '#...#.2.#.#',
+    '3.#.###....',
+    '....4...#5.',
+  ] },
+  { id: 'coral-channel', name: 'サンゴの水路', level: 'ふつう', budget: 28, rows: [
+    'S...#..7.a.',
+    '.##...#.##.',
+    '2.a.#.#....',
+    '##.##.#.##.',
+    '.....4..#3.',
+    '.###.##...#',
+    '.#9..#..#..',
+    '.#####.##.G',
+    '2......5...',
+  ] },
+  { id: 'moon-reef', name: '月あかりの岩礁', level: 'むずかしい', budget: 22, rows: [
+    '3.#...#..a6',
+    '.#..#...#..',
+    '...##.#b##.',
+    'S#8...#4.#.',
+    '.#.##.##...',
+    '...a.2...#G',
+    '#.###O####.',
+    '7...#.....8',
+    '.#....#b...',
+  ] },
+];
+
+export const DIRECTIONS = { up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0] };
+export const BEST_KEY = 'mentor-desk-crab-best-v1';
+
+export function neighbor(stage, from, direction) {
+  const delta = Object.hasOwn(DIRECTIONS, direction) ? DIRECTIONS[direction] : null;
+  if (!delta) return -1;
+  const [dx, dy] = delta;
+  const x = from % stage.width + dx;
+  const y = Math.floor(from / stage.width) + dy;
+  if (x < 0 || x >= stage.width || y < 0 || y >= stage.rows.length) return -1;
+  const index = y * stage.width + x;
+  return stage.tiles[index] === '#' ? -1 : index;
+}
+
+function advance(stage, at, rock, direction) {
+  const entry = neighbor(stage, at, direction);
+  if (entry < 0) return null;
+  if (entry === rock) {
+    const pushed = neighbor(stage, rock, direction);
+    if (pushed < 0 || !'.S'.includes(stage.tiles[pushed])) return null;
+    return { at: entry, rock: pushed, via: -1, pushed: true };
+  }
+  const via = stage.warps[entry] >= 0 ? entry : -1;
+  return { at: via >= 0 ? stage.warps[via] : entry, rock, via, pushed: false };
+}
+
+const positionId = (stage, at, rock) => (rock + 1) * stage.tiles.length + at;
+
+function buildRouting(stage) {
+  // Movement is directed: a warp activates on entry and a rock can be
+  // pushed, not pulled. Track the crab and rock positions together.
+  const rockStops = stage.initialRock < 0 ? [-1] : stage.tiles.flatMap((tile, index) =>
+    '.S'.includes(tile) ? [index] : []);
+  const size = (rockStops.at(-1) + 2) * stage.tiles.length;
+  const forward = Array(size);
+  const reverse = Array(size);
+  const toGoal = new Int16Array(size).fill(-1);
+  const queue = [];
+  for (const rock of rockStops) {
+    const id = positionId(stage, stage.goal, rock);
+    toGoal[id] = 0;
+    queue.push(id);
+    stage.tiles.forEach((tile, at) => {
+      if (tile === '#' || at === rock || at === stage.goal) return;
+      const from = positionId(stage, at, rock);
+      forward[from] = Object.keys(DIRECTIONS).flatMap(direction => {
+        const move = advance(stage, at, rock, direction);
+        if (!move) return [];
+        const to = positionId(stage, move.at, move.rock);
+        (reverse[to] ??= []).push(from);
+        return [to];
+      });
+    });
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const to = queue[i];
+    for (const from of reverse[to] ?? []) {
+      if (toGoal[from] !== -1) continue;
+      toGoal[from] = toGoal[to] + 1;
+      queue.push(from);
+    }
+  }
+  return { forward, toGoal };
+}
+
+export function shortestHome(stage, run) {
+  const distance = stage.toGoal[positionId(stage, run.at, run.rock)];
+  return distance >= 0 ? distance : Infinity;
+}
+
+function maxEnergy(stage, forward) {
+  // Exact bounded search. The first visit to each position/rock/collection
+  // state uses the fewest steps, so later visits cannot improve its score.
+  const scores = new Uint8Array(1 << stage.shells.length);
+  for (let mask = 0; mask < scores.length; mask++) {
+    scores[mask] = stage.shells.reduce((sum, shell, i) => sum + (mask & (1 << i) ? shell.value : 0), 0);
+  }
+  const stride = forward.length;
+  let frontier = [positionId(stage, stage.start, stage.initialRock)];
+  const seen = new Uint8Array(stride * scores.length);
+  seen[frontier[0]] = 1;
+  let best = 0;
+  for (let used = 0; used <= stage.budget && frontier.length; used++) {
+    const next = [];
+    for (const key of frontier) {
+      const id = key % stride;
+      const mask = Math.floor(key / stride);
+      const at = id % stage.tiles.length;
+      if (at === stage.goal) {
+        best = Math.max(best, scores[mask]);
+        continue;
+      }
+      const distance = stage.toGoal[id];
+      if (distance < 0 || used + distance > stage.budget) continue;
+      for (const to of forward[id] ?? []) {
+        const collected = mask | stage.shellBits[to % stage.tiles.length];
+        const candidate = collected * stride + to;
+        if (seen[candidate]) continue;
+        seen[candidate] = 1;
+        next.push(candidate);
+      }
+    }
+    frontier = next;
+  }
+  return best;
+}
+
+export const STAGES = stages.map(spec => {
+  const width = spec.rows[0].length;
+  const tiles = spec.rows.join('').split('');
+  const initialRock = tiles.indexOf('O');
+  if (initialRock !== -1) tiles[initialRock] = '.';
+  const start = tiles.indexOf('S');
+  const goal = tiles.indexOf('G');
+  const shellBits = Array(tiles.length).fill(0);
+  const shells = [];
+  tiles.forEach((tile, index) => {
+    const value = Number(tile);
+    if (!value) return;
+    shellBits[index] = 1 << shells.length;
+    shells.push({ index, value });
+  });
+  const warps = tiles.map((tile, index) => /[ab]/.test(tile)
+    ? tiles.findIndex((other, target) => other === tile && target !== index)
+    : -1);
+  const stage = { ...spec, width, tiles, start, goal, shells, shellBits, warps, initialRock };
+  const routing = buildRouting(stage);
+  stage.toGoal = routing.toGoal;
+  stage.maximum = maxEnergy(stage, routing.forward);
+  return stage;
+});
+
+export function startRun(stage) {
+  return { at: stage.start, rock: stage.initialRock, left: stage.budget, score: 0, mask: 0, via: -1, pushed: false, status: 'playing' };
+}
+
+export function step(stage, run, direction) {
+  if (run.status !== 'playing') return run;
+  const move = advance(stage, run.at, run.rock, direction);
+  if (!move) return run;
+  const left = run.left - 1;
+  const bit = stage.shellBits[move.at];
+  const score = run.score + (bit && !(run.mask & bit) ? Number(stage.tiles[move.at]) : 0);
+  const status = move.at === stage.goal ? 'clear' : left === 0 ? 'tide' : 'playing';
+  return { ...move, left, score, mask: run.mask | bit, status };
+}
+
+export function readBests(storage) {
+  try {
+    const raw = JSON.parse(storage.getItem(BEST_KEY));
+    return Object.fromEntries(STAGES.flatMap(stage => {
+      const score = raw?.[stage.id];
+      return Number.isInteger(score) && score >= 0 && score <= stage.maximum ? [[stage.id, score]] : [];
+    }));
+  } catch {
+    return {};
+  }
+}
+
+export function saveBest(storage, bests, stage, run) {
+  if (run.status !== 'clear' || run.score <= (bests[stage.id] ?? -1)) return bests;
+  const next = { ...bests, [stage.id]: run.score };
+  try { storage?.setItem(BEST_KEY, JSON.stringify(next)); } catch { /* private mode or storage unavailable */ }
+  return next;
+}
