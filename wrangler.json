@@ -9,6 +9,14 @@
         "**/*.html"
       ],
       "fallthrough": true
+    },
+    {
+      "type": "Text",
+      "globs": [
+        "**/*.css",
+        "**/aquarium-client.js"
+      ],
+      "fallthrough": true
     }
   ],
   "previews": {},
@@ -17,6 +25,10 @@
       {
         "name": "CUTIE_VOTES",
         "class_name": "CutieVotes"
+      },
+      {
+        "name": "AQUARIUM",
+        "class_name": "Aquarium"
       }
     ]
   },
@@ -25,6 +37,12 @@
       "tag": "cutie-votes-v1",
       "new_sqlite_classes": [
         "CutieVotes"
+      ]
+    },
+    {
+      "tag": "aquarium-v1",
+      "new_sqlite_classes": [
+        "Aquarium"
       ]
     }
   ]
