@@ -826,6 +826,64 @@ test('crab maze follows the shared theme without resetting the current run', asy
   });
 });
 
+test('crab expert is selectable on a 320px screen, rejects wrong-way currents, and saves only a full clear', async () => {
+  await withPage({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' },
+    async (page, go) => {
+      await go('/crab');
+      const expert = page.getByRole('button', { name: /鬼むずチャレンジ/ });
+      const board = page.locator('#crab-board');
+      const arrows = { u: 'ArrowUp', r: 'ArrowRight', d: 'ArrowDown', l: 'ArrowLeft' };
+      const value = id => page.locator('#crab-' + id).textContent();
+      const play = async moves => {
+        await board.focus();
+        for (const c of moves) await page.keyboard.press(arrows[c]);
+      };
+
+      await expert.tap();
+      assert.equal(await expert.getAttribute('aria-pressed'), 'true');
+      assert.match(page.url(), /\/crab\?stage=abyss$/);
+      assert.equal(await page.locator('#stage-title').textContent(), '深淵の潮回廊');
+      assert.equal(await page.locator('.crab-cell:visible').count(), 143);
+      assert.equal(await page.locator('.crab-cell .warp-mark:visible').count(), 6);
+      assert.equal(await page.locator('.crab-cell .current-mark:visible').count(), 4);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+      assert.equal(await page.locator('#crab-undo').isVisible(), false);
+      assert.equal(await page.locator('#crab-distance-row').isVisible(), false);
+      assert.equal(await value('target'), '45');
+      assert.equal(await value('left'), '42');
+
+      await page.locator('[data-move="up"]').tap();
+      await page.locator('[data-cell="81"]').tap();
+      assert.match(await value('status'), /一方通行/);
+      assert.equal(await value('left'), '41');
+      assert.equal(await value('score'), '5');
+      await play('du'.repeat(20) + 'd');
+      assert.equal(await page.locator('#result-kind').textContent(), 'HIGH TIDE');
+      assert.equal(await value('best'), '—');
+      await page.locator('#result-action').tap();
+      assert.equal(await value('left'), '42');
+      assert.equal(await expert.getAttribute('aria-pressed'), 'true');
+
+      await play('uuuuurruurrrrrrudrruurruuuullllrrrlllddlll');
+      assert.equal(await page.locator('#result-kind').textContent(), 'PERFECT ROUTE');
+      assert.equal(await value('score'), '45');
+      assert.equal(await value('left'), '0');
+      assert.equal(await value('best'), '45');
+      await page.reload();
+      await page.waitForSelector('.crab-cell[data-crab="true"]');
+      assert.equal(await expert.getAttribute('aria-pressed'), 'true');
+      assert.equal(await value('left'), '42');
+      assert.equal(await value('best'), '45');
+
+      await page.getByRole('button', { name: /第1ステージ/ }).tap();
+      assert.equal(new URL(page.url()).searchParams.has('stage'), false);
+      assert.equal(await value('target'), '10');
+      assert.equal(await value('best'), '—');
+      assert.equal(await page.locator('#crab-undo').isVisible(), true);
+      assert.equal(await page.locator('#crab-distance-row').isVisible(), true);
+    });
+});
+
 
 test('Shibuya renders all light modes, lets you inspect a tourist, and stages an ambulance arrival',async()=>{
  await withPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'},async(page,go)=>{

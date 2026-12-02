@@ -28,13 +28,16 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
 .crab-eyebrow { color: var(--lime); font-size: .75rem; letter-spacing: .13em; font-weight: 850; margin: 0; }
 .crab-heading h1 { margin: 1px 0 3px; font-size: clamp(1.5rem, 4.2vw, 3rem); letter-spacing: -.045em; line-height: 1.16; }
 .crab-lead { font-size: 1rem; margin: 5px 0 0; color: var(--muted); line-height: 1.45; }
-.stage-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 13px; }
+.stage-picker { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 13px; }
 .stage-chip { display: flex; justify-content: center; align-items: center; gap: 8px; min-width: 0; min-height: 46px;
   padding: 4px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px;
   line-height: 1.2; font-family: inherit; font-size: .875rem; font-weight: 750; cursor: pointer; }
 .stage-chip span { color: var(--lime); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .stage-chip[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--button-ink); }
 .stage-chip[aria-pressed="true"] span { color: inherit; }
+.stage-chip--expert { background: #302042; color: #f1e6ff; border-color: #9a75b8; }
+.stage-chip--expert span { color: #dec0ff; }
+.stage-chip--expert[aria-pressed="true"] { background: #713e93; color: #fff5ff; border-color: #b38fce; }
 .crab-layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(245px, 1fr); gap: 16px; align-items: start; }
 /* Keep maze tile colors fixed so they convey the same things in every theme. */
 .crab-play { position: relative; min-width: 0; padding: 15px; background: var(--sea); color: #fff7e6; border: 1px solid #082c43;
@@ -46,6 +49,9 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
 .play-heading h2 { font-size: clamp(1.1rem, 3vw, 1.65rem); margin: 1px 0 0; letter-spacing: -.035em; }
 .play-level { font-size: .875rem; font-weight: 750; border: 1px solid #73aeb0; color: #e4fff1;
   padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+[data-expert="true"] .crab-play { --sea: #272344; border-color: #201732; }
+[data-expert="true"] .crab-play::before { background: #cda4ed; }
+[data-expert="true"] .play-level { color: #f5dfff; border-color: #b88bcf; background: #492951; }
 .crab-board-wrap { border: 1px solid #78c9bf; background: #226477; border-radius: 11px; padding: 4px; }
 .crab-board { display: grid; gap: 1px; grid-template-columns: repeat(var(--columns, 11), minmax(0, 1fr));
   border-radius: 7px; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
@@ -60,8 +66,10 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
 .crab-cell .goal-lock { display: none; width: 58%; height: 58%; align-self: end; margin-bottom: 4%; }
 .crab-cell[data-locked="true"] .goal-lock { display: block; }
 .crab-cell[data-kind="start"] { background: #fbe6ba; }
-.crab-cell[data-kind="a"], .crab-cell[data-kind="b"] { background: radial-gradient(#fbdbb6, #e5b6a7); }
+.crab-cell[data-kind="a"] { background: radial-gradient(#fbdbb6, #e5b6a7); }
 .crab-cell[data-kind="b"] { background: radial-gradient(#f8e5b7, #dec57d); }
+.crab-cell[data-kind="c"] { background: radial-gradient(#dcf6d9, #81c2a6); }
+.crab-cell[data-kind="current"] { background: radial-gradient(#e0f4ff, #8bbdcc); }
 .crab-cell svg { width: 100%; height: 100%; grid-area: 1/1; pointer-events: none; }
 .crab-cell .shell-icon { color: #ee886b; width: 81%; height: 81%; align-self: start; }
 .crab-cell[data-value="rare"] .shell-icon { color: #e7ac4d; }
@@ -74,13 +82,17 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
 .crab-cell.legal::after { content: ""; position: absolute; inset: 2px; border-radius: 4px; border: 1px dashed #66503b78; pointer-events: none; }
 @media(hover: hover) { .crab-cell.legal:hover::after { border: 2px solid #48313c; } }
 .crab-cell .current-crab { z-index: 2; width: 100%; height: 100%; filter: drop-shadow(0 1px 1px #44241b70); }
-.crab-cell[data-crab="true"] .warp-mark { opacity: .25; }
+.crab-cell[data-crab="true"] :is(.warp-mark, .current-mark) { opacity: .25; }
 .crab-cell[data-crab="true"] .goal-icon { opacity: .5; }
 .warp-mark { display: grid; place-items: center; width: 75%; aspect-ratio: 1; max-width: 34px; grid-area: 1/1;
   border-radius: 50%; color: #fff9e8; font: 850 clamp(.65rem, 2vw, .95rem)/1 system-ui, sans-serif;
   border: 2px solid #f7d8ff; background: repeating-radial-gradient(circle, #56366c 0 4px, #744e90 5px 8px);
   box-shadow: 0 0 0 1px #805193; pointer-events: none; }
 .warp-b { border-color: #fff3a1; background: repeating-radial-gradient(circle, #674b05 0 4px, #8c6a11 5px 8px); box-shadow: 0 0 0 1px #967524; }
+.warp-c { border-color: #bdffe6; background: repeating-radial-gradient(circle, #174937 0 4px, #2b7157 5px 8px); box-shadow: 0 0 0 1px #317357; }
+.current-mark { display: grid; place-items: center; grid-area: 1/1; width: 77%; max-width: 33px; aspect-ratio: 1;
+  border-radius: 22%; border: 1px solid #addff3; background: #1e5c78; color: #fff;
+  font: 850 clamp(.78rem, 2.9vw, 1.23rem)/1 system-ui, sans-serif; pointer-events: none; }
 .crab-status { min-height: 1.4em; margin: 9px 1px 5px; color: #d2f0ea; font-size: .875rem; line-height: 1.4; }
 .crab-status[data-warning="true"] { color: #ffde8c; }
 .crab-result[hidden] { display: none; }
@@ -134,6 +146,8 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
 .crab-help li { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .crab-help .legend-shell { color: #ee886b; }
 .crab-help .warp-mark { width: 23px; margin-inline: 2.5px; flex: none; font-style: normal; }
+.crab-help .current-mark { width: 23px; margin-inline: 2.5px; flex: none; }
+.crab-main [hidden], .crab-main:not([data-expert="true"]) .expert-help { display: none; }
 @media (max-width: 710px) {
   .crab-main { width: min(100% - 24px, 545px); margin-top: 11px; }
   .crab-heading { gap: 11px; padding-bottom: 10px; }
@@ -150,6 +164,7 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
   .crab-score:first-child svg { display: none; }
   .crab-meter { grid-column: 1/-1; margin: 1px 0 4px; height: 5px; }
   .crab-stat { font-size: .8125rem; padding: 3px 0; }
+  [data-expert="true"] .crab-stat { grid-column: 1/-1; }
   .crab-play { padding: 9px; border-radius: 13px; }
   .play-heading { margin-bottom: 7px; }
   .play-heading .crab-eyebrow { display: none; }

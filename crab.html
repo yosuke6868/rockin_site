@@ -100,7 +100,7 @@
     <div class="crab-score"><div><svg aria-hidden="true"><use href="#shell-sprite"/></svg><span>エネルギー</span></div><span class="crab-score-points"><strong id="crab-score">0</strong><small aria-label="必要点"> / <b id="crab-target"></b></small></span></div>
     <div class="crab-score"><div><svg aria-hidden="true"><use href="#wave-sprite"/></svg><span>残り歩数</span></div><span><strong id="crab-left">0</strong><small> 歩</small></span></div>
     <div class="crab-meter" id="crab-meter" aria-hidden="true"></div>
-    <div class="crab-stat"><span>巣穴まで最短</span><b id="crab-distance">—</b></div>
+    <div class="crab-stat" id="crab-distance-row"><span>巣穴まで最短</span><b id="crab-distance">—</b></div>
     <div class="crab-stat"><span>自己ベスト</span><b id="crab-best">—</b></div>
    </section>
    <details class="crab-help" id="crab-help" open>
@@ -111,8 +111,10 @@
      <li><svg aria-hidden="true"><use href="#reef-sprite"/></svg><span><b>岩礁</b>　通れない。</span></li>
      <li><svg aria-hidden="true"><use href="#home-sprite"/></svg><span><b>巣穴</b>　必要点に達すると開く。貝を持ち帰るとクリア。</span></li>
      <li><i class="warp-mark warp-a" aria-hidden="true">A</i><span><b>ワープ</b>　踏むと同じ文字のマスへ。移動は合わせて1歩。第2ステージから登場。</span></li>
-     <li><svg aria-hidden="true"><use href="#rock-sprite"/></svg><span><b>押せる岩</b>　岩に向かって歩くと、1マス先の空いた砂地に押せる。引くことはできない。最終ステージに登場。</span></li>
+     <li><svg aria-hidden="true"><use href="#rock-sprite"/></svg><span><b>押せる岩</b>　岩に向かって歩くと、1マス先の空いた砂地に押せる。引くことはできない。第3ステージと鬼むずに登場。</span></li>
+     <li class="expert-help"><i class="current-mark" aria-hidden="true">→</i><span><b>一方通行の潮</b>　矢印と同じ向きに進むときだけ入れる。出る向きは自由。</span></li>
     </ul>
+    <p class="expert-help">鬼むずは「一歩戻す」と最短距離のヒントなし。やり直しは何度でもできるよ。</p>
     <p>ベストはステージごとに、このブラウザに保存されるよ。</p>
    </details>
   </aside>

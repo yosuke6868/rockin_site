@@ -1,40 +1,58 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BEST_KEY, DIRECTIONS, STAGES, neighbor, pointsNeeded, readBests, saveBest, shortestHome, startRun, step } from '../crab-maze.mjs';
+import { BEST_KEY, CURRENTS, DIRECTIONS, STAGES, neighbor, pointsNeeded, readBests, saveBest, shortestHome, startRun, step } from '../crab-maze.mjs';
 
 const play = (stage, moves, from = startRun(stage)) =>
   moves.reduce((run, direction) => step(stage, run, direction), from);
 
-function search(stage, initial = startRun(stage), { canPush = true, canWarp = true } = {}) {
-  const queue = [initial];
-  const seen = new Set();
+function search(stage, initial = startRun(stage), { canPush = true, canWarp = true, skipWarp = '', canUseCurrent = true } = {}) {
+  const stateKey = run => [run.at, run.rock, run.mask].join('/');
+  const start = { run: initial, ways: 1 };
+  const queue = [start];
+  const seen = new Map([[stateKey(initial), start]]);
   let best = -1;
   let distance = Infinity;
   let shortestScore = -1;
+  let shortestRoutes = 0;
   for (let i = 0; i < queue.length; i++) {
-    const here = queue[i];
+    const { run: here, ways } = queue[i];
     if (here.status === 'clear') {
       best = Math.max(best, here.score);
       const steps = initial.left - here.left;
-      if (steps < distance) shortestScore = -1;
-      distance = Math.min(distance, steps);
-      if (steps === distance) shortestScore = Math.max(shortestScore, here.score);
+      if (steps < distance) {
+        distance = steps;
+        shortestScore = -1;
+        shortestRoutes = 0;
+      }
+      if (steps === distance) {
+        shortestScore = Math.max(shortestScore, here.score);
+        shortestRoutes += ways;
+      }
     }
     for (const direction of Object.keys(DIRECTIONS)) {
       const next = step(stage, here, direction);
-      const key = [next.at, next.rock, next.mask].join('/');
-      if (here === next || (!canPush && next.pushed) || (!canWarp && next.via >= 0) || seen.has(key)) continue;
-      seen.add(key);
-      queue.push(next);
+      if (here === next || (!canPush && next.pushed) || (!canWarp && next.via >= 0)
+        || (next.via >= 0 && stage.tiles[next.via] === skipWarp)
+        || (!canUseCurrent && CURRENTS[stage.tiles[next.at]])) continue;
+      const key = stateKey(next);
+      const previous = seen.get(key);
+      if (previous) {
+        if (previous.run.left === next.left) previous.ways += ways;
+        continue;
+      }
+      const state = { run: next, ways };
+      seen.set(key, state);
+      queue.push(state);
     }
   }
-  return { best, distance, shortestScore };
+  return { best, distance, shortestScore, shortestRoutes };
 }
 
-test('all three visible maps have paired warps, a reachable goal and a real energy tradeoff', () => {
-  assert.deepEqual(STAGES.map(stage => stage.warps.filter(to => to >= 0).length), [0, 2, 4]);
-  assert.deepEqual(STAGES.map(stage => stage.maximum), [18, 21, 24]);
-  assert.deepEqual(STAGES.map(stage => stage.target), [10, 17, 23]);
+test('all maps have paired warps, a reachable goal and a real energy tradeoff; regular stages keep their budgets', () => {
+  assert.deepEqual(STAGES.map(stage => stage.warps.filter(to => to >= 0).length), [0, 2, 4, 6]);
+  assert.deepEqual(STAGES.map(stage => stage.maximum), [18, 21, 24, 45]);
+  assert.deepEqual(STAGES.map(stage => stage.target), [10, 17, 23, 45]);
+  assert.deepEqual(STAGES.map(stage => stage.budget), [28, 28, 22, 42]);
   for (const stage of STAGES) {
     assert.ok(stage.rows.every(row => row.length === stage.width));
     assert.equal(stage.tiles.filter(tile => tile === 'S').length, 1);
@@ -47,7 +65,7 @@ test('all three visible maps have paired warps, a reachable goal and a real ener
     assert.equal(shortestHome(stage, startRun(stage)), withoutGate.distance);
     assert.ok(withoutGate.shortestScore < stage.target);
     assert.ok(result.distance > withoutGate.distance);
-    assert.ok(result.distance < stage.budget);
+    if (!stage.expert) assert.ok(result.distance < stage.budget);
     assert.equal(stage.maximum, result.best);
     assert.ok(result.best < stage.shells.reduce((sum, shell) => sum + shell.value, 0));
   }
@@ -104,6 +122,34 @@ test('pushing opens an optimal route, cannot pull or push a rock into a shell', 
 test('stage two needs a warp and stage three needs both a warp and a push within budget', () => {
   assert.equal(search(STAGES[1], startRun(STAGES[1]), { canWarp: false }).best, -1);
   assert.equal(search(STAGES[2], startRun(STAGES[2]), { canWarp: false }).best, -1);
+});
+
+test('abyss has exactly one clearing route, uses the whole budget, and needs every named gimmick', () => {
+  const stage = STAGES.find(stage => stage.id === 'abyss');
+  const result = search(stage);
+  assert.deepEqual(result, { best: 45, distance: 42, shortestScore: 45, shortestRoutes: 1 });
+  const ungated = { ...stage, target: 0 };
+  const shortcut = search(ungated);
+  assert.equal(shortcut.distance, 10);
+  assert.equal(shortcut.shortestScore, 14);
+  assert.equal(search(ungated, { ...startRun(stage), left: 41 }).best, 39);
+  assert.equal(search(stage, startRun(stage), { canPush: false }).best, -1);
+  assert.equal(search(stage, startRun(stage), { canUseCurrent: false }).best, -1);
+  for (const skipWarp of 'abc') assert.equal(search(stage, startRun(stage), { skipWarp }).best, -1);
+});
+
+test('a one-way current rejects a wrong direction without spending any moves, and allows side exits', () => {
+  const stage = STAGES.find(stage => stage.id === 'abyss');
+  const nearStart = step(stage, startRun(stage), 'up');
+  assert.equal(stage.tiles[neighbor(stage, nearStart.at, 'right')], '<');
+  assert.equal(step(stage, nearStart, 'right'), nearStart);
+  const before = { ...startRun(stage), at: stage.width * 2 + 10 };
+  const entered = step(stage, before, 'left');
+  assert.deepEqual([stage.tiles[entered.at], entered.left], ['<', stage.budget - 1]);
+  const north = step(stage, { ...startRun(stage), at: 77 }, 'up');
+  assert.equal(stage.tiles[north.at], '^');
+  assert.equal(step(stage, north, 'left').at, north.at - 1);
+  assert.equal(shortestHome(stage, entered), search({ ...stage, target: 0 }, entered).distance);
 });
 
 test('a score one below the target blocks the goal without spending a step', () => {
