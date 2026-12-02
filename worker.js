@@ -5,6 +5,7 @@ import lexicon from './lexicon.html';
 import lab from './lab.html';
 import travel from './travel.html';
 import fortune from './fortune.html';
+import cutie from './cutie.html';
 import dashboard from './coaching.html';
 
 const APP_ID = '6010149';
@@ -80,8 +81,8 @@ function validBoard(content) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
-    if (['/','/index.html','/coaching','/coaching/','/coaching.html','/game','/game/','/game.html','/lexicon','/lexicon/','/lexicon.html','/lab','/lab/','/lab.html','/travel','/travel/','/travel.html','/fortune','/fortune/','/fortune.html'].includes(url.pathname) && request.method==='GET') {
-      const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:url.pathname.startsWith('/lexicon')?lexicon:url.pathname.startsWith('/lab')?lab:url.pathname.startsWith('/travel')?travel:url.pathname.startsWith('/fortune')?fortune:dashboard;
+    if (['/','/index.html','/coaching','/coaching/','/coaching.html','/game','/game/','/game.html','/lexicon','/lexicon/','/lexicon.html','/lab','/lab/','/lab.html','/travel','/travel/','/travel.html','/fortune','/fortune/','/fortune.html','/cutie','/cutie/','/cutie.html'].includes(url.pathname) && request.method==='GET') {
+      const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:url.pathname.startsWith('/lexicon')?lexicon:url.pathname.startsWith('/lab')?lab:url.pathname.startsWith('/travel')?travel:url.pathname.startsWith('/fortune')?fortune:url.pathname.startsWith('/cutie')?cutie:dashboard;
       return new Response(page.replace('<!-- SHARED_HEADER -->',sharedHeader).replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
     const metaPath = '/api/board';
