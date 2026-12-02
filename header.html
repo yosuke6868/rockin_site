@@ -156,6 +156,9 @@ html[data-theme="comic"] body:not(:has(#main)) :is(h1,h2,.word-title){font-weigh
 .desk-masthead .lead{margin:8px 0 0;color:var(--muted);font-size:clamp(.875rem,2.6vw,1rem);line-height:1.62}
 .desk-page :where(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 .desk-page :where(button,input,select,textarea){font-family:inherit}
+.site-version{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:3px 10px}
+.site-version a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+footer.site-version-footer{display:block;width:min(calc(100% - 2 * var(--desk-gutter)),var(--desk-wide));margin:16px auto 0;padding:10px 0 max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--muted);font:12px/1.6 system-ui,sans-serif}
 @media(max-width:680px){
  html[data-theme]:not([data-fixed-theme]) body:not(:has(#main)){background-image:linear-gradient(color-mix(in srgb,var(--bg) 97%,transparent),var(--bg) 28rem),var(--home-motif)}
 }

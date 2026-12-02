@@ -2,6 +2,12 @@
   "name": "mentor-desk-sync",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
+  "build": {
+    "command": "node scripts/build-version.mjs"
+  },
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA"
+  },
   "rules": [
     {
       "type": "Data",

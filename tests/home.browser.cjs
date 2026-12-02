@@ -198,12 +198,57 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
 test('all category dropdowns still navigate with JavaScript disabled', async () => {
   await withPage({ javaScriptEnabled: false, viewport: { width: 375, height: 667 } }, async (page, go) => {
     await go('/');
+    const versionLink = page.locator('footer .site-version').getByRole('link', { name: '確認API', exact: true });
+    assert.equal(await versionLink.isVisible(), true);
+    assert.equal(await versionLink.getAttribute('href'), '/api/version');
     await page.locator('#leisureMenu summary').click();
     await page.locator('#leisureMenu a[href="/fortune"]').click();
     await page.waitForURL('**/fortune');
     await page.locator('#annexMenu summary').click();
     await page.locator('#annexMenu a[href="/cutie"]').click();
     await page.waitForURL('**/cutie');
+  });
+});
+
+test('version API and the home and Shibuya footers report the same build without caching', async () => {
+  await withPage({ viewport: { width: 320, height: 667 }, reducedMotion: 'reduce' }, async (page, go) => {
+    const endpoint = new URL('/api/version', base).href;
+    const response = await page.request.get(endpoint + '?check=1');
+    assert.equal(response.status(), 200);
+    assert.equal(response.headers()['cache-control'], 'no-store');
+    assert.match(response.headers()['content-type'], /^application\/json\b/);
+    const version = await response.json();
+    assert.match(version.cloudflare.versionId, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    assert.equal(new Date(version.cloudflare.createdAt).toISOString(), version.cloudflare.createdAt);
+    if (process.env.EXPECTED_BUILD_COMMIT) assert.equal(version.commit, process.env.EXPECTED_BUILD_COMMIT);
+    const head = await page.request.head(endpoint);
+    assert.equal(head.status(), 200);
+    assert.equal(head.headers()['cache-control'], 'no-store');
+    assert.equal(await head.text(), '');
+    const post = await page.request.post(endpoint);
+    assert.equal(post.status(), 405);
+    assert.equal(post.headers().allow, 'GET, HEAD');
+    assert.equal(post.headers()['cache-control'], 'no-store');
+
+    for (const path of ['/', '/shibuya']) {
+      await go(path);
+      const badge = page.locator('footer .site-version');
+      assert.equal(await badge.count(), 1, path);
+      assert.ok((await badge.textContent()).includes(version.cloudflare.versionId.slice(0, 8)));
+      assert.equal(await badge.locator('time').getAttribute('datetime'), version.cloudflare.createdAt);
+      assert.equal(await badge.getByRole('link', { name: '確認API', exact: true }).getAttribute('href'), '/api/version');
+      if (version.commit) {
+        const repo = 'https://github.com/yosuke6868/rockin_site';
+        assert.match(version.commit, /^[0-9a-f]{40}$/);
+        assert.equal(version.github.commitUrl, repo + '/commit/' + version.commit);
+        assert.equal(version.github.compareUrl, repo + '/compare/' + version.commit + '...main');
+        assert.equal(await badge.getByRole('link', { name: version.commit.slice(0, 8), exact: true }).getAttribute('href'), version.github.commitUrl);
+        assert.equal(await badge.getByRole('link', { name: 'mainと比較', exact: true }).getAttribute('href'), version.github.compareUrl);
+      } else {
+        assert.match(await badge.textContent(), /GitHubコミット不明/);
+        assert.equal(await badge.getByRole('link', { name: 'mainと比較', exact: true }).count(), 0);
+      }
+    }
   });
 });
 
@@ -225,7 +270,11 @@ test('original routes and aliases remain available and themes are preserved', as
       for (const alias of [path, path + '/', path + '.html']) {
         const response = await page.request.get(new URL(alias, base).href);
         assert.equal(response.status(), 200, alias);
-        assert.match(await response.text(), /id="siteHeader"/, alias);
+        assert.equal(response.headers()['cache-control'], 'no-store', alias);
+        assert.equal(response.headers()['x-frame-options'], 'DENY', alias);
+        const html = await response.text();
+        assert.match(html, /id="siteHeader"/, alias);
+        assert.equal((html.match(/class="site-version"/g) || []).length, 1, alias);
       }
       await go(path);
       assert.equal(await theme(), fixedThemes[path] || 'wa', path);

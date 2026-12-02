@@ -18,6 +18,28 @@
 
 追加の「鬼むず・深淵の潮回廊」（`/crab?stage=abyss`）は42歩以内に49点が必要。13×11の盤面に、3方向以上に道が伸びる交差点が31か所。分岐と合流を使い、貝の取り方とワープの順番を考える。押せる岩と、矢印と同じ向きに進むときだけ入れる潮のマスもある。最短距離ヒントと一歩戻す機能はこのステージだけ無効。最初からの再挑戦は何度でもでき、旧盤面のスコアは新盤面の記録と分けて保持する。
 
+## 公開バージョンの照合
+
+- 各ページ下部の「公開版」に、そのページを返したWorkerの版ID、版の作成日時（日本時間）、GitHubコミットの短縮SHAが表示される。「mainと比較」で、公開コミットを起点にGitHubの現在の `main` との差分を確認できる。
+- 同じサイトの `GET /api/version` はキャッシュしないJSONを返す。`commit` は完全なSHA、`cloudflare.versionId` は完全なWorker版ID、`cloudflare.createdAt` は版を作成したUTC日時。版の作成日時はトラフィック切り替え時刻とは別。段階リリース中はリクエストごとに異なる版が返ることがある。
+- SHAはビルド時に固定される。Cloudflare Workers Buildsでは自動設定される `WORKERS_CI_COMMIT_SHA` を使用し、通常のWrangler実行では変更のないGit作業ツリーの `HEAD` を使用する。取得できなければ `null`（フッターでは「不明」）を返し、現在の `main` で代用しない。表示のために追加のDB、Cloudflare APIトークン、GitHub API呼び出しは使わない。
+- この機能より前の版では `/api/version` が404になる。ローカル実行の版IDと日時はローカルランタイムの値で、本番の証明にはならない。
+
+機械的に一致を確認する場合は、`SITE_URL` に照合したい公開サイトのオリジンを設定して実行する。`jq` と `git` が必要。
+
+```sh
+published=$(curl -fsS "${SITE_URL%/}/api/version" | jq -er '.commit // empty') &&
+  latest=$(git ls-remote --exit-code https://github.com/yosuke6868/rockin_site.git refs/heads/main | cut -f1) &&
+  [ -n "$latest" ] &&
+  if [ "$published" = "$latest" ]; then
+    printf '一致 %s\n' "$published"
+  else
+    printf '不一致 公開版=%s main=%s\n' "$published" "$latest"
+  fi
+```
+
+`commit` が取得できない場合は一致を判定できない。不一致だけでは「古い版」とは断定できないため、「mainと比較」で履歴を確認する。
+
 ## ローカル確認
 
 ```sh
@@ -32,4 +54,6 @@ node --test tests/home.browser.cjs
 npx wrangler@4.170.0 deploy --dry-run
 ```
 
-ホームとカテゴリ内の導線、ローカルの投票・水槽の接続を確認する。本番データの変更は行わない。
+公開バージョン表示とAPI、ホームとカテゴリ内の導線、ローカルの投票・水槽の接続を確認する。本番データの変更は行わない。
+Workers Buildsをローカルで再現する場合は、ローカルWorkerの起動時に
+`WORKERS_CI=1 WORKERS_CI_COMMIT_SHA=<40文字の検証用SHA>` を指定できる。
