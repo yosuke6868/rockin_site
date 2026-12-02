@@ -33,7 +33,8 @@
         "**/flight-sim.mjs",
         "**/flight-world.mjs",
         "**/bayshore-client.js",
-        "**/bayshore-sim.mjs"
+        "**/bayshore-sim.mjs",
+        "**/bayshore-map.mjs"
       ],
       "fallthrough": true
     }
