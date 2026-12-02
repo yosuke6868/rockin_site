@@ -1,3 +1,4 @@
+// Deployment retry: publish the shared CUTIE voting feature (2026-12-02).
 export { CutieVotes } from './cutie-votes.js';
 import home from './index.html';
 import sharedHeader from './header.html';
