@@ -1,3 +1,4 @@
+export { CutieVotes } from './cutie-votes.js';
 import home from './index.html';
 import sharedHeader from './header.html';
 import game from './game.html';
@@ -84,6 +85,13 @@ export default {
     if (['/','/index.html','/coaching','/coaching/','/coaching.html','/game','/game/','/game.html','/lexicon','/lexicon/','/lexicon.html','/lab','/lab/','/lab.html','/travel','/travel/','/travel.html','/fortune','/fortune/','/fortune.html','/cutie','/cutie/','/cutie.html'].includes(url.pathname) && request.method==='GET') {
       const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:url.pathname.startsWith('/lexicon')?lexicon:url.pathname.startsWith('/lab')?lab:url.pathname.startsWith('/travel')?travel:url.pathname.startsWith('/fortune')?fortune:url.pathname.startsWith('/cutie')?cutie:dashboard;
       return new Response(page.replace('<!-- SHARED_HEADER -->',sharedHeader).replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+    }
+    if (['/api/cutie-votes','/api/cutie-votes/live'].includes(url.pathname)) {
+      if(request.method!=='GET')return json({error:'Method not allowed'},405);
+      if((url.pathname.endsWith('/live') || request.headers.has('Upgrade')) && (url.pathname!=='/api/cutie-votes/live' || request.headers.get('Upgrade')?.toLowerCase()!=='websocket' || request.headers.get('Origin')!==url.origin))return json({error:'WebSocket origin required'},403);
+      if(!env.CUTIE_VOTES)return json({error:'Voting unavailable'},503);
+      try {return await env.CUTIE_VOTES.get(env.CUTIE_VOTES.idFromName('cutie-public-v1')).fetch(request)}
+      catch {return json({error:'Voting unavailable'},503)}
     }
     const metaPath = '/api/board';
     const filePath = metaPath+BOARD;
