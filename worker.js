@@ -40,6 +40,10 @@ import homeBayshore from './home-media/bayshore.webp';
 import homeAquarium from './home-media/aquarium.webp';
 import sharedHeader from './header.html';
 import game from './game.html';
+import crab from './crab.html';
+import crabCSS from './crab.css';
+import crabJS from './crab-client.js';
+import crabMaze from './crab-maze.mjs';
 import lab from './lab.html';
 import travel from './travel.html';
 import fortune from './fortune.html';
@@ -48,6 +52,12 @@ import cutie from './cutie.html';
 const homePreviews = {
   '/home-media/bayshore.webp': homeBayshore,
   '/home-media/aquarium.webp': homeAquarium,
+};
+
+const crabAssets = {
+  '/crab.css': [crabCSS, 'text/css'],
+  '/crab.js': [crabJS, 'text/javascript'],
+  '/crab-maze.mjs': [crabMaze, 'text/javascript'],
 };
 
 function json(value,status=200) {
@@ -120,6 +130,13 @@ export default {
       return env.AQUARIUM.get(env.AQUARIUM.idFromName('sakana-ocean-v1')).fetch(request);
     }
 
+    if (['/crab','/crab/','/crab.html'].includes(url.pathname) && request.method==='GET') {
+      return new Response(crab.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+    }
+    if (Object.hasOwn(crabAssets,url.pathname) && request.method==='GET') {
+      const [asset,type]=crabAssets[url.pathname];
+      return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    }
     if (['/','/index.html','/game','/game/','/game.html','/lab','/lab/','/lab.html','/travel','/travel/','/travel.html','/fortune','/fortune/','/fortune.html','/cutie','/cutie/','/cutie.html'].includes(url.pathname) && request.method==='GET') {
       const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:url.pathname.startsWith('/lab')?lab:url.pathname.startsWith('/travel')?travel:url.pathname.startsWith('/fortune')?fortune:cutie;
       return new Response(page.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
