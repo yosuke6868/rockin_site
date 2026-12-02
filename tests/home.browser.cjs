@@ -57,7 +57,13 @@ test('home keeps the original design and one starting card per experience group'
       page.on('request', request => requests.push(new URL(request.url()).pathname));
       await go('/');
       assert.equal(await page.title(), 'Mentor Desk | 遊び心から、次の可能性を。');
-      assert.equal(await page.locator('.site-brand').textContent(), 'Mentor Desk');
+      assert.equal(await page.locator('.site-name').textContent(), 'Mentor Desk');
+      assert.equal(await page.locator('.site-home').textContent(), 'ホーム');
+      const tabs = await page.locator('.site-categories .site-tab').all();
+      assert.deepEqual(await page.locator('.site-categories .site-tab').allTextContents(), ['シミュレータ', '観察', '暇つぶし', '別館']);
+      const boxes = await Promise.all(tabs.map(tab => tab.boundingBox()));
+      assert.ok(boxes.every((box, index) => box.x >= 0 && box.x + box.width <= width && box.height >= 44
+        && Math.abs(box.y - boxes[0].y) < 1 && (!index || box.x > boxes[index - 1].x)), `navigation at ${width}px`);
       assert.equal(await page.locator('#introTitle').textContent(), '遊び心から、次の可能性を。');
       for (const selector of ['.artwork svg', '#philosophy', '#values', '.theme-postcard.postcard-american']) {
         assert.equal(await page.locator(selector).isVisible(), true, selector);
@@ -110,34 +116,66 @@ test('the original home motion can be stopped and remembered', async () => {
   });
 });
 
-test('the native disclosure works by keyboard and closes on navigation', async () => {
-  await withPage({ viewport: { width: 375, height: 667 } }, async (page, go) => {
+test('category dropdowns are vertical, reciprocal, keyboard friendly and navigate directly', async () => {
+  await withPage({ viewport: { width: 320, height: 667 }, reducedMotion: 'reduce' }, async (page, go) => {
     await go('/');
-    const summary = page.locator('#siteMenu summary');
-    const links = page.locator('#siteMenu a');
-    assert.equal(await links.first().isVisible(), false);
+    const leisure = page.locator('#leisureMenu');
+    const annex = page.locator('#annexMenu');
+    const summary = leisure.locator('summary');
+    const leisureLinks = leisure.locator('a');
+    const annexLinks = annex.locator('a');
+    assert.equal(await leisureLinks.first().isVisible(), false);
+    assert.equal(await annexLinks.first().isVisible(), false);
+    const routes = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
+    assert.deepEqual(await routes(leisureLinks), ['/game', '/lab', '/travel', '/fortune']);
+    assert.deepEqual(await routes(annexLinks), ['/cutie', '/lexicon', '/coaching']);
+    async function assertVertical(links) {
+      const boxes = await Promise.all((await links.all()).map(item => item.boundingBox()));
+      for (const [i, box] of boxes.entries()) {
+        assert.ok(box && box.x >= 0 && box.x + box.width <= 320 && box.height >= 44);
+        if (i) assert.ok(box.y >= boxes[i - 1].y + boxes[i - 1].height - 1);
+      }
+    }
     await summary.focus();
     await page.keyboard.press('Enter');
-    assert.equal(await links.first().isVisible(), true);
-    assert.deepEqual(await links.evaluateAll(items => items.map(link => link.getAttribute('href'))),
-      ['/#experiences', '/#small-plays', '/#annex']);
+    await assertVertical(leisureLinks);
     await page.keyboard.press('Tab');
-    assert.equal(await links.first().evaluate(link => document.activeElement === link), true);
+    assert.equal(await leisureLinks.first().evaluate(link => document.activeElement === link), true);
     await page.keyboard.press('Escape');
-    assert.equal(await links.first().isVisible(), false);
+    assert.equal(await leisureLinks.first().isVisible(), false);
     assert.equal(await summary.evaluate(node => document.activeElement === node), true);
     await summary.click();
-    await page.getByRole('link', { name: '暇つぶしコーナー', exact: true }).click();
-    await page.waitForURL('**/#small-plays');
-    assert.equal(await summary.evaluate(node => !node.parentElement.open), true);
-    assert.equal(await page.locator('#small-plays').evaluate(node => document.activeElement === node), true);
-    await summary.click();
-    await page.locator('#siteMenu a[href="/#annex"]').click();
-    await page.waitForURL('**/#annex');
-    await page.locator('#annex a[href="/lexicon"]').click();
+    await annex.locator('summary').click();
+    assert.equal(await leisureLinks.first().isVisible(), false);
+    await assertVertical(annexLinks);
+    await page.mouse.click(15, 150);
+    assert.equal(await annexLinks.first().isVisible(), false);
+    await annex.locator('summary').click();
+    await annex.locator('a[href="/lexicon"]').click();
     await page.waitForURL('**/lexicon');
-    await page.getByRole('link', { name: 'Mentor Desk ホーム' }).click();
+    assert.equal(await annex.locator('a[aria-current=page]').getAttribute('href'), '/lexicon');
+    assert.equal(await annexLinks.first().isVisible(), false);
+    await summary.click();
+    await leisure.locator('a[href="/travel"]').click();
+    await page.waitForURL('**/travel');
+    await page.getByRole('link', { name: 'Mentor Desk ホーム', exact: true }).click();
     await page.waitForURL(new URL('/', base).href);
+    await page.getByRole('link', { name: 'シミュレータ', exact: true }).click();
+    await page.waitForURL('**/bayshore');
+    await page.getByRole('link', { name: '観察', exact: true }).click();
+    await page.waitForURL('**/aquarium');
+  });
+});
+
+test('both category dropdowns still navigate with JavaScript disabled', async () => {
+  await withPage({ javaScriptEnabled: false, viewport: { width: 375, height: 667 } }, async (page, go) => {
+    await go('/');
+    await page.locator('#leisureMenu summary').click();
+    await page.locator('#leisureMenu a[href="/fortune"]').click();
+    await page.waitForURL('**/fortune');
+    await page.locator('#annexMenu summary').click();
+    await page.locator('#annexMenu a[href="/coaching"]').click();
+    await page.waitForURL('**/coaching');
   });
 });
 
@@ -165,7 +203,7 @@ test('original routes and aliases remain available and themes are preserved', as
       assert.equal(await theme(), fixedThemes[path] || 'wa', path);
       assert.equal(await button.isVisible(), !fixedThemes[path], path);
       const logo = await page.locator('.site-brand').boundingBox();
-      const menu = await page.locator('#siteMenu summary').boundingBox();
+      const menu = await page.locator('#annexMenu summary').boundingBox();
       assert.ok(logo.x >= 0 && menu.x + menu.width <= 320, path);
     }
     await go('/');
@@ -176,10 +214,6 @@ test('original routes and aliases remain available and themes are preserved', as
 test('home starts at the car and vehicle pages lead in the order car, train, plane', async () => {
   await withPage({ javaScriptEnabled: false, viewport: { width: 320, height: 667 }, reducedMotion: 'reduce' }, async (page, go) => {
     await go('/');
-    await page.locator('#siteMenu summary').click();
-    await page.getByRole('link', { name: '体験を見る', exact: true }).click();
-    await page.waitForURL('**/#experiences');
-    await page.locator('#siteMenu summary').click();
     await page.locator('#vehicles a[href="/bayshore"]').click();
     await page.waitForURL('**/bayshore');
     const route = page.locator('.vehicle-route');
