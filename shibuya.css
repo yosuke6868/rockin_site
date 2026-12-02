@@ -28,7 +28,7 @@ h1 span{display:inline-block;font-size:clamp(.84rem,2.1vw,1.25rem);font-weight:6
 .toolbar,.signal-board{display:flex;justify-content:space-between;align-items:center;gap:7px;padding:7px 10px}
 .lights,.actions{display:flex;align-items:center;gap:5px}
 .lights button[aria-pressed=true]{background:#92e6d7;color:#082329;border-color:#a7f3e6}
-.city-view{isolation:isolate;position:relative;overflow:hidden;background:#121d33;aspect-ratio:1080 / 670}
+.city-view{isolation:isolate;position:relative;overflow:hidden;background:#151b37;aspect-ratio:1080 / 740}
 #street{display:block;width:100%;height:100%;touch-action:manipulation}
 .corner-mark,.event-banner,.person-detail{position:absolute;background:#081726e8;border:1px solid #8ed7dd74;border-radius:8px;color:#f4fcff}
 .corner-mark{top:9px;left:9px;display:grid;gap:1px;padding:5px 7px;pointer-events:none}
@@ -76,7 +76,7 @@ h1 span{display:inline-block;font-size:clamp(.84rem,2.1vw,1.25rem);font-weight:6
  .toolbar{padding:5px}
  .toolbar button{min-height:44px;padding:5px 7px;font-size:.77rem}
  .lights,.actions{gap:4px}
- .city-view{aspect-ratio:1.38}
+ .city-view{aspect-ratio:1.24}
  .city-tools{grid-template-columns:1fr}
  .city-panel,.signal-board{padding:8px 9px}
 }
