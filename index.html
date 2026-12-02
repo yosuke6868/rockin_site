@@ -127,15 +127,6 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 .shelf-heading p{color:var(--muted);font-size:13px}
 .projects .project-shelf .projects-grid{margin-block-start:14px}
 @media(min-width:801px){.projects .projects-grid--leisure{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* Keep the two community cards and the annex card equal-width on desktop. */
-.related-rooms{display:grid;gap:24px}
-.related-rooms .project-shelf{display:flex;min-width:0;flex-direction:column}
-.projects .related-rooms .projects-grid{flex:1;grid-template-columns:minmax(0,1fr)}
-@media(min-width:801px){
- .related-rooms{grid-template-columns:repeat(3,minmax(0,1fr))}
- .related-rooms #community{grid-column:span 2}
- .projects .related-rooms #community .projects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 .projects .project .project-visual--preview{aspect-ratio:16/9;padding:5px}
 .project-visual--preview img{position:relative;z-index:1;display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;border-radius:4px;background:var(--card)}
 .projects .project .project-visual--photo{aspect-ratio:3/2;background:#ffe8f1;color:#87294d}
@@ -163,7 +154,7 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 .project-heading .project-tag{padding:0;margin-bottom:5px;background:none;color:var(--lime);font-weight:750}
 .projects .project h4{font-size:clamp(1.13rem,2.4vw,1.4rem);text-wrap:balance}
 .projects .project-info p{text-wrap:pretty}
-.projects .related-rooms .project-visual{aspect-ratio:2.15}
+.projects #annex .projects-grid{grid-template-columns:minmax(0,1fr);max-width:520px}
 .project-visual--photo img{object-position:center 41%}
 @media(max-width:600px){
  .intro-grid{min-height:0;gap:4px;padding-block:31px 7px}
@@ -173,7 +164,7 @@ body{isolation:isolate;--home-motif-size:240px 90px}
  .intro h1{line-height:1.22}
 }
 @media(min-width:520px) and (max-width:800px){
- .projects .projects-grid--leisure,.projects #community .projects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .projects .projects-grid--leisure{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
 </head>
@@ -248,21 +239,12 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <a class="project reveal" href="/fortune"><div class="project-heading"><span class="project-tag">占う</span><h4>天佑紳助</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true"><circle cx="240" cy="140" r="100" fill="none" stroke="var(--line)" stroke-width="2"/><path d="M214 85V35m26 50V20m26 65V42" stroke="var(--accent)" stroke-width="10"/><path d="m180 90 60-20 60 20v124l-60 24-60-24z" fill="var(--surface)" stroke="var(--lime)" stroke-width="3"/><path d="m180 90 60 20 60-20m-60 20v128" fill="none" stroke="var(--line)" stroke-width="3"/><text x="192" y="174" fill="var(--lime)" font-size="32" font-family="serif">運</text><path d="m343 74 6-15 6 15 15 6-15 6-6 15-6-15-15-6zm-219 99 5-12 5 12 12 5-12 5-5 12-5-12-12-5z" fill="var(--accent)"/></svg></div><div class="project-info"><p>今日の運勢と、ちょっと前向きになれるひと言。ラッキーカラーも日替わりで。</p><span class="project-action">今日の運勢を見る</span></div></a>
 </div>
 </section>
-<div class="project-shelf related-rooms">
-<section class="project-shelf" id="community" tabindex="-1" aria-labelledby="community-title">
-<div class="shelf-heading"><h3 id="community-title">界隈部屋</h3></div>
-<div class="projects-grid">
-<a class="project reveal" href="/coaching"><div class="project-heading"><span class="project-tag">記録する</span><h4>育成記録</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".08"><path d="M0 70h480M0 140h480M0 210h480M80 0v280M160 0v280M240 0v280M320 0v280M400 0v280"/></g><rect x="62" y="42" width="356" height="196" rx="9" fill="var(--surface)" stroke="var(--line)"/><path d="M86 72h85" stroke="var(--muted)" stroke-width="6"/><path d="M86 110h206M86 144h158M86 178h183M86 210h116" stroke="var(--line)" stroke-width="10"/><circle cx="344" cy="143" r="44" fill="none" stroke="var(--line)" stroke-width="9"/><path d="M344 99a44 44 0 1 1-42 57" fill="none" stroke="var(--lime)" stroke-width="9" stroke-linecap="round"/><path d="m325 143 13 13 24-27" fill="none" stroke="var(--lime)" stroke-width="5"/></svg></div><div class="project-info"><p>課題の進捗、気づき、面談のこと。小さな変化を残して、次の行動につなげる場所。</p><span class="project-action">育成記録を開く</span></div></a>
-<a class="project reveal" href="/lexicon"><div class="project-heading"><span class="project-tag">読む</span><h4>語録図鑑</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true"><rect x="75" y="38" width="330" height="204" rx="8" fill="var(--surface)" stroke="var(--line)"/><text x="105" y="90" fill="var(--lime)" font-size="18" font-family="system-ui">WORDS / 17</text><text x="105" y="160" fill="currentColor" font-size="52" font-weight="700" font-family="system-ui">ふす。</text><path d="M108 193h158M108 211h100" stroke="var(--line)" stroke-width="7"/><text x="335" y="170" fill="var(--lime)" font-size="90" font-family="serif">”</text></svg></div><div class="project-info"><p>妙に残る言葉を集めた、小さな図鑑。検索したり、偶然のひと言に出会ったり。</p><span class="project-action">語録を探す</span></div></a>
-</div>
-</section>
 <section class="project-shelf" id="annex" tabindex="-1" aria-labelledby="annex-title">
 <div class="shelf-heading"><h3 id="annex-title">別館</h3></div>
 <div class="projects-grid">
 <a class="project reveal" href="/cutie"><div class="project-heading"><span class="project-tag">推す</span><h4>きゅーすとファンルーム</h4></div><div class="project-visual project-visual--photo"><span class="photo-fallback" aria-hidden="true">CUTIE STREET</span><img src="https://asobisystem.com/wp-content/uploads/2026/02/1YY7554_s-1024x683.jpg" width="1024" height="683" alt="カラフルな衣装でステージに並ぶCUTIE STREETのメンバー" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div><div class="project-info"><p>メンバー紹介とお気に入りの曲。ピンクのファンルームで、きゅーすとをもっと好きになる。</p><span class="photo-credit">写真：ASOBISYSTEM 公式ニュース</span><span class="project-action">ファンルームを開く</span></div></a>
 </div>
 </section>
-</div>
 </div></section>
 </main>
 <footer class="footer"><div class="shell"><span>Mentor Desk — 個人の実験ラボ</span><span>つくる。試す。育てる。</span><a href="#main">ページの先頭へ</a></div></footer>

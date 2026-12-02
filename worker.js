@@ -34,87 +34,18 @@ import homeBayshore from './home-media/bayshore.webp';
 import homeAquarium from './home-media/aquarium.webp';
 import sharedHeader from './header.html';
 import game from './game.html';
-import lexicon from './lexicon.html';
 import lab from './lab.html';
 import travel from './travel.html';
 import fortune from './fortune.html';
 import cutie from './cutie.html';
-import dashboard from './coaching.html';
 
 const homePreviews = {
   '/home-media/bayshore.webp': homeBayshore,
   '/home-media/aquarium.webp': homeAquarium,
 };
 
-const APP_ID = '6010149';
-const REPO = 'https://api.github.com/repos/yosuke6868/mentor-desk-data';
-const BOARD = '/contents/mentor-desk-v1.json';
-const utf8 = new TextEncoder();
-let cachedToken;
-
-function der(tag, bytes) {
-  const length = [];
-  for (let n = bytes.length; n; n = Math.floor(n / 256)) length.unshift(n % 256);
-  const prefix = bytes.length < 128 ? [bytes.length] : [128 + length.length, ...length];
-  return Uint8Array.from([tag, ...prefix, ...bytes]);
-}
-function keyBytes(pem) {
-  const raw = Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s/g, '')), c => c.charCodeAt(0));
-  if (!pem.includes('BEGIN RSA PRIVATE KEY')) return raw;
-  const rsaIdentifier = [48,13,6,9,42,134,72,134,247,13,1,1,1,5,0];
-  return der(48, [2,1,0, ...rsaIdentifier, ...der(4, raw)]);
-}
-function base64url(bytes) {
-  return btoa(String.fromCharCode(...bytes)).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
-}
-function headers(token) {
-  return {Authorization:'Bearer '+token, Accept:'application/vnd.github+json', 'User-Agent':'mentor-desk-sync'};
-}
-async function installationToken(pem) {
-  const now = Math.floor(Date.now()/1000);
-  if (cachedToken && cachedToken.until > now+90) return cachedToken.value;
-  const encode = value => base64url(utf8.encode(JSON.stringify(value)));
-  const payload = encode({alg:'RS256',typ:'JWT'})+'.'+encode({iat:now-60, exp:now+540, iss:APP_ID});
-  const key = await crypto.subtle.importKey('pkcs8',keyBytes(pem),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);
-  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,utf8.encode(payload));
-  const auth = headers(payload+'.'+base64url(new Uint8Array(signature)));
-  const installation = await fetch(REPO+'/installation',{headers:auth});
-  if (!installation.ok) throw Error('installation');
-  const {id} = await installation.json();
-  const response = await fetch('https://api.github.com/app/installations/'+id+'/access_tokens',{
-    method:'POST',headers:auth,body:JSON.stringify({repositories:['mentor-desk-data'],permissions:{contents:'write'}})
-  });
-  if (!response.ok) throw Error('token');
-  const token = await response.json();
-  cachedToken = {value:token.token,until:Date.parse(token.expires_at)/1000};
-  return cachedToken.value;
-}
 function json(value,status=200) {
   return Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
-}
-const boardFields = {tasks:['title','goal','due','state'],logs:['date','fact','note','next']};
-function validBoard(content) {
-  try {
-    if (typeof content !== 'string' || content.length > 1266668) return false;
-    const bytes = Uint8Array.from(atob(content), c => c.charCodeAt(0));
-    if (bytes.length > 950000) return false;
-    const board = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-    if (board?.format !== 1) return false;
-    for (const [group, fields] of Object.entries(boardFields)) {
-      if (!Array.isArray(board[group])) return false;
-      const ids = new Set();
-      for (const row of board[group]) {
-        if (typeof row?.id !== 'string' || !row.id || ids.has(row.id)) return false;
-        ids.add(row.id);
-        for (const field of fields) {
-          const version = row.versions?.[field];
-          if (typeof row[field] !== 'string' || !Array.isArray(version) ||
-              !Number.isSafeInteger(version[0]) || version[0] < 0 || typeof version[1] !== 'string') return false;
-        }
-      }
-    }
-    return true;
-  } catch { return false; }
 }
 export default {
   async fetch(request,env) {
@@ -183,9 +114,9 @@ export default {
       return env.AQUARIUM.get(env.AQUARIUM.idFromName('sakana-ocean-v1')).fetch(request);
     }
 
-    if (['/','/index.html','/coaching','/coaching/','/coaching.html','/game','/game/','/game.html','/lexicon','/lexicon/','/lexicon.html','/lab','/lab/','/lab.html','/travel','/travel/','/travel.html','/fortune','/fortune/','/fortune.html','/cutie','/cutie/','/cutie.html'].includes(url.pathname) && request.method==='GET') {
-      const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:url.pathname.startsWith('/lexicon')?lexicon:url.pathname.startsWith('/lab')?lab:url.pathname.startsWith('/travel')?travel:url.pathname.startsWith('/fortune')?fortune:url.pathname.startsWith('/cutie')?cutie:dashboard;
-      return new Response(page.replace('<!-- SHARED_HEADER -->',sharedHeader).replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+    if (['/','/index.html','/game','/game/','/game.html','/lab','/lab/','/lab.html','/travel','/travel/','/travel.html','/fortune','/fortune/','/fortune.html','/cutie','/cutie/','/cutie.html'].includes(url.pathname) && request.method==='GET') {
+      const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:url.pathname.startsWith('/lab')?lab:url.pathname.startsWith('/travel')?travel:url.pathname.startsWith('/fortune')?fortune:cutie;
+      return new Response(page.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
     if (['/api/cutie-votes','/api/cutie-votes/live'].includes(url.pathname)) {
       if(request.method!=='GET')return json({error:'Method not allowed'},405);
@@ -194,33 +125,7 @@ export default {
       try {return await env.CUTIE_VOTES.get(env.CUTIE_VOTES.idFromName('cutie-public-v1')).fetch(request)}
       catch {return json({error:'Voting unavailable'},503)}
     }
-    const metaPath = '/api/board';
-    const filePath = metaPath+BOARD;
-    if (![metaPath,filePath].includes(url.pathname)) return json({},404);
-    const write = request.method==='PUT';
-    if (request.method!=='GET' && !(write && url.pathname===filePath)) return json({},405);
-    if (write && (request.headers.get('Origin')!==url.origin || request.headers.get('Content-Type')!=='application/json')) return json({},403);
-    try {
-      const token = await installationToken(env.GITHUB_APP_PRIVATE_KEY);
-      const auth = headers(token);
-      const info = await fetch(REPO,{headers:auth});
-      if (!info.ok) return json({},info.status);
-      const meta = await info.json();
-      if (meta.private!==true) return json({error:'Private repository required'},403);
-      if (url.pathname===metaPath) return json({private:true,default_branch:meta.default_branch});
-      const options = {method:request.method,headers:auth};
-      if (write) {
-        const body = await request.json();
-        if (!validBoard(body?.content) || (body.sha!==undefined && (typeof body.sha!=='string' || !/^[a-f0-9]{40}$/.test(body.sha)))) return json({},400);
-        options.body=JSON.stringify({message:'Sync coaching board',content:body.content,sha:body.sha,branch:meta.default_branch});
-      }
-      const result = await fetch(REPO+BOARD,options);
-      if (!result.ok || write) return json({},result.status);
-      const {sha,content,encoding} = await result.json();
-      return json({sha,content,encoding});
-    } catch {
-      return json({error:'Sync unavailable'},502);
-    }
+    return json({},404);
   }
 };
 
