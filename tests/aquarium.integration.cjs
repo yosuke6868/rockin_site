@@ -1,0 +1,38 @@
+// Run after bundling worker.js to AQUARIUM_BUNDLE with HTML/CSS/client-JS text loaders.
+const {Miniflare}=require(process.env.MINIFLARE_MODULE||'miniflare');const assert=require('node:assert/strict');const fs=require('node:fs');
+const bundle=process.env.AQUARIUM_BUNDLE||'/tmp/aquarium-bundle.mjs';const persistence=fs.mkdtempSync('/tmp/aquarium-test-');
+const options={modules:true,modulesRoot:'/tmp',rootPath:'/tmp',scriptPath:bundle,compatibilityDate:'2026-07-30',durableObjects:{AQUARIUM:{className:'Aquarium',useSQLite:true},CUTIE_VOTES:{className:'CutieVotes',useSQLite:true}},durableObjectsPersist:persistence};
+const origin='https://aquarium.test',A=crypto.randomUUID()+crypto.randomUUID(),B=crypto.randomUUID()+crypto.randomUUID();let mf;
+async function request(token,body,extra=''){const r=await mf.dispatchFetch(origin+'/api/aquarium'+extra,{method:body?'POST':'GET',headers:{'X-Aquarium-Key':token,Origin:origin,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()}}
+const op=(action,data={})=>({action,op:crypto.randomUUID(),...data});
+(async()=>{try{mf=new Miniflare(options);await mf.ready;
+let r=await request(A);assert.equal(r.data.player.coins,100);assert.equal(r.data.player.book.length,3);
+for(const path of ['/aquarium','/aquarium/','/aquarium.html','/aquarium.js','/aquarium.css','/aquarium-data.js','/','/cutie'])assert.equal((await mf.dispatchFetch(origin+path)).status,200,path);
+const create=op('create',{species:'ribbon',name:'<script>test</script>',color:'#63e2db',pattern:'stripe',personality:'school'});
+r=await request(A,create);assert.equal(r.status,200);assert.equal(r.data.player.coins,85);let fish=r.data.player.fish[0].id;
+r=await request(A,create);assert.equal(r.data.player.fish.length,1);assert.equal(r.data.player.coins,85);
+const results=await Promise.all([request(A,op('daily')),request(A,op('daily'))]);assert.deepEqual(results.map(x=>x.status).sort(),[200,400]);r=await request(A);assert.equal(r.data.player.coins,145);
+r=await request(A,op('share',{fish}));assert.equal(r.data.shared.length,1);assert.equal(r.data.player.fish.length,0);
+r=await request(B);assert.equal(r.data.shared[0].id,fish);assert.equal(r.data.player.fish.length,0);
+r=await request(B,op('recall',{fish}));assert.equal(r.status,400);
+r=await request(B,op('feed',{tank:'shared'}));assert.equal(r.data.shared[0].feeds,1);assert.equal(r.data.player.coins,105);
+r=await request(B,op('feed',{tank:'shared'}));assert.equal(r.status,429);
+r=await request(A,op('recall',{fish}));assert.equal(r.data.player.fish[0].feeds,1);assert.equal(r.data.shared.length,0);
+r=await request(A,op('layout',{items:[{id:'crystal',x:.5,y:.8,size:1}]}));assert.equal(r.status,400);
+r=await request(A,op('buy',{item:'crystal'}));assert.equal(r.status,200);assert.equal(r.data.player.coins,105);
+r=await request(A,op('layout',{items:[{id:'crystal',x:.5,y:.8,size:1}]}));assert.equal(r.status,200);
+r=await request(A,op('layout',{items:[{id:'crystal',x:2,y:.8,size:1}]}));assert.equal(r.status,400);
+const id=(await request(A)).data.player.id;r=await request(B,null,'?visit='+id);assert.equal(r.data.guest,null);
+r=await request(A,op('profile',{name:'海のテスター',title:'テスト水槽',public:true}));assert.equal(r.data.gallery.length,1);
+r=await request(B,null,'?visit='+id);assert.equal(r.data.guest.fish.length,1);assert.equal('coins' in r.data.guest,false);
+r=await request(A,op('award',{id:'create1'}));assert.equal(r.status,200);r=await request(A,op('award',{id:'create1'}));assert.equal(r.status,400);
+r=await request(A,op('dive',{habitat:2}));assert.equal(r.status,400);
+r=await request(A,op('dive',{habitat:0}));assert.equal(r.status,200);
+r=await request(A,op('claimDive'));assert.equal(r.status,400);
+await new Promise(resolve=>setTimeout(resolve,15500));r=await request(A,op('claimDive'));assert.equal(r.status,200);assert.equal(r.data.player.stats.dives,1);
+r=await request(A,op('claimDive'));assert.equal(r.status,400);
+assert.equal((await mf.dispatchFetch(origin+'/api/aquarium',{method:'POST',headers:{Origin:'https://other.test','Content-Type':'application/json','X-Aquarium-Key':A},body:JSON.stringify(op('daily'))})).status,403);
+assert.equal((await request('bad')).status,401);
+await mf.dispose();mf=new Miniflare(options);await mf.ready;r=await request(A);assert.equal(r.data.player.fish[0].id,fish);assert.equal(r.data.player.decor[0].id,'crystal');assert.equal(r.data.player.stats.dives,1);
+console.log('PASS: routes, idempotence, concurrent daily gift, cross-client sharing, ownership, feeding cooldown, decor validation, publishing/privacy, achievements, expedition timing, cross-origin rejection, restart persistence');
+}finally{if(mf)await mf.dispose();fs.rmSync(persistence,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});

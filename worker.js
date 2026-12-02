@@ -1,3 +1,9 @@
+import aquarium from './aquarium.html';
+import aquariumCSS from './aquarium.css';
+import aquariumJS from './aquarium-client.js';
+import * as aquariumCatalog from './aquarium-data.js';
+const aquariumData=Object.entries(aquariumCatalog).map(([key,value])=>'export const '+key+'='+JSON.stringify(value)+';').join('\n');
+export { Aquarium } from './aquarium-store.js';
 // Deployment retry: publish the shared CUTIE voting feature (2026-12-02).
 export { CutieVotes } from './cutie-votes.js';
 import home from './index.html';
@@ -83,6 +89,19 @@ function validBoard(content) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (['/aquarium','/aquarium/','/aquarium.html'].includes(url.pathname) && request.method==='GET') {
+      return new Response(aquarium.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+    }
+    const aquariumAssets={'/aquarium.css':[aquariumCSS,'text/css'],'/aquarium.js':[aquariumJS,'text/javascript'],'/aquarium-data.js':[aquariumData,'text/javascript']};
+    if(aquariumAssets[url.pathname] && request.method==='GET')return new Response(aquariumAssets[url.pathname][0],{headers:{'Content-Type':aquariumAssets[url.pathname][1]+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    if(url.pathname==='/api/aquarium' || url.pathname==='/api/aquarium/catalog'){
+      if(!['GET','POST'].includes(request.method))return json({error:'Method not allowed'},405);
+      if(request.method==='POST' && (url.pathname!=='/api/aquarium' || request.headers.get('Origin')!==url.origin || request.headers.get('Content-Type')!=='application/json'))return json({error:'Origin required'},403);
+      if(Number(request.headers.get('Content-Length'))>16000)return json({error:'Too large'},413);
+      if(!env.AQUARIUM)return json({error:'水族館の公開準備中です'},503);
+      return env.AQUARIUM.get(env.AQUARIUM.idFromName('sakana-ocean-v1')).fetch(request);
+    }
+
     if (['/','/index.html','/coaching','/coaching/','/coaching.html','/game','/game/','/game.html','/lexicon','/lexicon/','/lexicon.html','/lab','/lab/','/lab.html','/travel','/travel/','/travel.html','/fortune','/fortune/','/fortune.html','/cutie','/cutie/','/cutie.html'].includes(url.pathname) && request.method==='GET') {
       const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:url.pathname.startsWith('/lexicon')?lexicon:url.pathname.startsWith('/lab')?lab:url.pathname.startsWith('/travel')?travel:url.pathname.startsWith('/fortune')?fortune:url.pathname.startsWith('/cutie')?cutie:dashboard;
       return new Response(page.replace('<!-- SHARED_HEADER -->',sharedHeader).replace('<html lang="ja">', '<html lang="ja" data-sync-enabled>'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
