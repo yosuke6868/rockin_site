@@ -20,7 +20,8 @@
         "**/train-client.js",
         "**/train-sim.mjs",
         "**/flight-client.js",
-        "**/flight-sim.mjs"
+        "**/flight-sim.mjs",
+        "**/flight-world.mjs"
       ],
       "fallthrough": true
     }
@@ -53,3 +54,4 @@
     }
   ]
 }
+

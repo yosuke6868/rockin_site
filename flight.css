@@ -17,6 +17,10 @@ h1,h2,p,dl{margin:0}
 h1{font-size:clamp(1.55rem,4vw,2.55rem);line-height:1.2;letter-spacing:-.05em}
 .flight-sim,.panel{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
 .topbar{padding:5px 7px}
+.tourbar{display:flex;align-items:center;gap:7px;padding:4px 7px;border-top:1px solid #2b4058;background:linear-gradient(90deg,#12263c,#13233b)}
+.tourbar label{font-size:.72rem;color:#b8d8e8;white-space:nowrap}
+.tourbar select{min-width:0;color:var(--ink);background:#172d43;border:1px solid #3e5d75;border-radius:6px;padding:4px 6px;font:700 .77rem system-ui;min-height:34px}
+.tourbar button{margin-left:auto;min-height:34px;white-space:nowrap}
 .mode-group,.utility{display:flex;gap:4px}
 .mode-group button[aria-pressed=true]{background:#a2f6de;color:#112b39;border-color:#b6ffee}
 .window{position:relative;aspect-ratio:1100/620;background:#071024;isolation:isolate}
@@ -45,6 +49,9 @@ h1{font-size:clamp(1.55rem,4vw,2.55rem);line-height:1.2;letter-spacing:-.05em}
 .panel{padding:9px 11px}
 .panel h2{font-size:1rem}.panel p,.panel details{font-size:.83rem;color:var(--muted);margin-top:4px}
 .panel summary{cursor:pointer;color:var(--ink)}
+.atlas-panel{margin-top:8px}.atlas-panel>div{display:flex;justify-content:space-between;gap:8px;align-items:end;margin-bottom:6px}
+.atlas-panel>div>span{font-size:.72rem;color:var(--muted)}
+#atlasMap{display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;background:#0b1f31;border:1px solid #325066;border-radius:7px}
 .report{margin-top:8px;display:grid;grid-template-columns:1fr auto;gap:5px;scroll-margin-top:90px}
 .report #rank{color:var(--lime);font-size:1.5rem}.report p,.report button{grid-column:1/-1}.report button{justify-self:start}
 footer{margin-top:10px;letter-spacing:.04em}
@@ -52,6 +59,8 @@ footer{margin-top:10px;letter-spacing:.04em}
 @media(max-width:660px){
  #flightApp{padding:7px 7px 15px}.flight-head>span{font-size:.66rem}
  .topbar{gap:4px;padding:4px}.topbar button{font-size:.7rem;padding:4px 5px;min-height:40px}
+ .tourbar{gap:3px;padding:4px}.tourbar label,.tourbar select,.tourbar button{font-size:.66rem}
+ .tourbar select{padding:3px;min-height:39px}.tourbar button{padding:4px;min-height:40px}
  .window{aspect-ratio:1.52}.phase,.alert{font-size:.65rem;top:5px;padding:3px 5px}.phase{left:5px}.alert{right:5px}
  .avionics>div{padding:4px 3px}.avionics dt{font-size:.60rem}.avionics small{font-size:.53rem;margin-left:1px}
  .control-deck{gap:6px;padding:6px}.stick{grid-template-columns:repeat(3,minmax(36px,1fr));gap:2px}

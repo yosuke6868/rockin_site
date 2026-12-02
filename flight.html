@@ -10,6 +10,7 @@
 <header class="flight-head"><div><p class="eyebrow">BAY AREA · NIGHT OPERATIONS</p><h1>東京ナイトフライト</h1></div><span>架空の双発ジェット · B-72</span></header>
 <section class="flight-sim" aria-label="コックピット">
  <div class="topbar"><div class="mode-group" role="group" aria-label="フライトの開始位置"><button type="button" data-mode="night" aria-pressed="true">夜景遊覧</button><button type="button" data-mode="takeoff" aria-pressed="false">離陸</button><button type="button" data-mode="landing" aria-pressed="false">着陸</button></div><div class="utility"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="reset" type="button">リセット</button></div></div>
+ <div class="tourbar"><label for="tour">遊覧の出発地点</label><select id="tour"><option value="center">東京湾から都心</option><option value="waterfront">臨海副都心・湾岸</option><option value="west">新宿・西側の街並み</option><option value="south">横浜・南側の港</option><option value="east">千葉・東側の海岸</option></select><button id="atlasToggle" type="button" aria-controls="atlasPanel" aria-expanded="false">広域マップ</button></div>
  <div class="window"><canvas id="windshield" width="1100" height="620" aria-label="コックピットから見る東京湾の夜景。操縦すると夜景と滑走路が立体的に動きます。"></canvas><div id="phase" class="phase">上空から東京湾を遊覧</div><div id="alert" class="alert" hidden></div><noscript><p>飛ぶにはJavaScriptを有効にしてください。</p></noscript></div>
  <dl class="avionics"><div><dt>対気速度</dt><dd><strong id="ias">216</strong><small>kt</small></dd></div><div><dt>高度</dt><dd><strong id="alt">2510</strong><small>ft</small></dd></div><div><dt>方位</dt><dd><strong id="heading">042</strong><small>°</small></dd></div><div><dt>昇降率</dt><dd><strong id="vs">0</strong><small>ft/min</small></dd></div><div><dt>滑走路まで</dt><dd><strong id="distance">—</strong><small>km</small></dd></div></dl>
  <div class="control-deck">
@@ -17,10 +18,11 @@
   <div class="systems"><div class="throttle"><label class="control-caption" for="throttle">推力 <strong id="throttleValue">58%</strong></label><input type="range" id="throttle" min="0" max="100" value="58" aria-label="推力"></div><div class="switches"><button type="button" id="gear" aria-pressed="false">ギア UP</button><button type="button" id="flaps">フラップ 0</button><button type="button" id="brake" aria-label="地上ブレーキを長押し">ブレーキ</button><button type="button" id="assist" aria-pressed="true">姿勢補助 ON</button><button type="button" id="approach" aria-pressed="false">進入支援 OFF</button></div></div>
  </div>
 </section>
+<section class="panel atlas-panel" id="atlasPanel" hidden aria-labelledby="atlasTitle"><div><div><p class="eyebrow">TOKYO BAY · SECTOR MAP</p><h2 id="atlasTitle">広域マップ</h2></div><span>北が上 · ▲ 自機</span></div><canvas id="atlasMap" width="744" height="435" aria-label="架空の東京湾の広域マップ。現在の位置と機首方位を表示します。"></canvas></section>
 <section id="report" class="panel report" hidden tabindex="-1" aria-labelledby="reportTitle"><div><p class="eyebrow">FLIGHT REPORT</p><h2 id="reportTitle">着陸結果</h2></div><strong id="rank"></strong><p id="reportInfo"></p><button type="button" id="retry">もう一度飛ぶ</button></section>
 <div class="flight-info">
  <section class="panel"><h2>フライトの手引き</h2><p id="brief"></p><details><summary>キーボード操作</summary><p>矢印キーで機首と傾き、＋／−で推力、Gでギア、Fでフラップ、B長押しでブレーキ。</p></details></section>
- <section class="panel"><h2>夜景の目印</h2><p>東京タワー、スカイツリー、湾岸の橋をモチーフにした夜景です。滑走路は架空の「湾岸空港 36」。地形・機体モデルはゲーム向けに簡略化しています。</p></section>
+ <section class="panel"><h2>夜景の目印</h2><p>都心のタワー、新宿の高層ビル、湾岸の橋、横浜の港、千葉の海岸まで飛べます。東京湾をモチーフにした架空の広域マップです。地形と機体モデルはゲーム向けに簡略化しています。</p></section>
 </div>
 <footer><span>TOKYO NIGHT FLIGHT</span><a href="/">ホームへ戻る</a></footer>
 </main>

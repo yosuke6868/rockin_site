@@ -1,3 +1,4 @@
+import {WORLD,TOURS} from './flight-world.mjs';
 export const D=Math.PI/180;
 export const RW={x:0,near:-900,far:2180,half:36,aim:-520};
 export const KT=1.943844,FT=3.28084;
@@ -6,13 +7,14 @@ export const angle=n=>Math.atan2(Math.sin(n),Math.cos(n));
 export const lerp=(a,b,t)=>a+(b-a)*t;
 const G=9.81;
 const reset={
- night:{x:-2450,z:2550,y:765,speed:111,heading:42*D,thrust:.58,gear:false,flap:0,approach:false,ground:false},
+ night:{x:590,z:2000,y:850,speed:111,heading:18*D,thrust:.58,gear:false,flap:0,approach:false,ground:false},
  takeoff:{x:0,z:-816,y:0,speed:0,heading:0,thrust:0,gear:true,flap:1,approach:false,ground:true},
  landing:{x:46,z:-5160,y:248,speed:70,heading:-1*D,thrust:.43,gear:true,flap:2,approach:true,ground:false},
 };
-export function start(mode='night'){
- const a=reset[mode]||reset.night;
- return {...a,mode,pitch:0,bank:0,vy:mode==='landing'?-3.4:0,t:0,assist:true,wheels:false,liftOff:false,takeoffDone:false,touchdown:null,result:null,stall:false,phase:mode==='takeoff'?'roll':mode==='landing'?'approach':'flight'};
+export function start(mode='night',tour='center'){
+ const a=reset[mode]||reset.night,view=TOURS.find(t=>t.id===tour)||TOURS[0];
+ const place=mode==='night'?{x:view.x,z:view.z,y:view.y,heading:view.bearing*D}:{};
+ return {...a,...place,mode,tour:view.id,pitch:0,bank:0,vy:mode==='landing'?-3.4:0,t:0,assist:true,wheels:false,liftOff:false,takeoffDone:false,touchdown:null,result:null,stall:false,phase:mode==='takeoff'?'roll':mode==='landing'?'approach':'flight'};
 }
 export function inRunway(x,z){return Math.abs(x-RW.x)<=RW.half&&z>=RW.near&&z<=RW.far}
 export function localizer(f){
@@ -105,5 +107,5 @@ export function advance(f,dt,input={}){
   f.speed=0;f.thrust=0;f.result={kind:'landed',...gradeTouch(f.touchdown),...f.touchdown};f.phase='ended';
  }
  if(f.liftOff&&f.y>130&&!f.takeoffDone){f.takeoffDone=true;f.phase='flight'}
- if(Math.abs(f.x)>17000||Math.abs(f.z)>18500||f.y>4950){end(f,'夜景エリアの外へ出ました')}
+ if(f.x<WORLD.minX||f.x>WORLD.maxX||f.z<WORLD.minZ||f.z>WORLD.maxZ||f.y>4950){end(f,'夜景エリアの外へ出ました')}
 }
