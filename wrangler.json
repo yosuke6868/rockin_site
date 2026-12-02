@@ -36,7 +36,9 @@
         "**/bayshore-sim.mjs",
         "**/bayshore-map.mjs",
         "**/shuto-network.mjs",
-        "**/shuto-atlas.mjs"
+        "**/shuto-atlas.mjs",
+        "**/yokohama-scene.mjs",
+        "**/yokohama-render.mjs"
       ],
       "fallthrough": true
     }

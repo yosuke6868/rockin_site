@@ -119,3 +119,15 @@ footer{color:var(--muted);font-size:.78rem}
  .network-jump{min-height:40px;padding-inline:6px}.ramp-status{top:29px;left:5px;font-size:.62rem}
  #networkLabels text{font-size:20px}#networkLabels .map-north{font-size:18px}
 }
+
+.pa-choice{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;min-height:44px;font-size:.82rem;font-weight:750;color:var(--ink);cursor:pointer}
+.pa-choice input{accent-color:#9cf4d8;width:17px;height:17px;margin:0}
+.drive-local-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#14293e;border-block:1px solid #35546b;padding:5px 8px}
+.drive-local-copy{flex:1 1 140px;min-width:0;color:#d3e7ef;font-size:.76rem;line-height:1.25}
+.drive-local-actions button{min-height:44px;font-size:.76rem}
+#paLeave{color:#102d3b;background:#a1eddf;border-color:#9be2d5}
+#networkPaLine{stroke:#ffd08d;stroke-width:4}
+@media(max-width:650px){
+ .drive-local-copy{font-size:.70rem}
+ .drive-local-actions button{padding-inline:6px;font-size:.69rem}
+}

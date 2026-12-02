@@ -1,5 +1,6 @@
 import {SHUTO_COORDS,ROAD_ANCHORS} from './bayshore-map.mjs';
 import {networkSpec} from './shuto-network.mjs';
+import {daikokuAvailable} from './yokohama-scene.mjs';
 
 export const LANES=[-3.55,0,3.55];
 const metres=6371008.8*Math.PI/180;
@@ -65,8 +66,8 @@ export const ROUTES=[
  {id:'inner',code:'C1',name:'都心環状',course:'台場線 → C1一周',sections:INNER,end:ends.inner},
 ];
 const routeCache=new Map();
-const limitFor=(code,kind)=>kind==='spiral'?40:code==='B'?80:code==='C2'||code==='K7'||kind==='open'?70:60;
-export const networkPath=(id,reversed=false)=>'net-'+id+(reversed?':r':':f');
+const limitFor=(code,kind)=>kind==='parking'?18:kind==='parkramp'?35:kind==='spiral'?40:code==='B'?80:code==='C2'||code==='K7'||kind==='open'?70:60;
+export const networkPath=(id,reversed=false,parking=false)=>'net-'+id+(parking?'+pa':'')+(reversed?':r':':f');
 function networkRoute(id){
  if(typeof id!=='string'||!id.startsWith('net-'))return null;
  if(routeCache.has(id))return routeCache.get(id);
@@ -80,6 +81,7 @@ function networkRoute(id){
   const brief=kind==='spiral'?'3号渋谷線とC2をつなぐ、約70 mの高低差を2周でつなぐランプです。':(landmark?'この先は'+landmark+'です。':name+'を走ります。');
   return {...marks('s'+a,name,d(a),d(b),limitFor(code,kind),brief,kind,code),alt,landmark};
  });
+ const parking=spec.parking?Object.fromEntries(Object.entries(spec.parking).map(([key,index])=>[key,d(index)])):null;
  const stops=[...spec.stops.entries()].map(([i,name])=>({d:d(i),name})).sort((a,b)=>a.d-b.d);
  const ramp=spec.grades[0];
  const ohashi=ramp?{...ramp,start:d(ramp.start),end:d(ramp.end),turnFrom:d(ramp.turnFrom),lap2:d(ramp.lap2),turnTo:d(ramp.turnTo)}:null;
@@ -95,7 +97,8 @@ function networkRoute(id){
  }
  starts.sort((a,b)=>a.from-b.from);
  if(ohashi)starts.unshift({id:'approach',name:'大橋ランプ手前',from:Math.max(0,ohashi.start-280)},{id:'ramp-entry',name:'大橋ループ入口',from:Math.max(0,ohashi.turnFrom-15)});
- const course={id,course:spec.title,name:spec.title,code:spec.code,end,line,sections,starts,stops,ohashi,network:true};
+ if(parking)starts.unshift({id:'daikoku-approach',name:'大黒PA入口の手前',from:Math.max(0,parking.entry-220)});
+ const course={id,course:spec.title,name:spec.title,code:spec.code,end,line,sections,starts,stops,ohashi,parking,entryId:spec.entryId,reversed:spec.reversed,network:true};
  routeCache.set(id,course);
  return course;
 }
@@ -118,8 +121,8 @@ export function trackPoint(d,id='bay'){
 export function roadPose(d,id='bay'){
  // The SVG keeps the surveyed vertices. In the cockpit, blend a short
  // stretch of centreline so schematic junction joins drive as curves.
- const j=networkRoute(id)?.ohashi;
- const smoothing=j&&d>j.start-40&&d<j.end+40?12:36;
+ const net=networkRoute(id),j=net?.ohashi,pause=net?.parking;
+ const smoothing=pause&&d>pause.entry-14&&d<pause.merge+14?9:j&&d>j.start-40&&d<j.end+40?12:36;
  const p=trackPoint(d,id),a=trackPoint(d-smoothing,id),b=trackPoint(d+smoothing,id);
  const c=trackPoint(d-smoothing/2,id),e=trackPoint(d+smoothing/2,id);
  const length=Math.hypot(b.x-a.x,b.n-a.n)||1;
@@ -133,6 +136,12 @@ export function roadHeight(d,id='bay'){
  // Illustrative grades only. The national centreline data is two-dimensional.
  const net=networkRoute(id);
  if(net){
+  const p=net.parking;
+  if(p&&d>=p.entry&&d<=p.merge){
+   if(d<p.lot)return 8-4.8*band(d,p.entry,p.lot-6);
+   if(d<=p.leave)return 3.2;
+   return 3.2+4.8*band(d,p.leave+5,p.merge);
+  }
   const r=net.ohashi;
   if(r&&d>=r.start&&d<=r.end){
    const t=clamp((d-r.start)/(r.end-r.start),0,1);
@@ -156,15 +165,41 @@ export function chooseRoute(r,id){
  r.path=id;
  return true;
 }
+export function daikokuOption(r){
+ const c=route(r.path);
+ if(!daikokuAvailable(c.entryId)||r.done||r.parked||r.paServed)return null;
+ const detour=route(networkPath(c.entryId,c.reversed,true));
+ const left=detour.parking.entry-r.pos;
+ return left>12&&left<1550?{left,planned:!!c.parking,detour}:null;
+}
+export function chooseDaikoku(r){
+ const option=daikokuOption(r);
+ if(!option)return false;
+ const c=route(r.path);
+ r.path=option.planned?networkPath(c.entryId,c.reversed):option.detour.id;
+ r.cars=r.cars.filter(car=>car.pos<option.detour.parking.entry-22||car.oncoming&&car.pos<r.pos);
+ return true;
+}
+export function leaveDaikoku(r){
+ if(!r.parked)return false;
+ r.parked=false;r.paServed=true;r.speed=.75;
+ return true;
+}
 export function seeded(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
 const paint=['#82969c','#aca8b3','#d2c1ac','#57748c','#675570','#7e8c91','#aa746c','#53636a','#8f8087','#b0bab1'];
 export function makeDrive(id='dock',rng,path='bay'){
  const selected=route(path),starts=startsFor(selected.id),s=starts.find(x=>x.id===id)??starts[0],station=s.from;
  const speed=selected.network?Math.min(17.4,section(station+6,selected.id).limit/3.6-.5):17.4;
- const r={path:selected.id,origin:s.id,start:station,pos:station+6,speed,x:LANES[1],lane:1,t:0,cruise:true,cars:[],traffic:rng??seeded(77891+selected.sections.indexOf(s)*9827+Number(s.id==='junction')*1787),passed:0,moves:0,rejected:0,touches:0,lastFeedback:0,feedback:'',done:false,crash:null,sections:new Set([section(station,selected.id).id]),spawn:0,serial:0};
+ const r={path:selected.id,origin:s.id,start:station,pos:station+6,speed,x:LANES[1],lane:1,t:0,cruise:true,cars:[],traffic:rng??seeded(77891+selected.sections.indexOf(s)*9827+Number(s.id==='junction')*1787),passed:0,moves:0,rejected:0,touches:0,lastFeedback:0,feedback:'',done:false,crash:null,parked:false,paServed:Boolean(selected.parking&&station+6>selected.parking.stop),sections:new Set([section(station,selected.id).id]),spawn:0,serial:0};
  const seed=[[-84,0],[-54,2],[-33,1],[24,0],[36,1],[63,2],[83,0],[128,1],[160,2],[193,0],[240,1],[307,2],[350,1],[433,0],[510,2],[572,1],[653,0],[700,2],[755,1]];
- for(const [d,lane] of seed)add(r,r.pos+d,lane,false);
- for(let i=0;i<13;i++)add(r,r.pos-100+i*56+(i%3)*9,i%2,true);
+ const entering=selected.parking&&r.pos>=selected.parking.entry-25&&r.pos<selected.parking.merge;
+ if(!entering){
+  for(const [d,lane] of seed)if(!inRestArea(selected,r.pos+d))add(r,r.pos+d,lane,false);
+  for(let i=0;i<13;i++){
+   const p=r.pos-100+i*56+(i%3)*9;
+   if(!inRestArea(selected,p))add(r,p,i%2,true);
+  }
+ }
  return r;
 }
 function add(r,pos,lane,oncoming){
@@ -174,8 +209,12 @@ function add(r,pos,lane,oncoming){
  const limit=section(pos,r.path).limit/3.6;
  r.cars.push({id:++r.serial,pos,lane,x:oncoming?10.7+3.55*lane:LANES[lane],oncoming,kind,coat:paint[Math.floor(q()*paint.length)],target:Math.min(target,limit+3.5),speed:Math.min(target,limit),brake:false,wasAhead:pos>r.pos,passed:false});
 }
+export function inRestArea(course,d){
+ const p=course.parking;
+ return !!p&&d>=p.entry&&d<p.merge;
+}
 export function laneChange(r,delta){
- if(r.done||![-1,1].includes(delta))return false;
+ if(r.done||r.parked||inRestArea(route(r.path),r.pos)||![-1,1].includes(delta))return false;
  const target=r.lane+delta;
  if(target<0||target>=LANES.length)return false;
  if(r.cars.some(c=>!c.oncoming&&c.lane===target&&c.pos-r.pos<Math.max(12,(r.speed-c.speed)*2+10)&&r.pos-c.pos<Math.max(9,(c.speed-r.speed)*2+8))){
@@ -190,21 +229,38 @@ export function lead(r,lane=r.lane){
  return best;
 }
 export function advance(r,dt,ctrl={}){
- if(r.done||!Number.isFinite(dt)||dt<=0)return;
- if(dt>.0471){while(dt>.047&&!r.done){advance(r,.047,ctrl);dt-=.047}if(dt>0&&!r.done)advance(r,dt,ctrl);return}
+ if(r.done||r.parked||!Number.isFinite(dt)||dt<=0)return;
+ if(dt>.0471){while(dt>.047&&!r.done&&!r.parked){advance(r,.047,ctrl);dt-=.047}if(dt>0&&!r.done)advance(r,dt,ctrl);return}
  r.t+=dt;
  const course=route(r.path),zone=section(r.pos,r.path),v=r.speed,near=lead(r),gap=near?near.pos-r.pos:Infinity;
  const next=course.sections[course.sections.indexOf(zone)+1];
+ const inPA=inRestArea(course,r.pos),p=course.parking;
+ if(inPA)r.lane=1;
+ const stopping=inPA&&!r.paServed&&p.stop-r.pos<66;
  let wanted=zone.limit/3.6-.4;
  if(next&&next.limit<zone.limit&&zone.to-r.pos<225)wanted=Math.min(wanted,Math.sqrt((next.limit/3.6-.4)**2+1.6*Math.max(0,zone.to-r.pos-25)));
  const following=gap<95?Math.max(0,near.speed+(gap-13-v*.74)*.29):Infinity;
  if(r.cruise&&!ctrl.gas)wanted=Math.min(wanted,following);
  let accel=ctrl.brake?-5.25:ctrl.gas?1.97-v*.016:r.cruise?clamp((wanted-v)*1.08,-3.8,1.7):-.42-v*.012;
  if(r.cruise&&!ctrl.gas&&gap<7+v*.16&&v>near.speed)accel=Math.min(accel,-5.8);
+ if(inPA&&!ctrl.brake){
+  if(stopping)wanted=Math.min(wanted,Math.sqrt(3.6*Math.max(0,p.stop-r.pos-.4)));
+  if(r.cruise||ctrl.gas)accel=clamp((wanted-v)*1.5,-5.7,1.5);
+  else if(stopping&&v>wanted)accel=Math.min(accel,(wanted-v)*1.9);
+ }
  r.speed=clamp(v+accel*dt,0,33);
  r.pos+=(v+r.speed)*.5*dt;
  r.x+=(LANES[r.lane]-r.x)*(1-Math.exp(-dt*2.8));
  r.sections.add(zone.id);
+ if(stopping&&r.pos>=p.stop-1.1){
+  r.pos=p.stop;r.speed=0;r.x=0;r.lane=1;r.parked=true;r.cars=[];
+  return;
+ }
+ if(inPA){
+  r.cars=[];
+  return;
+ }
+ if(p)r.cars=r.cars.filter(c=>!inRestArea(course,c.pos));
  // Simple lane chaining keeps each NPC's following decision consistent.
  for(let lane=0;lane<3;lane++){
   const row=r.cars.filter(c=>!c.oncoming&&c.lane===lane).sort((a,b)=>b.pos-a.pos);
@@ -231,9 +287,9 @@ export function advance(r,dt,ctrl={}){
  r.cars=r.cars.filter(c=>c.pos>r.pos-195&&c.pos<r.pos+1120);
  if(r.t>=r.spawn){
   const q=r.traffic,l=Math.floor(q()*3),x=r.pos+800+q()*150;
-  if(!r.cars.some(c=>!c.oncoming&&c.lane===l&&Math.abs(c.pos-x)<52))add(r,x,l,false);
+  if(!inRestArea(course,x)&&!r.cars.some(c=>!c.oncoming&&c.lane===l&&Math.abs(c.pos-x)<52))add(r,x,l,false);
   const y=r.pos+640+q()*310,n=q()<.5?0:1;
-  if(!r.cars.some(c=>c.oncoming&&c.lane===n&&Math.abs(c.pos-y)<44))add(r,y,n,true);
+  if(!inRestArea(course,y)&&!r.cars.some(c=>c.oncoming&&c.lane===n&&Math.abs(c.pos-y)<44))add(r,y,n,true);
   r.spawn=r.t+1.3+q()*1.4;
  }
  if(r.pos>=course.end){r.done=true;r.pos=course.end;r.speed=0;r.sections.add(course.sections.at(-1).id)}

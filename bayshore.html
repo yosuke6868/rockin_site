@@ -15,6 +15,11 @@
  <div class="spawn" id="legacyPicker"><label for="course">分岐先</label><select id="course"><option value="bay">湾岸・葛西</option><option value="inner">台場・C1</option></select></div>
  <div class="spawn"><label for="spawn">出発区間</label><select id="spawn"><option value="dock">大井南 → 大井</option><option value="tunnel">東京港トンネル</option><option value="city">臨海副都心 → 有明JCT</option><option value="junction">分岐の手前</option></select></div></div><a class="network-jump" href="#shutoNetwork">全線から選ぶ</a><div class="actions"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="reset" type="button">やり直す</button></div></div>
  <div class="wind experience-view"><canvas id="dash" width="1100" height="610" aria-label="車の運転席。車線、先行車、トンネル、湾岸の夜景が流れます。"></canvas><div id="roadStatus" class="road-status">B　大井南 → 大井</div><div id="rampStatus" class="ramp-status" hidden></div><div id="notice" class="notice" hidden></div><noscript>走るにはJavaScriptを有効にしてください。</noscript></div>
+ <div class="drive-local-actions" id="localActions" hidden>
+  <div class="drive-local-copy" id="localHint" aria-live="polite"></div>
+  <button id="paTurn" type="button" aria-pressed="false" hidden>大黒PAへ</button><button id="paLeave" type="button" hidden>本線へ戻る</button>
+  <button id="portLook" type="button" aria-pressed="false" hidden>横浜の夜景を見る</button>
+ </div>
  <dl class="gauges experience-readouts"><div><dt>速度</dt><dd><strong id="speed">63</strong><small>km/h</small></dd></div><div><dt>目安速度</dt><dd><strong id="limit">80</strong><small>km/h</small></dd></div><div><dt>先行車との距離</dt><dd><strong id="gap">36</strong><small>m</small></dd></div><div><dt>残り</dt><dd><strong id="left">11.60</strong><small>km</small></dd></div></dl>
  <div class="deck experience-controls"><div class="lanes" role="group" aria-label="車線変更"><button type="button" id="laneLeft" aria-label="左車線へ"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg></button><div id="laneDots" aria-hidden="true"><i></i><i class="lit"></i><i></i></div><button type="button" id="laneRight" aria-label="右車線へ"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button></div><div class="pedals"><button type="button" id="brake" class="brake">ブレーキ</button><button type="button" id="gas" class="gas">アクセル</button></div><button id="cruise" type="button" aria-pressed="true">巡航 ON</button></div>
  <div id="progress" role="progressbar" aria-label="コース進捗" aria-valuemin="0" aria-valuemax="11609" aria-valuenow="0"><i></i></div>
@@ -26,22 +31,23 @@
    <div class="network-field"><label for="networkCourse">コース</label><select id="networkCourse"></select></div>
    <div class="network-field"><label for="networkDirection">進行方向</label><select id="networkDirection"></select></div>
    <div class="network-field"><label for="networkStart">出発地点</label><select id="networkStart"></select></div>
+   <label class="pa-choice" id="paChoiceLabel" hidden><input type="checkbox" id="paChoice"> 大黒PAに寄る</label>
    <p id="networkSummary" class="network-summary"></p>
    <button type="button" id="driveNetwork">このコースを走る</button>
    <div class="network-shortcuts" aria-label="おすすめコース">
-    <button type="button" data-network="ohashi-n">大橋JCT</button><button type="button" data-network="yokohama-port">横浜ベイブリッジ</button><button type="button" data-network="saitama-all">さいたま新都心</button>
+    <button type="button" data-network="ohashi-n">大橋JCT</button><button type="button" data-network="yokohama-port">横浜ベイブリッジ</button><button type="button" data-network="bay-west" data-starthere="daikoku">大黒PA</button><button type="button" data-network="yokohane" data-starthere="minato">みなとみらい</button><button type="button" data-network="saitama-all">さいたま新都心</button>
    </div>
    <a class="network-legacy" id="driveLegacy" href="#dash">最初の湾岸コースに戻る</a>
   </div>
   <div class="network-display">
    <div class="network-map-top">
     <div class="network-map-modes" role="group" aria-label="地図の表示範囲">
-     <button type="button" value="overview" aria-pressed="true">全体</button><button type="button" value="course" aria-pressed="false">コース</button><button type="button" value="ohashi" aria-pressed="false" hidden>大橋詳細</button>
+     <button type="button" value="overview" aria-pressed="true">全体</button><button type="button" value="course" aria-pressed="false">コース</button><button type="button" value="ohashi" aria-pressed="false" hidden>大橋詳細</button><button type="button" value="daikoku" aria-pressed="false" hidden>大黒PA詳細</button>
     </div>
     <span id="networkReadout" class="network-readout"></span>
    </div>
    <svg id="networkMap" viewBox="0 0 520 550" role="img" aria-label="首都高の実線形マップ。選択したコースを明るく表示">
-    <g id="networkLines"></g><path id="networkCourseLine"/><path id="networkSpiralLine"/>
+    <g id="networkLines"></g><path id="networkCourseLine"/><path id="networkSpiralLine"/><path id="networkPaLine"/>
     <g id="networkLabels"></g>
     <g id="networkOrigin" class="network-point"><circle r="4"/><title>出発地点</title></g>
     <g id="networkFinish" class="network-point"><circle r="4"/><title>終点</title></g>
@@ -50,7 +56,7 @@
    <ul class="network-legend" aria-label="凡例"><li>東京・千葉</li><li>埼玉</li><li>神奈川</li><li>選択コース</li></ul>
   </div>
  </div>
- <p class="map-source">実線形は<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N06-2025.html">国土交通省「国土数値情報 高速道路時系列データ（2025年末）」</a>を抜粋・加工（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。大橋JCTのランプは<a href="https://www.shutoko.jp/-/media/pdf/responsive/customer/use/safety/tunnel/safety_yamate.pdf">首都高速道路の資料</a>に基づく近似です。</p>
+ <p class="map-source">実線形は<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N06-2025.html">国土交通省「国土数値情報 高速道路時系列データ（2025年末）」</a>を抜粋・加工（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。大橋JCTのランプは<a href="https://www.shutoko.jp/-/media/pdf/responsive/customer/use/safety/tunnel/safety_yamate.pdf">首都高速道路の資料</a>に基づく近似です。大黒PAは<a href="https://maps.gsi.go.jp/#17/35.461570/139.680250/&base=seamlessphoto&ls=seamlessphoto&disp=1">地理院地図の航空写真</a>と<a href="https://www.shutoko-sv.jp/pa/daikoku">首都高サービスの施設案内</a>を参考に簡略化しています。</p>
 </section>
 <section class="panel route-panel" id="legacyMap" aria-labelledby="routeTitle">
  <div class="route-top"><div><p class="eyebrow">BAY AREA · ROUTE MAP</p><h2 id="routeTitle">ルートマップ</h2></div><p id="routeReadout"></p></div>
