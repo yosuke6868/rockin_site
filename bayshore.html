@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja" data-fixed-theme="bayshore" data-theme="bayshore">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1422"><title>湾岸線ナイトドライブ | Mentor Desk</title>
+<meta name="description" content="運転席から首都高湾岸線をモチーフにした夜の港、トンネル、橋を走るブラウザドライブ。"><link rel="stylesheet" href="/bayshore.css"></head>
+<body><!-- SHARED_HEADER -->
+<main id="bayshoreApp">
+<header class="drive-head"><div><p class="eyebrow">BAYSHORE EXPRESSWAY · NIGHT DRIVE</p><h1>湾岸線ナイトドライブ</h1></div><span>運転席視点 · 約9 km</span></header>
+<section class="sim" aria-label="ドライブの運転席">
+ <div class="top"><div class="spawn"><label for="spawn">出発区間</label><select id="spawn"><option value="dock">埠頭の灯り</option><option value="tunnel">湾岸トンネル</option><option value="city">臨海ジャンクション</option><option value="bridge">海上の橋</option><option value="east">東のコンテナ埠頭</option></select></div><div class="actions"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="reset" type="button">やり直す</button></div></div>
+ <div class="wind"><canvas id="dash" width="1100" height="610" aria-label="車の運転席。車線、先行車、トンネル、湾岸の夜景が流れます。"></canvas><div id="roadStatus" class="road-status">B　埠頭の灯り</div><div id="notice" class="notice" hidden></div><noscript>走るにはJavaScriptを有効にしてください。</noscript></div>
+ <dl class="gauges"><div><dt>速度</dt><dd><strong id="speed">63</strong><small>km/h</small></dd></div><div><dt>目安速度</dt><dd><strong id="limit">80</strong><small>km/h</small></dd></div><div><dt>先行車との距離</dt><dd><strong id="gap">36</strong><small>m</small></dd></div><div><dt>残り</dt><dd><strong id="left">8.99</strong><small>km</small></dd></div></dl>
+ <div class="deck"><div class="lanes" role="group" aria-label="車線変更"><button type="button" id="laneLeft" aria-label="左車線へ">◀</button><div id="laneDots" aria-hidden="true"><i></i><i class="lit"></i><i></i></div><button type="button" id="laneRight" aria-label="右車線へ">▶</button></div><div class="pedals"><button type="button" id="brake" class="brake">ブレーキ</button><button type="button" id="gas" class="gas">アクセル</button></div><button id="cruise" type="button" aria-pressed="true">巡航 ON</button></div>
+ <div id="progress" role="progressbar" aria-label="コース進捗" aria-valuemin="0" aria-valuemax="9000" aria-valuenow="0"><i></i></div>
+</section>
+<section class="panel result" id="result" hidden tabindex="-1" aria-labelledby="resultTitle"><div><p class="eyebrow">DRIVE REPORT</p><h2 id="resultTitle">湾岸ドライブ完走</h2></div><p id="summary"></p><button type="button" id="again">もう一度走る</button></section>
+<div class="notes"><section class="panel"><h2>運転のしかた</h2><p>左右ボタンで車線変更。アクセルとブレーキは長押しです。巡航ONなら先行車に合わせて速度を調整します。目安速度はこのゲーム内の設定です。</p><details><summary>PCの操作</summary><p>矢印キーの左右で車線変更、上でアクセル、下でブレーキ。Cで巡航を切り替えます。</p></details></section><section class="panel"><h2>今の区間</h2><p id="brief"></p><p>首都高湾岸線の雰囲気をモチーフにした架空のコースです。</p></section></div>
+<footer><span>BAYSHORE NIGHT DRIVE</span><a href="/">ホームへ戻る</a></footer>
+</main><script type="module" src="/bayshore.js"></script></body></html>
