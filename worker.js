@@ -2,6 +2,7 @@ import bayshore from './bayshore.html';
 import bayshoreCSS from './bayshore.css';
 import bayshoreJS from './bayshore-client.js';
 import bayshoreSim from './bayshore-sim.mjs';
+import bayshoreMap from './bayshore-map.mjs';
 import flight from './flight.html';
 import flightCSS from './flight.css';
 import flightJS from './flight-client.js';
@@ -64,7 +65,7 @@ export default {
     if (['/bayshore','/bayshore/','/bayshore.html'].includes(url.pathname) && request.method==='GET') {
       return new Response(bayshore.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
-    const bayshoreAssets={'/bayshore.css':[bayshoreCSS,'text/css'],'/bayshore.js':[bayshoreJS,'text/javascript'],'/bayshore-sim.mjs':[bayshoreSim,'text/javascript']};
+    const bayshoreAssets={'/bayshore.css':[bayshoreCSS,'text/css'],'/bayshore.js':[bayshoreJS,'text/javascript'],'/bayshore-sim.mjs':[bayshoreSim,'text/javascript'],'/bayshore-map.mjs':[bayshoreMap,'text/javascript']};
     if(Object.hasOwn(bayshoreAssets,url.pathname) && request.method==='GET'){
       const [asset,type]=bayshoreAssets[url.pathname];
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});

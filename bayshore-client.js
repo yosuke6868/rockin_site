@@ -1,4 +1,4 @@
-import {END,TUNNEL,BRIDGE,FORK,route,startsFor,section,terrainAt,chooseRoute,roadCurve,roadHeight,seeded,makeDrive,laneChange,lead,advance} from '/bayshore-sim.mjs';
+import {FORK,ROUTES,route,startsFor,section,station,terrainAt,chooseRoute,distanceKm,track,trackPoint,roadPose,roadHeight,seeded,makeDrive,laneChange,lead,advance} from '/bayshore-sim.mjs';
 
 const $=id=>document.getElementById(id),cv=$('dash'),g=cv.getContext('2d');
 const W=1100,H=610,CX=550,CY=251,F=735,EYE=1.69,NEAR=2.5;
@@ -30,91 +30,67 @@ function glow(x,y,w,h,c,a=1){const alpha=g.globalAlpha;g.globalAlpha*=a;g.drawIm
   for(let j=4;j<h-3;j+=5)if(random()>.42){a.fillStyle=pick(['#a3bfdb85','#f3c08f92','#d0b5dd82']);a.fillRect(x+2+random()*(w-4),320-h+j,1.4,1.2)}
  }
 }
-const scenery=[];
-function add(pos,x,type,extra={}){scenery.push({pos,x,type,...extra})}
-for(let p=26;p<END+660;p+=37){
- const zone=section(p).id;
- if(zone==='tunnel'){
-  add(p,-3.55,'ceiling');add(p,2.7,'ceiling');
-  if(Math.round(p/37)%3===0){add(p,-6.6,'tunnelMark');add(p,6.6,'tunnelMark')}
- }else{
-  add(p,-7.55,'lamp',{tint:zone==='bridge'?'teal':'warm'});
-  add(p+14,16.75,'lamp',{tint:zone==='city'?'ice':'warm'});
- }
-}
-const signs=[
- [73,'B','湾岸線','大井・空港方面'],[623,'B','空港中央','湾岸トンネル方面'],[1310,'B','湾岸トンネル','この先 トンネル'],
- [1838,'B','湾岸トンネル','出口 1.1 km'],[2685,'B','トンネル出口','臨海副都心方面'],
- [3170,'B','臨海副都心','台場・有明方面'],[3980,'B','臨海ジャンクション','左 C1都心環状　右 湾岸線'],
- [4840,'B','海上の橋','湾岸のビューポイント'],[5680,'B','湾岸線','港湾地区・東行き'],
- [6840,'B','コンテナ埠頭','東側の港湾地区'],[8350,'B','湾岸線','ビューポイントまで 0.7 km'],[8960,'B','湾岸ビューポイント','ドライブ終点'],
-];
-for(const [pos,num,title,sub] of signs)add(pos,0,'sign',{num,title,sub});
-for(const d of [810,1190,3395,4110,7480,8040])add(d,0,'overpass');
-add(TUNNEL.from,0,'portal');add(TUNNEL.to,0,'portal',{exit:true});
-for(const p of [4970,5430,5900,6325])add(p,0,'tower');
-for(let p=BRIDGE.from+30;p<BRIDGE.to;p+=32)add(p,0,'bridgeCable');
-for(let s=107;s<END+550;s+=24+random()*27){
- const zone=section(s).id;if(zone==='tunnel'||zone==='bridge')continue;
- for(const d of [-1,1]){
-  if(random()<.14)continue;
-  const x=d*(22+random()*22)+(d>0?12:0),city=zone==='city';
-  const h=city?9+random()*30:3.8+random()*10;
-  add(s,x,city?'box':random()<.52?'cargo':'box',{width:7+random()*16,height:h,depth:7+random()*22,coat:pick(['#3c4663','#2b4257','#37465d','#53546e','#455374','#283b54']),salt:Math.floor(random()*82)});
-  if(city||random()<.42)add(s+20,d*(62+random()*62),'box',{width:12+random()*28,height:city?15+random()*48:8+random()*28,depth:12+random()*43,coat:pick(['#293952','#364361','#424a67','#334762']),salt:Math.floor(random()*71)});
- }
-}
-for(const [p,x] of [[109,-31],[312,43],[424,-55],[601,58],[755,-38],[1080,69],[7010,-39],[7190,50],[7420,-62],[7775,62],[8110,-46],[8630,54]])add(p,x,'crane',{face:x<0?1:-1});
-for(const [s,o,h,w] of [[4860,-128,37,22],[5070,159,26,28],[5370,-173,62,27],[5580,224,41,28],[5970,-185,64,32],[6180,220,42,44],[6260,-129,36,38],[6500,172,51,38]])add(s,o,'quay',{height:h,width:w});
-scenery.sort((a,b)=>b.pos-a.pos);
-const sceneryByPath={bay:scenery,inner:scenery.filter(o=>o.pos<FORK)};
-{
- const objects=sceneryByPath.inner,rnd=seeded(147065);
- const stage=route('inner');
- const put=(pos,x,type,extra={})=>objects.push({pos,x,type,...extra});
- for(let p=FORK+27;p<stage.end+600;p+=31){
-  const z=terrainAt(p,'inner');
+function makeScenery(course){
+ const objects=[],rnd=seeded(147065),put=(pos,x,type,extra={})=>objects.push({pos,x,type,...extra});
+ for(let p=26;p<course.end+440;p+=35){
+  const z=terrainAt(p,course.id);
   if(z==='tunnel'){
    put(p,-3.55,'ceiling');put(p,2.7,'ceiling');
-   if(Math.floor(p/31)%4===0)put(p,6.6,'tunnelMark');
+   if(Math.floor(p/35)%3===0){put(p,-6.6,'tunnelMark');put(p,6.6,'tunnelMark')}
   }else{
-   put(p,-7.55,'lamp',{tint:z==='loop'?'ice':'violet'});
-   put(p+12,16.7,'lamp',{tint:z==='loop'?'teal':'warm'});
+   put(p,-7.55,'lamp',{tint:z==='bridge'?'teal':z==='canyon'?'violet':'warm'});
+   put(p+14,16.7,'lamp',{tint:z==='loop'||z==='city'?'ice':'warm'});
   }
  }
- for(const [pos,title,sub] of [
-  [4750,'都心連絡ランプ','高架・都心環状方面'],[5820,'ビル街入口','都心環状ルート'],[7300,'都心アンダーパス','この先 トンネル'],
-  [8120,'都心アンダーパス','環状ビュー方面'],[8880,'都心環状','高架区間へ'],[9540,'ナイトデッキ','タワーと都心の夜景'],
-  [11080,'都心環状','展望区間まで 1.1 km'],[12170,'都心ナイトデッキ','ドライブ終点'],
- ])put(pos,0,'sign',{num:'C1',title,sub});
- for(const pos of [5230,5910,6440,6860,7260,9360,10210,10740,11340])put(pos,0,'overpass',{level:pos===6440||pos===6860?6:0});
- for(const boundary of stage.sections.filter(z=>z.kind==='tunnel')){
-  put(boundary.from,0,'portal');put(boundary.to,0,'portal',{exit:true});
+ for(const z of course.sections){
+  if(z.kind==='tunnel'){put(z.from,0,'portal');put(z.to,0,'portal',{exit:true})}
+  const next=course.sections[course.sections.indexOf(z)+1];
+  if(next)put(z.to-148,0,'sign',{num:z.code,title:next.name.split(' → ')[0],sub:z.id==='city'?'11 台場線 / B 葛西方面':z.brief.split('。')[0]});
+  if(['city','canyon','loop','ramp'].includes(z.kind))for(let q=z.from+350;q<z.to-100;q+=401)put(q,0,'overpass',{level:Math.floor(q/401)%4===0?5:0});
  }
- const blocks=['#294766','#323758','#344363','#504160','#4a566f','#374775'];
- for(let d=FORK+42;d<stage.end+470;d+=27+rnd()*36){
-  const z=terrainAt(d,'inner');if(z==='tunnel')continue;
+ put(170,0,'sign',{num:'B',title:'大井南',sub:'東京港トンネル方面'});
+ put(course.end-65,0,'sign',{num:course.code,title:course.id==='bay'?'葛西JCT':'浜崎橋JCT',sub:'ドライブ終点'});
+ for(let d=90;d<course.end+360;d+=31+rnd()*28){
+  const z=terrainAt(d,course.id),city=z==='city'||z==='canyon'||z==='loop'||z==='ramp';
+  if(z==='tunnel'||z==='bridge')continue;
   for(const sign of [-1,1]){
-   const near=sign*(z==='canyon'?25+rnd()*19:40+rnd()*35)+(sign>0?10:0);
-   const mid=sign*(64+rnd()*112);
-   put(d,near,'box',{width:12+rnd()*16,height:15+rnd()*(z==='canyon'?52:33),depth:13+rnd()*16,coat:blocks[(rnd()*blocks.length)|0],salt:(rnd()*100)|0});
-   put(d+8,mid,'box',{width:17+rnd()*35,height:33+rnd()*78,depth:14+rnd()*36,coat:blocks[(rnd()*blocks.length)|0],salt:(rnd()*97)|0});
+   const near=sign*(24+rnd()*29)+(sign>0?9:0),mid=sign*(62+rnd()*105),chance=rnd();
+   const blocks=['#294766','#323758','#344363','#504160','#4a566f','#374775'];
+   put(d,near,city||chance>.52?'box':'cargo',{width:11+rnd()*16,height:city?13+rnd()*58:4+rnd()*13,depth:10+rnd()*23,coat:blocks[(rnd()*blocks.length)|0],salt:(rnd()*100)|0});
+   if(city||rnd()<.45)put(d+8,mid,'box',{width:16+rnd()*33,height:city?27+rnd()*82:7+rnd()*18,depth:14+rnd()*36,coat:blocks[(rnd()*blocks.length)|0],salt:(rnd()*97)|0});
+   if(!city&&chance<.075)put(d+13,sign*(47+rnd()*32),'crane',{face:-sign});
   }
  }
- put(10070,67,'cityTower');put(10780,-50,'cityTower');
- objects.sort((a,b)=>b.pos-a.pos);
+ if(course.id==='inner'){
+  const start=station('rainbow','inner'),end=station('rainbowWest','inner'),span=end-start;
+  for(const t of [.18,.86])put(start+t*span,0,'tower');
+  for(let t=start+19;t<end;t+=24)put(t,0,'bridgeCable',{start,span});
+  put(station('hamazaki','inner')+155,82,'cityTower');put(station('ichinohashi','inner')-245,64,'cityTower');
+ }
+ return objects.sort((a,b)=>b.pos-a.pos);
 }
+const sceneryByPath=Object.fromEntries(ROUTES.map(r=>[r.id,makeScenery(r)]));
 const activeRoute=()=>route(run.path);
 const laneSection=d=>section(d,run.path);
-const curve=d=>roadCurve(d,run.path);
 const height=d=>roadHeight(d,run.path);
 
-let at=0,x0=0,base=0,slope=0,y0=0,bank=0;
-const projection=new Map();
-function P(d,x,y=0){
- let p=projection.get(d);
- if(!p){const z=Math.max(NEAR,d-at),k=F/z;p=[CX+(curve(d)-x0-slope*z-run.x)*k,base+(EYE+y0-height(d))*k,k];projection.set(d,p)}
- return [p[0]+x*p[2],p[1]-y*p[2]+x*bank*p[2]];
+let at=0,base=0,bank=0,cam;
+const projection={bay:new Map(),inner:new Map()};
+function projectBase(d,id){
+ const cache=projection[id];
+ if(cache.has(d))return cache.get(d);
+ const p=roadPose(d,id),dx=p.x-cam.x,dn=p.n-cam.n;
+ const q={
+  x:dx*cam.fn-dn*cam.fx,z:dx*cam.fx+dn*cam.fn,
+  right:p.fn*cam.fn+p.fx*cam.fx,forward:p.fn*cam.fx-p.fx*cam.fn,
+  y:EYE+cam.h-roadHeight(d,id),
+ };
+ cache.set(d,q);
+ return q;
+}
+function P(d,x,y=0,id=run.path){
+ const p=projectBase(d,id),k=F/Math.max(NEAR,p.z+x*p.forward);
+ return [CX+(p.x+x*p.right)*k,base+(p.y-y+x*bank)*k];
 }
 function poly(pts,c,edge,w=1){
  g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=c;g.fill();
@@ -134,9 +110,10 @@ function lit(d,x,y,col,factor=1){
 }
 const midcols={dock:['#242a36','#1e2938'],city:['#272e40','#222e43'],east:['#252c3a','#202c3b'],ramp:['#252b42','#323f56'],canyon:['#211f37','#32344d'],loop:['#252b3e','#343e5c']};
 function alternateRamp(a,b,d){
- if(d<FORK+95||d>FORK+840)return;
+ if(d<FORK+45||d>FORK+840)return;
  const other=run.path==='bay'?'inner':'bay';
- const project=(l,x,y)=>P(l,x+roadCurve(l,other)-curve(l),y+roadHeight(l,other)-height(l));
+ if(projectBase(a,other).z<NEAR||projectBase(b,other).z<NEAR)return;
+ const project=(l,x,y)=>P(l,x,y,other);
  poly([project(a,-4.2,0),project(a,4.2,0),project(b,4.2,0),project(b,-4.2,0)],'#2b3650');
  for(const x of [-3.95,3.95])poly([project(a,x-.09,.05),project(a,x+.09,.05),project(b,x+.09,.05),project(b,x-.09,.05)],'#87a6b5');
  if(Math.floor(d/12)%2===0)line(project(a,0,.05),project(b,0,.05),'#b6cbd5');
@@ -301,10 +278,15 @@ function sceneryShape(o){
   return;
  }
  if(type==='bridgeCable'){
-  const heights=a=>{const t=((a-4970)%465+465)%465/465;return 7.0+12.4*Math.pow((t-.5)*2,2)};
+  const heights=a=>{
+   const t=clamp((a-o.start)/o.span,0,1);
+   if(t<.18)return 5+14*t/.18;
+   if(t>.86)return 5+14*(1-t)/.14;
+   return 7+12*Math.pow((t-.52)/.34,2);
+  };
   for(const k of [-9.62,18.77]){
    const h=heights(d);line(P(d,k,.6),P(d,k,h),'#69a4b9ac',clamp(104/z,.66,2.5));
-   line(P(d,k,h),P(d+32,k,heights(d+32)),'#a1e8e5',clamp(164/z,.74,3.0));
+   line(P(d,k,h),P(d+24,k,heights(d+24)),'#a1e8e5',clamp(164/z,.74,3.0));
    if(z<210)lit(d,k,h,'teal',.79);
   }
   return;
@@ -345,7 +327,11 @@ function sceneryShape(o){
  }
 }
 function roadView(){
- const near=at+NEAR,far=at+1060,points=[near,far],scenery=sceneryByPath[run.path];
+ const near=at+NEAR,scenery=sceneryByPath[run.path];
+ let far=at+960;
+ // Don't draw sections that have curled back behind the camera.
+ for(let d=at+65;d<far;d+=35)if(projectBase(d,run.path).z<NEAR+7){far=d-35;break}
+ const points=[near,far];
  for(let p=Math.ceil(near/3)*3;p<far;p+=p-at<112?3:p-at<440?6:11)points.push(p);
  for(const s of activeRoute().sections.slice(1))if(s.from>near&&s.from<far)points.push(s.from);
  points.sort((a,b)=>b-a);
@@ -442,12 +428,13 @@ function render(){
  g.setTransform(sx,0,0,sy,-(W-viewWidth)*sx/2,0);
  const shake=run.crash&&!reduce?Math.max(0,1-effectT/.66):0;
  g.translate(Math.sin(effectT*64)*13*shake,Math.cos(effectT*47)*7*shake);
- at=run.pos;x0=curve(at);y0=height(at);
- slope=(curve(at+1)-curve(at-1))/2;
+ at=run.pos;
+ const pose=roadPose(at,run.path);
+ cam={...pose,x:pose.x+pose.fn*run.x,n:pose.n-pose.fx*run.x,h:height(at)};
  const grade=(height(at+2)-height(at-2))/4;
  const sway=reduce?0:Math.sin(at*.225)*Math.min(1.5,run.speed*.055);
  base=CY+F*grade+sway;bank=reduce?0:clamp((run.lane*3.55-3.55-run.x)*.010,-.032,.032);
- projection.clear();
+ projection.bay.clear();projection.inner.clear();
  if(terrainAt(at,run.path)==='tunnel'){
   const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#343342');bg.addColorStop(.6,'#424256');bg.addColorStop(1,'#253749');
   g.fillStyle=bg;g.fillRect(0,0,W,H);
@@ -462,36 +449,56 @@ const input=k=>keys.has(k)||[...map.values()].includes(k)||(pulses[k]||0)>pNow()
 function n(id,s){const e=$(id);if(e.textContent!==String(s))e.textContent=s}
 function flag(id,on,label){$(id).setAttribute('aria-pressed',String(on));n(id,label)}
 function clear(){map.clear();keys.clear();for(const k in pulses)delete pulses[k];last=0;update(true)}
+const wheelControls={gas:0,brake:0,laneLeft:-1,laneRight:1};
+const driveDeck=$('gas').closest('.deck');
 const nativeTouch='ontouchstart' in window||navigator.maxTouchPoints>0;
-for(const k of ['gas','brake']){
- const b=$(k);
- const cancelTouch=e=>{if(e.cancelable)e.preventDefault()};
- // iOS may open the text selection callout even when pointerdown is cancelled.
- b.addEventListener('touchstart',e=>{
-  cancelTouch(e);if(paused||run.done)return;
-  for(const t of e.changedTouches)map.set('touch:'+t.identifier,k);
-  update(true);
- },{passive:false});
- b.addEventListener('touchmove',cancelTouch,{passive:false});
- const releaseTouches=e=>{
-  cancelTouch(e);let changed=false;
-  for(const t of e.changedTouches)changed=map.delete('touch:'+t.identifier)||changed;
-  if(changed)update(true);
- };
- b.addEventListener('touchend',releaseTouches,{passive:false});
- b.addEventListener('touchcancel',releaseTouches,{passive:false});
- b.addEventListener('selectstart',e=>e.preventDefault());
- b.addEventListener('pointerdown',e=>{if(paused||run.done||e.button!==0||(nativeTouch&&e.pointerType==='touch'))return;e.preventDefault();map.set(e.pointerId,k);try{b.setPointerCapture(e.pointerId)}catch{}update(true)});
- b.addEventListener('lostpointercapture',e=>{if(map.delete(e.pointerId))update(true)});
- b.addEventListener('contextmenu',e=>e.preventDefault());
- b.addEventListener('click',e=>{if(e.detail===0&&!paused&&!run.done){pulses[k]=pNow()+240;update(true)}});
+const controlAt=target=>target?.closest?.('#gas, #brake, #laneLeft, #laneRight');
+function startPress(button,id){
+ if(!button||button.disabled||paused||run.done)return;
+ const key=button.id,direction=wheelControls[key];
+ if(direction)move(direction);
+ else {map.set(id,key);update(true)}
+}
+function move(d){if(!paused&&!run.done){laneChange(run,d);update(true)}}
+// Touch presses are handled per changed finger. A second finger does not rely
+// on the synthetic click that Safari/Chromium can suppress during multitouch.
+driveDeck.addEventListener('touchstart',event=>{
+ let driving=false;
+ for(const touch of event.changedTouches){
+  const button=controlAt(touch.target)??controlAt(document.elementFromPoint(touch.clientX,touch.clientY));
+  if(!button)continue;
+  driving=true;startPress(button,'touch:'+touch.identifier);
+ }
+ if(driving&&event.cancelable)event.preventDefault();
+},{passive:false});
+driveDeck.addEventListener('touchmove',event=>{
+ if([...event.changedTouches].some(touch=>controlAt(touch.target)||map.has('touch:'+touch.identifier))&&event.cancelable)event.preventDefault();
+},{passive:false});
+const endTouches=event=>{
+ let changed=false;
+ for(const touch of event.changedTouches)changed=map.delete('touch:'+touch.identifier)||changed;
+ if(changed)update(true);
+};
+for(const type of ['touchend','touchcancel'])window.addEventListener(type,endTouches);
+for(const [id,direction] of Object.entries(wheelControls)){
+ const button=$(id);
+ for(const type of ['selectstart','contextmenu','dragstart'])button.addEventListener(type,event=>event.preventDefault());
+ button.addEventListener('pointerdown',event=>{
+  if(event.button!==0||(nativeTouch&&event.pointerType==='touch')||button.disabled||paused||run.done)return;
+  event.preventDefault();startPress(button,event.pointerId);
+  if(!direction)try{button.setPointerCapture(event.pointerId)}catch{}
+ });
+ button.addEventListener('lostpointercapture',event=>{if(map.delete(event.pointerId))update(true)});
+ button.addEventListener('click',event=>{
+  if(event.detail!==0||button.disabled||paused||run.done)return;
+  if(direction)move(direction);
+  else {pulses[id]=pNow()+240;update(true)}
+ });
 }
 function remove(e){if(map.delete(e.pointerId))update(true)}
 window.addEventListener('pointerup',remove);window.addEventListener('pointercancel',remove);
 window.addEventListener('blur',clear);
 document.addEventListener('visibilitychange',()=>{clear();wake()});
-function move(d){if(!paused&&!run.done){laneChange(run,d);update(true)}}
-$('laneLeft').addEventListener('click',()=>move(-1));$('laneRight').addEventListener('click',()=>move(1));
 function cruise(){run.cruise=!run.cruise;update(true)}
 $('cruise').addEventListener('click',cruise);
 window.addEventListener('keydown',e=>{
@@ -542,21 +549,50 @@ function soundFrame(){
  b.frequency.setTargetAtTime(48+run.speed*1.1,t,.13);
  ga.gain.setTargetAtTime(off?0:.01+run.speed*.0014,t,.13);gb.gain.setTargetAtTime(off?0:.008+run.speed*.001,t,.13);
 }
+const allRoadPoints=ROUTES.flatMap(r=>track(r.id));
+const mapMinX=Math.min(...allRoadPoints.map(p=>p.x)),mapMaxX=Math.max(...allRoadPoints.map(p=>p.x));
+const mapMaxN=Math.max(...allRoadPoints.map(p=>p.n)),mapMinN=Math.min(...allRoadPoints.map(p=>p.n));
+const mapScale=Math.min((480-100)/(mapMaxX-mapMinX),(425-68)/(mapMaxN-mapMinN));
+function mapPoint(p){return [240+(p.x-(mapMaxX+mapMinX)/2)*mapScale,212.5+((mapMaxN+mapMinN)/2-p.n)*mapScale]}
+function routePath(points){return points.map((p,i)=>(i?'L':'M')+mapPoint(p).map(v=>v.toFixed(2)).join(' ')).join(' ')}
+function initRouteMap(){
+ $('routeCommon').setAttribute('d',routePath(track('bay').filter(p=>p.d<=FORK)));
+ for(const r of ROUTES)$('route-'+r.id).setAttribute('d',routePath(track(r.id).filter(p=>p.d>=FORK)));
+ const ns='http://www.w3.org/2000/svg';
+ const flags=[
+  ['bay',0,'大井南',13,-3],['bay',FORK,'有明JCT',7,21],
+  ['bay',station('tatsumi'),'辰巳',-8,-13],['bay',route('bay').end,'葛西',12,3],
+  ['inner',station('rainbow','inner')+410,'レインボーブリッジ',33,16,'end'],
+  ['inner',station('hamazaki','inner'),'浜崎橋',13,13],
+  ['inner',station('tanimachi','inner'),'谷町',-11,3],
+  ['inner',station('takebashi','inner'),'竹橋',10,15],
+  ['inner',station('edobashi','inner'),'江戸橋',13,-5],
+ ];
+ for(const [id,d,label,dx,dy,align] of flags){
+  const [x,y]=mapPoint(trackPoint(d,id)),group=document.createElementNS(ns,'g');
+  const pin=document.createElementNS(ns,'circle'),name=document.createElementNS(ns,'text');
+  pin.setAttribute('cx',x);pin.setAttribute('cy',y);pin.setAttribute('r',label==='有明JCT'?'5':'3.4');
+  name.setAttribute('x',x+dx);name.setAttribute('y',y+dy);
+  name.setAttribute('text-anchor',align??(dx<0?'end':'start'));
+  name.textContent=label;group.append(pin,name);$('routeStops').append(group);
+ }
+}
+initRouteMap();
+syncStarts();
 function clock(s){const r=Math.round(s);return Math.floor(r/60)+'分'+String(r%60).padStart(2,'0')+'秒'}
 function update(force=false){
  const tick=Math.floor(run.t*10);if(!force&&tick===lastTick&&(!run.done||resultSent))return;lastTick=tick;
  const course=activeRoute(),zone=laneSection(run.pos),ahead=lead(run),gap=ahead?ahead.pos-run.pos:Infinity,v=Math.round(run.speed*3.6);
  n('speed',v);$('speed').dataset.warn=String(v>zone.limit);
  n('limit',zone.limit);n('gap',gap>999?'—':Math.round(gap));n('left',((course.end-run.pos)/1000).toFixed(2));
- n('roadStatus',course.code+'　'+zone.name);n('brief',zone.brief);
+ n('roadStatus',zone.code+'　'+zone.name);n('brief',zone.brief);
  const beforeFork=run.pos<FORK&&!run.done;
  $('course').disabled=!beforeFork;
- n('routeHint',beforeFork?'臨海JCTまで '+((FORK-run.pos)/1000).toFixed(1)+' km · 分岐先を選べます':course.course+' · 出発区間で再選択');
+ n('routeHint',beforeFork?'有明JCTまで '+((FORK-run.pos)/1000).toFixed(1)+' km · 分岐先を選べます':course.course+' · 出発区間で再選択');
  const map=$('routeMap');map.dataset.route=run.path;
- const x=run.pos<FORK?36+run.pos/FORK*196:232+(run.pos-FORK)/(course.end-FORK)*335;
- const y=run.pos<FORK?59:59+(run.path==='inner'?-33:33)*clamp((x-232)/90,0,1);
+ const [x,y]=mapPoint(trackPoint(run.pos,run.path));
  $('routePin').setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+')');
- n('routeReadout',course.course+' · '+(run.pos/1000).toFixed(1)+' / '+(course.end/1000).toFixed(1)+' km');
+ n('routeReadout',course.course+' · '+distanceKm(run.pos)+' / '+distanceKm(course.end)+' km');
  flag('cruise',run.cruise,run.cruise?'巡航 ON':'巡航 OFF');flag('pause',paused,paused?'再開':'一時停止');flag('sound',!muted,muted?'音 OFF':'音 ON');
  $('laneLeft').disabled=run.lane===0||paused||run.done;$('laneRight').disabled=run.lane===2||paused||run.done;
  $('gas').disabled=paused||run.done;$('brake').disabled=paused||run.done;
@@ -564,7 +600,7 @@ function update(force=false){
  [...$('laneDots').children].forEach((e,i)=>e.classList.toggle('lit',i===run.lane));
  const warning=paused?'一時停止中':run.crash?'衝突 · 走行終了':run.done?'ドライブ終了':run.feedback&&run.t-run.lastFeedback<2.7?run.feedback:gap<13?'車間が詰まっています':'';
  $('notice').hidden=!warning;$('notice').dataset.crash=String(!!run.crash);n('notice',warning);
- const progress=$('progress');progress.setAttribute('aria-valuemax',String(course.end));progress.setAttribute('aria-valuenow',String(Math.round(run.pos)));progress.firstElementChild.style.width=run.pos/activeRoute().end*100+'%';
+ const progress=$('progress');progress.setAttribute('aria-valuemax',String(Math.round(course.end)));progress.setAttribute('aria-valuenow',String(Math.round(run.pos)));progress.firstElementChild.style.width=run.pos/activeRoute().end*100+'%';
  if(run.done&&!resultSent&&(!run.crash||effectT>=3.35||reduce)){
   resultSent=true;$('result').hidden=false;
   n('resultTitle',run.crash?'衝突で走行終了':course.course+' 完走');

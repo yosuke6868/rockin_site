@@ -427,23 +427,37 @@ test('driving, flying, observation, and local shared services still start', asyn
   });
 });
 
-test('mobile touch holds the accelerator without selecting text or swiping away', async () => {
+test('mobile touch steers while holding the accelerator and never selects a button label', async () => {
   await withPage({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true }, async (page, go) => {
     const cdp = await page.context().newCDPSession(page);
-    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
-      type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 0 }],
-    });
+    const dispatch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
+    const touch = (type, x, y) => dispatch(type, ...(type === 'touchEnd' ? [] : [{x,y,id:0}]));
     await go('/bayshore');
     const accelerator = page.locator('#gas');
+    const right = page.locator('#laneRight');
     await accelerator.scrollIntoViewIfNeeded();
-    const gas = await accelerator.boundingBox();
-    await touch('touchStart', gas.x + gas.width / 2, gas.y + gas.height / 2);
+    const center = async (el,id) => {const b=await el.boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2,id}};
+    const gas = await center(accelerator,0), steer = await center(right,1);
+    await dispatch('touchStart',gas);
     await page.waitForFunction(() => document.getElementById('gas').dataset.active === 'true');
-    // Keep contact beyond a normal tap, as on a mobile long press.
+    await dispatch('touchStart',gas,steer);
+    await page.waitForFunction(() => document.querySelector('#laneDots i:last-child').classList.contains('lit'));
+    // Keep both fingers down past the long-press threshold.
     await page.waitForTimeout(700);
     assert.equal(await accelerator.getAttribute('data-active'), 'true');
     assert.equal(await page.evaluate(() => window.getSelection().toString()), '');
-    await touch('touchEnd');
+    for(const id of ['laneLeft','laneRight']){
+      assert.deepEqual(await page.locator('#'+id).evaluate(e=>[
+        getComputedStyle(e).userSelect,
+        ...['selectstart','contextmenu'].map(type=>e.dispatchEvent(new Event(type,{bubbles:true,cancelable:true}))),
+      ]),['none',false,false]);
+    }
+    // Cancel a steering finger independently and verify the other contact stays latched.
+    await page.locator('#laneRight').evaluate(e=>e.dispatchEvent(new TouchEvent('touchcancel',{
+      bubbles:true,changedTouches:[new Touch({identifier:1,target:e})],
+    })));
+    assert.equal(await accelerator.getAttribute('data-active'), 'true');
+    await dispatch('touchEnd');
     await page.waitForFunction(() => document.getElementById('gas').dataset.active === 'false');
     assert.equal(new URL(page.url()).pathname, '/bayshore');
 
@@ -564,16 +578,18 @@ test('both driver branches have their own starts and readable route map on mobil
   const before=await progress.getAttribute('aria-valuenow');
   await page.locator('#course').selectOption('inner');
   assert.equal(await progress.getAttribute('aria-valuenow'),before,'branch choice preserves distance');
-  assert.equal(await progress.getAttribute('aria-valuemax'),'12200');
+  assert.equal(await progress.getAttribute('aria-valuemax'),'23518');
   assert.equal(await page.locator('#routeMap').getAttribute('data-route'),'inner');
+  assert.ok(await page.locator('#route-inner').evaluate(p=>p.getTotalLength()>500));
+  assert.match(await page.locator('#routeStops').textContent(),/有明JCT.*レインボーブリッジ/);
   await page.locator('#spawn').selectOption('canyon');
   assert.equal(await page.locator('#course').isDisabled(),true);
-  assert.match(await page.locator('#roadStatus').textContent(),/C1.*高層ビル/);
+  assert.match(await page.locator('#roadStatus').textContent(),/C1.*浜崎橋JCT.*一ノ橋JCT/);
   await page.locator('#spawn').selectOption('junction');
   await page.locator('#course').selectOption('bay');
   await page.locator('#spawn').selectOption('bridge');
-  assert.match(await page.locator('#roadStatus').textContent(),/海上の橋/);
-  assert.equal(await progress.getAttribute('aria-valuemax'),'9000');
+  assert.match(await page.locator('#roadStatus').textContent(),/荒川湾岸橋.*葛西JCT/);
+  assert.equal(await progress.getAttribute('aria-valuemax'),'11609');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
  });
 });

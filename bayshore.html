@@ -3,33 +3,35 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1422"><title>湾岸線ナイトドライブ | Mentor Desk</title>
-<meta name="description" content="運転席から首都高湾岸線をモチーフにした夜の港、トンネル、橋を走るブラウザドライブ。"><link rel="stylesheet" href="/bayshore.css"><link rel="stylesheet" href="/experience.css"></head>
+<meta name="description" content="運転席から首都高の実際の道路線形に沿って、大井南から葛西、または台場線経由で都心環状線を走る夜のブラウザドライブ。"><link rel="stylesheet" href="/bayshore.css"><link rel="stylesheet" href="/experience.css"></head>
 <body><!-- SHARED_HEADER -->
 <main id="bayshoreApp" class="experience experience--sim">
 <header class="experience-heading">
- <div class="experience-identity"><p class="eyebrow">BAYSHORE EXPRESSWAY · NIGHT DRIVE</p><h1>湾岸線ナイトドライブ</h1><p class="experience-subtitle">運転席視点 · 湾岸線 9.0 km / 都心環状 12.2 km</p></div>
+ <div class="experience-identity"><p class="eyebrow">BAYSHORE EXPRESSWAY · NIGHT DRIVE</p><h1>湾岸線ナイトドライブ</h1><p class="experience-subtitle">大井南から有明JCTへ · 湾岸線 / 都心環状</p></div>
  <a class="experience-switch" href="/train">乗り物変更</a>
 </header>
 <section class="sim experience-stage" aria-label="ドライブの運転席">
  <div class="top experience-toolbar"><div class="drive-pickers">
- <div class="spawn"><label for="course">分岐先</label><select id="course"><option value="bay">湾岸線・海上橋</option><option value="inner">都心環状・高架</option></select></div>
- <div class="spawn"><label for="spawn">出発区間</label><select id="spawn"><option value="dock">埠頭の灯り</option><option value="tunnel">湾岸トンネル</option><option value="city">臨海ジャンクション</option><option value="junction">分岐の手前</option><option value="bridge">海上の橋</option><option value="east">東のコンテナ埠頭</option></select></div></div><div class="actions"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="reset" type="button">やり直す</button></div></div>
- <div class="wind experience-view"><canvas id="dash" width="1100" height="610" aria-label="車の運転席。車線、先行車、トンネル、湾岸の夜景が流れます。"></canvas><div id="roadStatus" class="road-status">B　埠頭の灯り</div><div id="notice" class="notice" hidden></div><noscript>走るにはJavaScriptを有効にしてください。</noscript></div>
- <dl class="gauges experience-readouts"><div><dt>速度</dt><dd><strong id="speed">63</strong><small>km/h</small></dd></div><div><dt>目安速度</dt><dd><strong id="limit">80</strong><small>km/h</small></dd></div><div><dt>先行車との距離</dt><dd><strong id="gap">36</strong><small>m</small></dd></div><div><dt>残り</dt><dd><strong id="left">8.99</strong><small>km</small></dd></div></dl>
- <div class="deck experience-controls"><div class="lanes" role="group" aria-label="車線変更"><button type="button" id="laneLeft" aria-label="左車線へ">◀</button><div id="laneDots" aria-hidden="true"><i></i><i class="lit"></i><i></i></div><button type="button" id="laneRight" aria-label="右車線へ">▶</button></div><div class="pedals"><button type="button" id="brake" class="brake">ブレーキ</button><button type="button" id="gas" class="gas">アクセル</button></div><button id="cruise" type="button" aria-pressed="true">巡航 ON</button></div>
- <div id="progress" role="progressbar" aria-label="コース進捗" aria-valuemin="0" aria-valuemax="9000" aria-valuenow="0"><i></i></div>
+ <div class="spawn"><label for="course">分岐先</label><select id="course"><option value="bay">湾岸・葛西</option><option value="inner">台場・C1</option></select></div>
+ <div class="spawn"><label for="spawn">出発区間</label><select id="spawn"><option value="dock">大井南 → 大井</option><option value="tunnel">東京港トンネル</option><option value="city">臨海副都心 → 有明JCT</option><option value="junction">分岐の手前</option></select></div></div><div class="actions"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="reset" type="button">やり直す</button></div></div>
+ <div class="wind experience-view"><canvas id="dash" width="1100" height="610" aria-label="車の運転席。車線、先行車、トンネル、湾岸の夜景が流れます。"></canvas><div id="roadStatus" class="road-status">B　大井南 → 大井</div><div id="notice" class="notice" hidden></div><noscript>走るにはJavaScriptを有効にしてください。</noscript></div>
+ <dl class="gauges experience-readouts"><div><dt>速度</dt><dd><strong id="speed">63</strong><small>km/h</small></dd></div><div><dt>目安速度</dt><dd><strong id="limit">80</strong><small>km/h</small></dd></div><div><dt>先行車との距離</dt><dd><strong id="gap">36</strong><small>m</small></dd></div><div><dt>残り</dt><dd><strong id="left">11.60</strong><small>km</small></dd></div></dl>
+ <div class="deck experience-controls"><div class="lanes" role="group" aria-label="車線変更"><button type="button" id="laneLeft" aria-label="左車線へ"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg></button><div id="laneDots" aria-hidden="true"><i></i><i class="lit"></i><i></i></div><button type="button" id="laneRight" aria-label="右車線へ"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button></div><div class="pedals"><button type="button" id="brake" class="brake">ブレーキ</button><button type="button" id="gas" class="gas">アクセル</button></div><button id="cruise" type="button" aria-pressed="true">巡航 ON</button></div>
+ <div id="progress" role="progressbar" aria-label="コース進捗" aria-valuemin="0" aria-valuemax="11609" aria-valuenow="0"><i></i></div>
 </section>
 <section class="panel route-panel" aria-labelledby="routeTitle">
  <div class="route-top"><div><p class="eyebrow">BAY AREA · ROUTE MAP</p><h2 id="routeTitle">ルートマップ</h2></div><p id="routeReadout"></p></div>
- <svg id="routeMap" viewBox="0 0 610 123" role="img" aria-label="埠頭からトンネルを抜けて臨海ジャンクションで都心環状と湾岸線に分かれる路線図。丸印は現在地。">
-  <path class="route-common" d="M36 59H232"/><path class="route-inner" d="M232 59L322 26H567"/><path class="route-bay" d="M232 59L322 92H567"/>
-  <g class="route-stops"><circle cx="36" cy="59" r="4"/><circle cx="105" cy="59" r="4"/><circle cx="232" cy="59" r="5"/><circle cx="567" cy="26" r="4"/><circle cx="567" cy="92" r="4"/></g>
-  <g class="route-labels"><text x="36" y="44">埠頭</text><text x="105" y="44">トンネル</text><text x="232" y="83" text-anchor="middle">臨海JCT</text><text x="334" y="18">C1 都心環状・高架</text><text x="334" y="114">B 湾岸線・海上橋</text></g>
-  <g id="routePin" transform="translate(36 59)"><circle r="8"/><circle r="2.4"/></g>
+ <svg id="routeMap" viewBox="0 0 480 425" role="img" aria-label="北が上の実線形マップ。大井南から有明JCTを通り、葛西か、台場線を経て都心環状線を一周。丸印は現在地。">
+  <g class="route-north" aria-hidden="true"><text x="444" y="33" text-anchor="middle">N</text><path d="M444 40v20m-5-13 5-7 5 7"/></g>
+  <path class="route-common" id="routeCommon"/><path class="route-inner" id="route-inner"/><path class="route-bay" id="route-bay"/>
+  <g id="routeStops" class="route-stops"></g>
+  <g id="routePin" transform="translate(125 391)"><circle r="7"/><circle r="2.4"/></g>
  </svg>
- <p id="routeHint">臨海JCTまでは、走行中に分岐先を変えられます。</p>
+ <ul class="route-key" aria-label="凡例"><li>共通区間</li><li>湾岸線</li><li>台場線・都心環状線</li></ul>
+ <p id="routeHint">有明JCTまでは、走行中に分岐先を変えられます。</p>
+ <p class="map-source">出典は<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N06-2025.html">国土交通省「国土数値情報 高速道路時系列データ（2025年版）」</a>です。道路中心線を抜粋・加工しています（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。</p>
 </section>
 <section class="panel result" id="result" hidden tabindex="-1" aria-labelledby="resultTitle"><div><p class="eyebrow">DRIVE REPORT</p><h2 id="resultTitle">湾岸ドライブ完走</h2></div><p id="summary"></p><button type="button" id="again">もう一度走る</button></section>
-<div class="notes"><section class="panel"><h2>運転のしかた</h2><p>左右ボタンで車線変更。アクセルとブレーキは長押しです。巡航ONなら先行車に合わせて減速します。「分岐先」は臨海JCTまで変更できます。すぐ分岐を試すなら出発区間を「分岐の手前」に。衝突すると事故演出のあと走行終了です。</p><details><summary>PCの操作</summary><p>矢印キーの左右で車線変更、上でアクセル、下でブレーキ。Cで巡航を切り替えます。</p></details></section><section class="panel"><h2>今の区間</h2><p id="brief"></p><p>首都高湾岸線の雰囲気をモチーフにした架空のコースです。</p></section></div>
+<div class="notes"><section class="panel"><h2>運転のしかた</h2><p>左右ボタンで車線変更。アクセルやブレーキを押したまま、左右ボタンも押せます。巡航ONなら先行車に合わせて減速します。「分岐先」は有明JCTまで変更できます。すぐ分岐を試すなら出発区間を「分岐の手前」に。衝突すると事故演出のあと走行終了です。</p><details><summary>PCの操作</summary><p>矢印キーの左右で車線変更、上でアクセル、下でブレーキ。Cで巡航を切り替えます。</p></details></section><section class="panel"><h2>今の区間</h2><p id="brief"></p><p>道路の平面形状は実データに基づき、分岐の細部、車線、勾配、景観はゲーム用に簡略化しています。</p></section></div>
 <footer class="experience-footer"><span>BAYSHORE NIGHT DRIVE</span><a href="/">ホームへ戻る</a></footer>
 </main><script type="module" src="/bayshore.js"></script></body></html>

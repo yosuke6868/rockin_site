@@ -1,46 +1,100 @@
+import {SHUTO_COORDS,ROAD_ANCHORS} from './bayshore-map.mjs';
+
 export const LANES=[-3.55,0,3.55];
-export const SECTIONS=[
- {id:'dock',name:'埠頭の灯り',from:0,to:1650,limit:80,brief:'クレーンとコンテナ列が見える港湾区間'},
- {id:'tunnel',name:'湾岸トンネル',from:1650,to:2980,limit:70,brief:'低い天井に照明が一直線に続く'},
- {id:'city',name:'臨海ジャンクション',from:2980,to:4620,limit:75,brief:'高層ビルと頭上の分岐標識'},
- {id:'bridge',name:'海上の橋',from:4620,to:6590,limit:80,brief:'港の灯りを見渡す長い海上区間'},
- {id:'east',name:'東のコンテナ埠頭',from:6590,to:9000,limit:80,brief:'トラックが行き交う広い港湾道路'},
-];
-export const END=SECTIONS.at(-1).to;
-export const TUNNEL=SECTIONS[1];
-export const BRIDGE=SECTIONS[3];
-export const FORK=BRIDGE.from;
-const INNER=[
- ...SECTIONS.slice(0,3),
- {id:'ramp',name:'都心連絡ランプ',from:FORK,to:5680,limit:65,brief:'湾岸線から左に分かれ、街を見下ろす高架へ登る'},
- {id:'canyon',name:'高層ビルの谷間',from:5680,to:7850,limit:65,brief:'近くに迫るガラスのビルと、何層にも重なる高架道路'},
- {id:'inner-tunnel',name:'都心アンダーパス',from:7850,to:9100,limit:60,brief:'暖色の照明が続く短い地下区間',kind:'tunnel'},
- {id:'loop',name:'都心環状・夜景デッキ',from:9100,to:12200,limit:70,brief:'タワーを右手に都心の灯りが広がる高架区間'},
-];
-export const ROUTES=[
- {id:'bay',code:'B',name:'湾岸線',course:'湾岸線・海上橋',sections:SECTIONS,end:END},
- {id:'inner',code:'C1',name:'都心環状',course:'都心環状・高架',sections:INNER,end:INNER.at(-1).to},
-];
-export const route=id=>ROUTES.find(r=>r.id===id)??ROUTES[0];
-export const startsFor=id=>[...route(id).sections.slice(0,3),{id:'junction',name:'分岐の手前',from:FORK-320},...route(id).sections.slice(3)];
+const metres=6371008.8*Math.PI/180;
+const [lon0,lat0]=SHUTO_COORDS.shared[0], lonScale=metres*Math.cos(lat0*Math.PI/180);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ease=t=>t*t*(3-2*t);
 const band=(d,a,b)=>ease(clamp((d-a)/(b-a),0,1));
+function makeTrack(coords){
+ let d=0;
+ return coords.map(([lon,lat],i)=>{
+  const x=(lon-lon0)*lonScale,n=(lat-lat0)*metres;
+  if(i){const [u,v]=coords[i-1];d+=Math.hypot((lon-u)*lonScale,(lat-v)*metres)}
+  return {x,n,d,lon,lat};
+ });
+}
+export const TRACKS={
+ bay:makeTrack([...SHUTO_COORDS.shared,...SHUTO_COORDS.bay.slice(1)]),
+ inner:makeTrack([...SHUTO_COORDS.shared,...SHUTO_COORDS.inner.slice(1)]),
+};
+export const track=id=>TRACKS[id==='inner'?'inner':'bay'];
+export function station(name,id='bay'){
+ const [lon,lat]=ROAD_ANCHORS[name], match=track(id).find(p=>p.lon===lon&&p.lat===lat);
+ if(!match)throw new Error('Road anchor is not on route: '+name+' / '+id);
+ return match.d;
+}
+export const FORK=station('ariake');
+const ends={bay:TRACKS.bay.at(-1).d,inner:TRACKS.inner.at(-1).d};
+const marks=(id,name,from,to,limit,brief,kind,code='B')=>({id,name,from,to,limit,brief,kind,code});
+const COMMON=[
+ marks('dock','大井南 → 大井',0,station('oi'),80,'大井ふ頭を北へ。東京港トンネルへ向かいます。','dock'),
+ marks('tunnel','東京港トンネル',station('oi'),station('rinkaifukutoshin'),70,'大井から臨海副都心へ抜けるトンネル区間。','tunnel'),
+ marks('city','臨海副都心 → 有明JCT',station('rinkaifukutoshin'),FORK,75,'有明JCTで湾岸線の葛西方面と11号台場線に分かれます。','city'),
+];
+export const SECTIONS=[
+ ...COMMON,
+ marks('ariake','有明 → 東雲JCT',FORK,station('shinonome'),80,'湾岸線をそのまま東へ。先に晴海線が分岐します。','east'),
+ marks('east','東雲JCT → 辰巳JCT',station('shinonome'),station('tatsumi'),80,'辰巳JCTで深川線が合流する区間。','east'),
+ marks('shinkiba','辰巳JCT → 新木場',station('tatsumi'),station('arakawa'),80,'東へ進むと荒川が見えてきます。','east'),
+ marks('bridge','荒川湾岸橋 → 葛西JCT',station('arakawa'),ends.bay,80,'荒川を渡って葛西JCTへ。湾岸線コースの終点です。','bridge'),
+];
+const si=name=>station(name,'inner');
+const INNER=[
+ ...COMMON,
+ marks('ramp','有明JCT → 台場',FORK,si('rainbow'),60,'11号台場線へ。台場を抜け、レインボーブリッジへ向かいます。','ramp','11'),
+ marks('rainbow','レインボーブリッジ',si('rainbow'),si('rainbowWest'),60,'東京港を渡る区間。芝浦へ向かいます。','bridge','11'),
+ marks('shibaura','橋の西側 → 芝浦JCT',si('rainbowWest'),si('shibaura'),60,'橋を降り、1号羽田線の都心方向に合流します。','ramp','11'),
+ marks('haneda','芝浦JCT → 浜崎橋JCT',si('shibaura'),si('hamazaki'),60,'1号羽田線を北へ。浜崎橋JCTからC1に入ります。','canyon','1'),
+ marks('canyon','浜崎橋JCT → 一ノ橋JCT',si('hamazaki'),si('ichinohashi'),60,'C1を芝公園方面へ。ビルの間を西へ進みます。','canyon','C1'),
+ marks('tanimachi','一ノ橋JCT → 谷町JCT',si('ichinohashi'),si('tanimachi'),60,'麻布から六本木を回り、北へ進みます。','canyon','C1'),
+ marks('miyakezaka','谷町JCT → 三宅坂JCT',si('tanimachi'),si('miyakezaka'),60,'都心環状線の西側を北上します。','loop','C1'),
+ marks('takebashi','三宅坂JCT → 竹橋JCT',si('miyakezaka'),si('takebashi'),60,'皇居の北側を東へ回り込みます。','loop','C1'),
+ marks('edobashi','竹橋JCT → 江戸橋JCT',si('takebashi'),si('edobashi'),60,'神田橋を経て日本橋方面へ。','canyon','C1'),
+ marks('kyobashi','江戸橋JCT → 京橋JCT',si('edobashi'),si('kyobashi'),60,'都心環状線の東側を南へ進みます。','canyon','C1'),
+ marks('shiodome','京橋JCT → 汐留JCT',si('kyobashi'),si('shiodome'),60,'銀座を抜けて汐留へ向かいます。','canyon','C1'),
+ marks('loop','汐留JCT → 浜崎橋JCT',si('shiodome'),ends.inner,60,'浜崎橋JCTに戻り、都心環状線を1周して終了します。','loop','C1'),
+];
+export const END=ends.bay;
+export const TUNNEL=COMMON[1];
+export const BRIDGE=SECTIONS.at(-1);
+export const ROUTES=[
+ {id:'bay',code:'B',name:'湾岸線',course:'湾岸線 → 葛西',sections:SECTIONS,end:END},
+ {id:'inner',code:'C1',name:'都心環状',course:'台場線 → C1一周',sections:INNER,end:ends.inner},
+];
+export const route=id=>id==='inner'?ROUTES[1]:ROUTES[0];
+export const distanceKm=d=>(d/1000).toFixed(1);
+export const startsFor=id=>[...COMMON,{id:'junction',name:'分岐の手前',from:FORK-320},...route(id).sections.slice(3)];
 export function section(d,id='bay'){
  const list=route(id).sections;
  return list.find(s=>d<s.to)??list.at(-1);
 }
-export const terrainAt=(d,id)=>{const z=section(d,id);return z.kind??z.id};
-export function roadCurve(d,id='bay'){
- const shared=-63*band(d,120,730)+87*band(d,960,1590)-41*band(d,1830,2530)+107*band(d,3120,3770)-124*band(d,3730,4500);
- if(id==='inner')return shared-145*band(d,FORK,FORK+740)+109*band(d,5570,6320)+73*band(d,6480,7160)-107*band(d,7280,7950)-28*band(d,7950,8840)+155*band(d,9240,10250)-177*band(d,10420,11600);
- return shared+61*band(d,4940,5810)-75*band(d,6130,6900)+97*band(d,7350,8240)-46*band(d,8260,8860);
+export const terrainAt=(d,id)=>section(d,id).kind;
+
+export function trackPoint(d,id='bay'){
+ const line=track(id);
+ let low=0,high=line.length-1;
+ while(high-low>1){const m=(low+high)>>1;if(line[m].d<=d)low=m;else high=m}
+ const a=line[low],b=line[high],t=(d-a.d)/(b.d-a.d);
+ return {x:a.x+t*(b.x-a.x),n:a.n+t*(b.n-a.n)};
 }
+export function roadPose(d,id='bay'){
+ // The SVG keeps the surveyed vertices. In the cockpit, blend a short
+ // stretch of centreline so schematic junction joins drive as curves.
+ const p=trackPoint(d,id),a=trackPoint(d-36,id),b=trackPoint(d+36,id);
+ const c=trackPoint(d-18,id),e=trackPoint(d+18,id);
+ const length=Math.hypot(b.x-a.x,b.n-a.n)||1;
+ return {
+  x:(a.x+b.x+2*(c.x+p.x+e.x))/8,n:(a.n+b.n+2*(c.n+p.n+e.n))/8,
+  fx:(b.x-a.x)/length,fn:(b.n-a.n)/length,
+ };
+}
+const rainbowStart=si('rainbow'),rainbowEnd=si('rainbowWest');
 export function roadHeight(d,id='bay'){
- const small=.79*Math.sin(d*.0042)+.29*Math.cos(d*.011);
- const shared=small-11*band(d,1370,1790)+11*band(d,2700,3140)+21*band(d,4300,5040);
- if(id==='inner')return shared+9*band(d,FORK,5500)-42*band(d,7200,7980)+41*band(d,8850,9640)-9*band(d,11170,12150);
- return shared-21*band(d,6110,6850);
+ // Illustrative grades only. The national centreline data is two-dimensional.
+ const tunnel=-13*band(d,TUNNEL.from-250,TUNNEL.from+200)+13*band(d,TUNNEL.to-210,TUNNEL.to+220);
+ if(id==='inner')return tunnel+42*band(d,rainbowStart-700,rainbowStart+80)-35*band(d,rainbowEnd-65,rainbowEnd+830);
+ return tunnel+14*band(d,BRIDGE.from-440,BRIDGE.from+130)-9*band(d,BRIDGE.to-440,BRIDGE.to);
 }
 export function chooseRoute(r,id){
  if(!ROUTES.some(x=>x.id===id)||r.pos>=FORK||r.done)return false;

@@ -1,16 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {makeDrive,section,advance,lead,laneChange,roadCurve,roadHeight,SECTIONS,END,FORK,route,chooseRoute,startsFor,terrainAt} from '../bayshore-sim.mjs';
-test('route has five continuous stretches including real changes in elevation',()=>{
+import {makeDrive,section,advance,lead,laneChange,roadPose,roadHeight,station,track,trackPoint,TUNNEL,distanceKm,SECTIONS,END,FORK,route,chooseRoute,startsFor,terrainAt} from '../bayshore-sim.mjs';
+test('the Bayshore course follows the real junction sequence and turns east toward Kasai',()=>{
  for(const [i,s] of SECTIONS.entries()) {assert.equal(section(s.from).id,s.id);if(i)assert.equal(s.from,SECTIONS[i-1].to)}
- assert.equal(section(1800).id,'tunnel');assert.ok(roadHeight(2180)<-10);assert.ok(roadHeight(5410)>20);
- assert.notEqual(roadCurve(700),roadCurve(4000));
+ assert.equal(distanceKm(END),'11.6');
+ assert.ok(roadHeight((TUNNEL.from+TUNNEL.to)/2)<-10);
+ assert.ok(roadPose(100).fn>.7,'heads north at Oi-minami');
+ assert.ok(roadPose(station('tatsumi')+180).fx>.7,'heads east after Tatsumi');
+ assert.ok(track('bay').length>80);
+ assert.ok(station('ariake')<station('shinonome')&&station('shinonome')<station('tatsumi')&&station('tatsumi')<station('arakawa'));
 });
 test('cruise follows the car ahead and can finish the full route',()=>{
  const d=makeDrive();
  assert.ok(lead(d).pos-d.pos>32);
- for(let i=0;i<16000&&!d.done;i++)advance(d,.04);
- assert.equal(d.done,true);assert.equal(d.pos,END);assert.equal(d.sections.size,5);assert.equal(d.touches,0);
+ for(let i=0;i<26000&&!d.done;i++)advance(d,.04);
+ assert.equal(d.done,true);assert.equal(d.pos,END);assert.equal(d.sections.size,SECTIONS.length);assert.equal(d.touches,0);
 });
 test('lane changes reject an occupied gap and ease into a clear lane',()=>{
  const d=makeDrive();d.cars=[{...d.cars[0],pos:d.pos+5,lane:0,x:-3.55}];
@@ -44,20 +48,36 @@ test('the branch can be chosen before the fork without restarting the drive',()=
  assert.equal(chooseRoute(d,'bay'),false);
  assert.equal(d.path,'inner');
 });
-test('the city branch joins seamlessly, has distinct scenery terrain and finishes at 12.2 km',()=>{
+test('both paths agree through Ariake and the Rainbow Bridge course completes one real C1 lap',()=>{
  const city=route('inner');
- assert.equal(city.end,12200);
+ assert.equal(distanceKm(city.end),'23.5');
  for(let i=1;i<city.sections.length;i++)assert.equal(city.sections[i].from,city.sections[i-1].to);
- assert.equal(terrainAt(8300,'inner'),'tunnel');assert.equal(terrainAt(8300,'bay'),'east');
- for(const fn of [roadCurve,roadHeight]){
-  assert.equal(fn(FORK,'bay'),fn(FORK,'inner'));
-  assert.ok(Math.abs(fn(FORK+.03,'bay')-fn(FORK+.03,'inner'))<.0001);
-  assert.notEqual(fn(FORK+1100,'bay'),fn(FORK+1100,'inner'));
- }
+ assert.deepEqual(track('bay').filter(p=>p.d<=FORK),track('inner').filter(p=>p.d<=FORK));
+ assert.deepEqual(trackPoint(FORK,'bay'),trackPoint(FORK,'inner'));
+ const a=trackPoint(FORK+750,'bay'),b=trackPoint(FORK+750,'inner');
+ assert.ok(Math.hypot(a.x-b.x,a.n-b.n)>700);
+ const bridge=station('rainbow','inner')+410;
+ assert.equal(terrainAt(bridge,'inner'),'bridge');
+ assert.equal(terrainAt(bridge,'bay'),'east');
+ assert.ok(roadPose(bridge,'inner').fx<-.45,'crosses toward Shibaura');
+ assert.ok(roadHeight(bridge,'inner')>35);
+ const cycleStart=trackPoint(station('hamazaki','inner'),'inner');
+ const cycleEnd=trackPoint(city.end,'inner');
+ assert.ok(Math.hypot(cycleStart.x-cycleEnd.x,cycleStart.n-cycleEnd.n)<.01);
  assert.ok(startsFor('inner').some(s=>s.id==='canyon'));
  assert.ok(!startsFor('inner').some(s=>s.id==='bridge'));
  const d=makeDrive('dock',undefined,'inner');
- for(let i=0;i<22000&&!d.done;i++)advance(d,.04);
+ for(let i=0;i<50000&&!d.done;i++)advance(d,.04);
  assert.equal(d.done,true);assert.equal(d.pos,city.end);assert.equal(d.crash,null);
  assert.deepEqual([...d.sections],city.sections.map(s=>s.id));
+});
+
+test('the cockpit rounds surveyed junction vertices without taking a different route',()=>{
+ for(const id of ['bay','inner']){
+  for(let d=0;d<route(id).end;d+=8){
+   const original=trackPoint(d,id),p=roadPose(d,id),next=roadPose(d+8,id);
+   assert.ok(Math.hypot(original.x-p.x,original.n-p.n)<24,'stays close to mapped centreline');
+   assert.ok(p.fx*next.fx+p.fn*next.fn>Math.cos(20*Math.PI/180),'view changes smoothly');
+  }
+ }
 });
