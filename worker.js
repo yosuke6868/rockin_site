@@ -24,11 +24,6 @@ export { Aquarium } from './aquarium-store.js';
 // Deployment retry: publish the shared CUTIE voting feature (2026-12-02).
 export { CutieVotes } from './cutie-votes.js';
 import home from './index.html';
-import homeBayshore from './home-media/bayshore.webp';
-import homeFlight from './home-media/flight.webp';
-import homeTrain from './home-media/train.webp';
-import homeShibuya from './home-media/shibuya.webp';
-import homeAquarium from './home-media/aquarium.webp';
 import sharedHeader from './header.html';
 import game from './game.html';
 import lexicon from './lexicon.html';
@@ -37,14 +32,6 @@ import travel from './travel.html';
 import fortune from './fortune.html';
 import cutie from './cutie.html';
 import dashboard from './coaching.html';
-
-const homeMedia = {
-  '/home-media/bayshore.webp': homeBayshore,
-  '/home-media/flight.webp': homeFlight,
-  '/home-media/train.webp': homeTrain,
-  '/home-media/shibuya.webp': homeShibuya,
-  '/home-media/aquarium.webp': homeAquarium,
-};
 
 const APP_ID = '6010149';
 const REPO = 'https://api.github.com/repos/yosuke6868/mentor-desk-data';
@@ -119,11 +106,6 @@ function validBoard(content) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
-    if (Object.hasOwn(homeMedia,url.pathname) && ['GET','HEAD'].includes(request.method)) {
-      return new Response(request.method==='HEAD'?null:homeMedia[url.pathname],{
-        headers:{'Content-Type':'image/webp','Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}
-      });
-    }
     if (['/bayshore','/bayshore/','/bayshore.html'].includes(url.pathname) && request.method==='GET') {
       return new Response(bayshore.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }

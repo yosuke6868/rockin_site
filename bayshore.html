@@ -7,6 +7,14 @@
 <body><!-- SHARED_HEADER -->
 <main id="bayshoreApp">
 <header class="drive-head"><div><p class="eyebrow">BAYSHORE EXPRESSWAY · NIGHT DRIVE</p><h1>湾岸線ナイトドライブ</h1></div><span>運転席視点 · 約9 km</span></header>
+<nav class="local-route vehicle-route" aria-label="乗り物の移動">
+ <span class="local-route-label" aria-hidden="true">乗り物</span>
+ <span class="route-step" aria-current="page">車</span>
+ <span class="route-arrow" aria-hidden="true">→</span>
+ <a class="route-step" href="/train" aria-label="電車 夕暮れの運転席">電車</a>
+ <span class="route-arrow" aria-hidden="true">→</span>
+ <a class="route-step" href="/flight" aria-label="飛行機 東京ナイトフライト">飛行機</a>
+</nav>
 <section class="sim" aria-label="ドライブの運転席">
  <div class="top"><div class="spawn"><label for="spawn">出発区間</label><select id="spawn"><option value="dock">埠頭の灯り</option><option value="tunnel">湾岸トンネル</option><option value="city">臨海ジャンクション</option><option value="bridge">海上の橋</option><option value="east">東のコンテナ埠頭</option></select></div><div class="actions"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="reset" type="button">やり直す</button></div></div>
  <div class="wind"><canvas id="dash" width="1100" height="610" aria-label="車の運転席。車線、先行車、トンネル、湾岸の夜景が流れます。"></canvas><div id="roadStatus" class="road-status">B　埠頭の灯り</div><div id="notice" class="notice" hidden></div><noscript>走るにはJavaScriptを有効にしてください。</noscript></div>
