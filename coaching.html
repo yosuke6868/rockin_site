@@ -299,8 +299,41 @@ html[data-theme="letter"] .hero-diorama.scene-letter{display:block}
 .ogiri-feedback{width:100%;font-size:14px;overflow-wrap:anywhere}.ogiri-feedback:empty{display:none}
 .ogiri-tools button:disabled{opacity:.6;cursor:default;transform:none}
 .item.ogiri-added{outline:2px solid var(--lime);outline-offset:4px}
+/* Put the next action first visually, with the record controls close at hand. */
+.coaching-page{--desk-page-width:var(--desk-wide);padding-inline:0;padding-bottom:42px}
+.coaching-page .heading{gap:12px;padding-block:0 10px;margin-block:clamp(16px,2.6vw,30px) 10px;align-items:end}
+.coaching-page .heading h1{font-size:clamp(1.35rem,3.8vw,2.45rem);text-wrap:pretty}
+.coaching-page .heading .primary,.coaching-page #addOgiri,.coaching-page #newLog{min-height:44px;font-size:.875rem}
+.coaching-page .ogiri-tools{gap:7px 10px;margin:0 0 10px;padding:5px 9px}
+.coaching-page .ogiri-feedback:empty{display:none}
+.coaching-page .hero{min-height:136px}
+.coaching-page .hero h2{text-wrap:pretty}
+.coaching-page #guidance{max-width:42em;overflow-wrap:anywhere}
+.coaching-page .metrics{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:10px 0 14px;
+ border:1px solid var(--line);border-radius:10px;background:var(--line);overflow:hidden;
+}
+.coaching-page .metric{min-width:0;box-shadow:none;border:0;border-radius:0;justify-content:space-between;padding:8px 12px}
+.coaching-page .metric span{white-space:normal;line-height:1.35}
+.coaching-page .grid{gap:14px}
+.coaching-page .panel{min-width:0}
+.coaching-page .row h2{font-size:1.125rem}
+.coaching-page #filters{gap:4px}
+.coaching-page #filters button{min-height:44px;font-size:.8125rem}
+.coaching-page .item select,.coaching-page .item .link,.coaching-page .entry .link{min-height:44px;font-size:.875rem}
+.coaching-page .item h3{font-size:.9375rem;line-height:1.5;overflow-wrap:anywhere}
+.coaching-page .empty{text-wrap:pretty}
+.coaching-page .templategrid button{min-height:44px;font-size:.875rem}
+.coaching-page .templategrid small{font-size:.8125rem}
+#modal .actions button{min-height:44px}
+@media(max-width:520px){
+ .coaching-page .heading h1{font-size:1.2rem}
+ .coaching-page .item select{max-width:100%;font-size:1rem}
+ .coaching-page .metric{display:grid;gap:4px;padding:8px}
+ .coaching-page .metric span{font-size:.75rem}
+}
 </style><!-- SHARED_HEADER -->
-<main><div class="heading"><h1>ｼｮﾌﾀﾛｳの育成ボード</h1><button class="primary" id="add">＋ 課題を追加</button></div>
+<main class="desk-page coaching-page"><div class="heading desk-masthead"><div><p class="desk-label">MENTORING NOTES</p><h1>ｼｮﾌﾀﾛｳの育成ボード</h1></div><button class="primary" id="add">＋ 課題を追加</button></div>
 <section class="ogiri-tools" aria-label="大喜利課題の追加"><button type="button" id="addOgiri">大喜利課題を追加</button><small id="ogiriCount"></small><p class="ogiri-feedback" id="ogiriFeedback" role="status" aria-live="polite"></p><button type="button" id="viewOgiri" hidden>追加した課題を見る</button></section>
 <section class="hero"><canvas aria-hidden="true" id="terrain"></canvas><div class="theme-scene" aria-hidden="true"><i class="scene-cloud"></i><i class="scene-block">?</i><i class="scene-pipe"></i><i class="scene-arches"></i><i class="scene-fries"><b></b><b></b><b></b><b></b><b></b></i><i class="scene-sun"></i><i class="scene-tree"></i></div><svg class="hero-illustration" viewBox="70 70 460 450" aria-hidden="true" focusable="false"><g class="hero-diorama scene-american"><path d="M120 182h360v230H120z" fill="#fff8e6" stroke="#173c58" stroke-width="8" /><path d="M120 220h360m-360 65h360m-360 65h360" stroke="#bd293e" stroke-width="26" /><path d="M120 182h153v151H120z" fill="#173c58" /><g fill="#fff8e6"><path d="m160 205 5 13 14 1-11 9 3 14-11-8-12 8 4-14-11-9 14-1zm62 0 5 13 14 1-11 9 3 14-11-8-12 8 4-14-11-9 14-1zm-31 58 5 13 14 1-11 9 3 14-11-8-12 8 4-14-11-9 14-1z" /></g><rect x="160" y="365" width="280" height="108" rx="50" fill="#173c58" stroke="#f3e5c9" stroke-width="7" /><text x="300" y="408" text-anchor="middle" fill="#fff8e6" font-size="27" font-family="sans-serif" font-weight="900" letter-spacing="4">GOOD TIMES</text><text x="300" y="441" text-anchor="middle" fill="#f3c66f" font-size="18" font-family="monospace" letter-spacing="5">PLAY • MAKE</text><path d="M150 165h300M185 145h230" stroke="#bd293e" stroke-width="5" /><circle cx="476" cy="155" r="16" fill="#d6a640" /></g>
 <g class="hero-diorama scene-halloween"><circle cx="375" cy="201" r="95" fill="#f5cc7b" /><path d="M172 162q24-28 40 0l20-27 4 45 35 12-37 9-13 26-16-26-40-9 38-12-7-32zM390 294q20-20 30 0l20-20 0 30 25 10-30 6-8 19-10-20-30-5 25-10-4-24z" fill="#170f28" /><path d="M285 286q-10-56 33-67" fill="none" stroke="#8caa55" stroke-width="17" /><ellipse cx="300" cy="375" rx="151" ry="110" fill="#ed7d28" stroke="#be4b23" stroke-width="5" /><ellipse cx="300" cy="375" rx="95" ry="110" fill="#f69632" stroke="#c76227" stroke-width="4" /><ellipse cx="300" cy="375" rx="44" ry="110" fill="#ffa23e" stroke="#d17628" stroke-width="4" /><path d="m220 345 44-25 5 48zm116-25 44 25-49 23zM218 401l34 12 20-13 28 25 28-25 20 13 34-12q-75 100-164 0" fill="#251335" /><g fill="#b9dd75"><circle cx="140" cy="315" r="5" /><circle cx="475" cy="410" r="6" /><path d="M110 245h22m-11-11v22" stroke="#b9dd75" stroke-width="3" /></g></g>
@@ -311,7 +344,7 @@ html[data-theme="letter"] .hero-diorama.scene-letter{display:block}
 <g class="hero-diorama scene-wa"><circle cx="300" cy="270" r="145" fill="#ad3e33" /><path d="M95 420Q190 220 300 420Q410 220 505 420" fill="#28483d" /><g fill="none" stroke="#f0e8d6" stroke-width="2"><path d="M75 433Q190 240 305 433T535 433M75 449Q190 256 305 449T535 449M75 465Q190 272 305 465T535 465M75 481Q190 288 305 481T535 481" /></g><path d="M125 200Q185 140 245 200M380 170h95m-65-16h40" fill="none" stroke="#ad3e33" stroke-width="3" /><circle cx="465" cy="155" r="8" fill="#ad3e33" /></g>
 <g class="hero-diorama scene-mac"><path d="M156 263c0-148 288-148 288 0Z" fill="#e4af28" stroke="#a45a21" stroke-width="3" /><g stroke="#fff3c2" stroke-width="5" stroke-linecap="round"><path d="M225 203l9-5m40-19 5 7m46-1 10 4m39 18 6-6" /></g><path d="M153 292l35-10 37 18 38-18 39 18 38-18 37 18 36-18 35 10" fill="none" stroke="#62994c" stroke-width="21" /><path d="M162 327h276" stroke="#ba2029" stroke-width="21" stroke-linecap="round" /><path d="M164 353h272" stroke="#5e3320" stroke-width="29" stroke-linecap="round" /><path d="M182 367l115 41 104-41" fill="#f8cd3b" /><path d="M158 405h284q-2 58-70 58H228q-68 0-70-58" fill="#e4af28" /><path d="M112 205l-24-18m405 125 23-4m-42 116 18 20" stroke="#ba2029" stroke-width="5" stroke-linecap="round" /></g>
 <g class="hero-diorama scene-christmas"><path d="M300 148l-95 140h47L167 398h266l-85-110h47Z" fill="#487f61" stroke="#a6ceb0" stroke-width="2" /><path d="M286 397h28v63h-28z" fill="#b28a5e" /><path d="m300 108 10 23 25 2-19 17 6 25-22-13-22 13 6-25-19-17 25-2z" fill="#f3cb77" /><g fill="#f3cb77"><circle cx="275" cy="257" r="9" /><circle cx="333" cy="319" r="10" /><circle cx="249" cy="360" r="8" /></g><g fill="#c95857"><circle cx="322" cy="235" r="8" /><circle cx="277" cy="318" r="9" /><circle cx="369" cy="370" r="7" /></g><path d="M202 461h70v-51h-70z" fill="#a13f4a" /><path d="M236 410v51m-34-25h70" stroke="#f3cb77" stroke-width="5" /><g fill="#fff3df"><circle cx="154" cy="217" r="4" /><circle cx="432" cy="196" r="5" /><circle cx="465" cy="370" r="4" /><circle cx="149" cy="350" r="3" /></g></g>
-</svg><div class="hero-copy"><span class="eyebrow">● &nbsp; NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
+</svg><div class="hero-copy"><span class="eyebrow">NEXT ACTION</span><h2 id="focus"></h2><p id="guidance"></p></div><div class="achievement" id="achievement"><strong id="completionRate">0%</strong><small>課題の達成率</small></div></section>
 <div class="metrics"><div class="metric"><span>未完了の課題</span><b id="openCount"></b></div><div class="metric"><span>完了した課題</span><b id="doneCount"></b></div><div class="metric"><span>面談の記録</span><b id="logCount"></b></div></div>
 <p id="syncError" role="alert" hidden></p><div class="grid"><section class="panel"><div class="row"><h2>アクションプラン</h2></div><div class="nav" id="filters"></div><div id="tasks"></div></section>
 <section class="panel"><div class="row"><h2>面談ログ</h2><button id="newLog">＋ 記録</button></div><div id="logs"></div></section></div>

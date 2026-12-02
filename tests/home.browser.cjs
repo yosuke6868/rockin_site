@@ -324,6 +324,7 @@ test('each experience family shares heading, switch, frame, and toolbar geometry
               toolbar: rect('.experience-toolbar'),
               view: rect('.experience-view'),
               radius: getComputedStyle(main.querySelector('.experience-stage')).borderTopLeftRadius,
+              sharedRadius: getComputedStyle(main).getPropertyValue('--experience-radius').trim(),
               status: main.querySelector('.observation-status')?.getBoundingClientRect().toJSON(),
               notes: main.querySelector('.observation-notes')?.getBoundingClientRect().toJSON(),
               notesHeading: main.querySelector('.observation-notes-heading')?.getBoundingClientRect().toJSON(),
@@ -332,7 +333,7 @@ test('each experience family shares heading, switch, frame, and toolbar geometry
             };
           });
           assert.equal(layout.width, width, route);
-          assert.equal(layout.radius, '12px', route);
+          assert.equal(layout.radius, layout.sharedRadius, route);
           assert.ok(layout.heading.bottom <= layout.stage.top && layout.toolbar.bottom <= layout.view.top + 1, route);
           assert.ok(layout.switch.right <= layout.heading.right && layout.switch.height >= 44, route);
           assert.ok(Math.abs(layout.canvas.width - layout.view.width) <= 1 && Math.abs(layout.canvas.height - layout.view.height) <= 1, route);
@@ -469,5 +470,99 @@ test('mobile touch holds the accelerator without selecting text or swiping away'
     await touch('touchEnd');
     await page.waitForTimeout(120);
     assert.equal(new URL(page.url()).pathname, '/');
+  });
+});
+
+test('the mobile shell fits all fourteen pages and primary controls at 320–430px', async () => {
+  for (const width of [320, 375, 430]) {
+    await withPage({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, async (page, go) => {
+      for (const [route, control] of [
+        ['/', '.hero-actions .cta'], ['/game', '[data-dir="0,1"]'], ['/lab', '#start'],
+        ['/travel', '#spin'], ['/fortune', '#draw'], ['/coaching', '#add'],
+        ['/lexicon', '#random'], ['/cutie', '.fan-tabs a:first-child'],
+        ...destinations.slice(0, 6).map(route => [route, '.experience-switch']),
+      ]) {
+        await go(route);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, route);
+        assert.equal(await page.locator('main h1').count(), 1, route);
+        const box = await page.locator(control).boundingBox();
+        assert.ok(box && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, route);
+        assert.ok(box.y + box.height <= 667, route + ' primary action starts within the first viewport');
+      }
+    });
+  }
+});
+
+test('small tools and the word archive retain their interactions after layout changes', async () => {
+  await withPage({ viewport: { width: 375, height: 667 }, isMobile: true, reducedMotion: 'reduce' }, async (page, go) => {
+    await go('/lab');
+    await page.locator('[data-mode="color"]').click();
+    await page.locator('#start').click();
+    assert.equal(await page.locator('#colors button').count(), 4);
+    assert.equal(await page.locator('#reactionArea').isVisible(), false);
+    await page.locator('[data-mode="memory"]').click();
+    assert.equal(await page.locator('#memoryArea').isVisible(), true);
+    assert.equal(await page.locator('#colorArea').isVisible(), false);
+    await go('/travel');
+    await page.locator('#region').selectOption({ label: '北海道' });
+    await page.locator('#spin').click();
+    await page.locator('#mapLink').waitFor();
+    assert.equal(await page.locator('#destination').textContent(), '北海道');
+    assert.match(await page.locator('#history').textContent(), /北海道/);
+    await page.reload();
+    assert.match(await page.locator('#history').textContent(), /北海道/);
+    await go('/fortune');
+    await page.locator('#draw').click();
+    await page.locator('#fortuneGrade').waitFor();
+    assert.match(await page.locator('#fortuneGrade').textContent(), /吉/);
+    assert.equal(await page.locator('#luckGrid .luck').count(), 3);
+    await go('/lexicon');
+    await page.locator('#search').fill('ふす');
+    assert.ok(await page.locator('#words .word').count() < 17);
+    await page.getByRole('button', { name: 'ふすの解説を読む', exact: true }).click();
+    assert.equal(await page.locator('#detailTitle').textContent(), 'ふす');
+    await page.locator('#close').click();
+    assert.equal(await page.locator('#detail').isVisible(), false);
+  });
+});
+
+test('desktop controls are beside the drone board and viewing mode uses the full window', async () => {
+  await withPage({ viewport: { width: 1440, height: 820 }, reducedMotion: 'reduce' }, async (page, go) => {
+    await go('/game');
+    const board = await page.locator('#board').boundingBox();
+    const deck = await page.locator('.drone-console').boundingBox();
+    assert.ok(board.x + board.width < deck.x && deck.y + deck.height < 820);
+    for (const route of ['/aquarium', '/savanna', '/shibuya']) {
+      await go(route);
+      await page.locator('[data-watch-enter]').click();
+      const view = await page.locator('.observation-view').boundingBox();
+      assert.equal(view.height, 820, route);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#siteHeader').isVisible(), true, route);
+    }
+  });
+});
+
+test('the coaching edit sheet and both voting lists still work in isolated storage', async () => {
+  await withPage({ viewport: { width: 320, height: 667 }, isMobile: true, reducedMotion: 'reduce' }, async (page, go) => {
+    await go('/coaching');
+    await page.locator('#add').click();
+    await page.locator('#editor [name="title"]').fill('画面の確認');
+    await page.locator('#editor [name="goal"]').fill('見出しと操作が読める状態にする');
+    await page.getByRole('button', { name: '保存', exact: true }).click();
+    assert.equal(await page.locator('#tasks h3').textContent(), '画面の確認');
+    await page.locator('#tasks select').selectOption('進行中');
+    await page.reload();
+    assert.equal(await page.locator('#tasks select').inputValue(), '進行中');
+
+    await go('/cutie');
+    for (const [kind, chart] of [['members', '#membersChart'], ['songs', '#songsChart']]) {
+      const vote = page.locator('[data-vote-kind="' + kind + '"][data-vote-id="0"]');
+      const initial = await page.locator(chart + ' .chart-label strong').first().innerText();
+      await vote.click();
+      await page.waitForFunction(({ chart, initial }) =>
+        document.querySelector(chart + ' .chart-label strong').textContent !== initial && !document.querySelector('#voteStatus').textContent.includes('送信中'),
+      { chart, initial });
+    }
   });
 });

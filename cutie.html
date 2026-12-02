@@ -13,8 +13,6 @@ a{color:inherit}
 button{font:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:3px solid #850044;outline-offset:3px}
 #siteHeader{background:#fff3fa!important;border-color:var(--edge)!important}
-#siteHeader .site-nav{grid-template-columns:auto minmax(0,1fr)}
-#siteHeader .site-links{grid-column:auto;min-width:0;overflow-x:auto;scrollbar-width:thin}
 #themeButton,[hidden]{display:none!important}
 .fan-wrap{max-width:1080px;margin:auto;padding:0 24px}
 .fan-hero{
@@ -125,7 +123,6 @@ h1 small{display:block;font:850 clamp(.95rem,3vw,1.35rem)/1.35 system-ui,sans-se
 .fan-footer p{margin:5px 0}
 .heart-line{display:flex;align-items:center;gap:10px;color:var(--lime);font-size:1rem;letter-spacing:.15em}
 .heart-line::before,.heart-line::after{content:'';height:4px;flex:1;border-radius:8px;background:repeating-linear-gradient(120deg,#ff86c0 0 6px,#ffcde6 6px 11px)}
-@media(max-width:800px){#siteHeader .site-links{grid-column:1/-1}}
 @media(max-width:700px){
  .fan-wrap{padding:0 12px}.fan-hero{margin-top:10px;padding:15px 9px 11px;border-radius:17px}
  .fan-hero::before,.fan-hero::after{top:14%}.members{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -133,8 +130,55 @@ h1 small{display:block;font:850 clamp(.95rem,3vw,1.35rem)/1.35 system-ui,sans-se
 }
 @media(max-width:400px){.song-ballot{gap:8px}.song-vote{padding:8px}.official{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Pink editorial spread: concentrate the decoration in the heading and feature the band. */
+.fan-wrap{width:min(calc(100% - 2 * var(--desk-gutter)),var(--desk-wide));padding:0}
+.fan-hero{
+ display:grid;gap:clamp(12px,2vw,26px);align-items:center;margin-block:clamp(12px,2.5vw,24px) 12px;
+ padding:clamp(12px,2.6vw,28px);border:1px solid var(--edge);border-radius:clamp(14px,2vw,22px);box-shadow:0 5px 0 #e879aa38;
+ background:radial-gradient(ellipse at 45% 18%,#fff9fc 0,transparent 69%),linear-gradient(140deg,#ffeafb,#ffcbe6);
+}
+.fan-hero::after{top:auto;bottom:0;right:3%;opacity:.45}
+.fan-hero::before{top:6%;opacity:.45}
+.fan-hero h1{
+ margin:10px 0 0;color:#aa0054;font-size:clamp(2.1rem,6.1vw,4.75rem);line-height:.99;letter-spacing:-.072em;
+ text-shadow:0 1px #fff,2px 3px #f9add2;text-wrap:balance;
+}
+.fan-hero h1 small{font-size:clamp(.9rem,2.4vw,1.12rem);letter-spacing:.035em;margin-top:9px}
+.fan-hero .overline{transform:none;box-shadow:none}
+.fan-hero .hero-note,.fan-hero .fan-about{text-wrap:pretty}
+.fan-hero .fan-tabs a{padding-inline:clamp(6px,1.6vw,12px);font-size:.8125rem;box-shadow:none}
+.fan-hero .fan-tabs a:first-child:not(:hover){background:#fff9fc;color:#8b0046}
+.fan-hero .group-photo{width:100%;min-width:0;margin:0;border-radius:11px;box-shadow:none}
+.fan-hero .group-photo img{aspect-ratio:3/2;object-fit:contain}
+.fan-hero .group-photo figcaption{padding:5px 3px}
+.fan-section{scroll-margin-top:0}
+.fan-section .section-head{background:transparent;border:0;border-bottom:1px solid var(--edge);box-shadow:none;border-radius:0;padding:0 0 10px}
+.vote-connection{background:var(--surface)}
+.fan-section .vote-chart,.fan-section :is(.member,.song-vote,.official a){border-color:var(--line);box-shadow:none}
+.fan-section .chart-row{font-variant-numeric:tabular-nums}
+.fan-section .chart-label{font-size:.9rem}
+.fan-section .vote-button{border-radius:8px}
+.fan-section .portrait{border-bottom-color:var(--member-color,var(--edge))}
+.members .member:nth-child(1){--member-color:#c08c05}
+.members .member:nth-child(2){--member-color:#df4360}
+.members .member:nth-child(3){--member-color:#47ad8c}
+.members .member:nth-child(4){--member-color:#4e72d7}
+.members .member:nth-child(5){--member-color:#df722e}
+.members .member:nth-child(6){--member-color:#60acd4}
+.members .member:nth-child(7){--member-color:#9c61c8}
+.members .member:nth-child(8){--member-color:#e45295}
+@media(min-width:801px){
+ .fan-hero{grid-template-columns:minmax(0,.94fr) minmax(0,1.15fr);text-align:start}
+ .fan-hero .fan-tabs{justify-content:start}
+ .fan-hero .fan-about{text-align:start}
+ .fan-section .vote-chart{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+}
+@media(max-width:800px){
+ .fan-hero .fan-about{margin-top:9px}
+ .fan-hero .hero-note{margin:7px 0 9px}
+}
 </style>
-<main class="fan-wrap"><section class="fan-hero"><p class="overline">UNOFFICIAL FAN ROOM</p><h1>CUTIE STREET<small>きゅーすと ♡ ファンルーム</small></h1><p class="hero-note">好きが増えると、毎日がちょっとピンクになる。</p><nav class="fan-tabs" aria-label="ページ内メニュー"><a href="#members">メンバー紹介</a><a href="#songs">曲ランキング</a><a href="#official">公式リンク</a></nav><figure class="group-photo"><img src="https://cutiestreet.asobisystem.com/static/fcopen/contents/top_image/1351/0b88bf904cb30090f47eed595863d38c.jpeg" alt="CUTIE STREETの8人" fetchpriority="high"><figcaption>Photo：CUTIE STREET 公式プロフィール</figcaption></figure><p class="fan-about">2024年8月、KAWAII LAB.からデビューした8人組。<br>コンセプトは「KAWAII MAKER」。<br>ここは、そんなきゅーすとを楽しむ非公式のファンルーム。</p></section>
+<main class="fan-wrap"><section class="fan-hero"><div class="fan-hero-copy"><p class="overline">UNOFFICIAL FAN ROOM</p><h1>CUTIE STREET<small>きゅーすと ♡ ファンルーム</small></h1><p class="hero-note">好きが増えると、毎日がちょっとピンクになる。</p><nav class="fan-tabs" aria-label="ページ内メニュー"><a href="#members">メンバー紹介</a><a href="#songs">曲ランキング</a><a href="#official">公式リンク</a></nav><p class="fan-about">2024年8月、KAWAII LAB.からデビューした8人組。<br>コンセプトは「KAWAII MAKER」。<br>ここは、そんなきゅーすとを楽しむ非公式のファンルーム。</p></div><figure class="group-photo"><img src="https://cutiestreet.asobisystem.com/static/fcopen/contents/top_image/1351/0b88bf904cb30090f47eed595863d38c.jpeg" alt="CUTIE STREETの8人" fetchpriority="high"><figcaption>Photo：CUTIE STREET 公式プロフィール</figcaption></figure></section>
 <aside class="vote-connection"><p id="voteStatus" role="status">投票サーバーに接続中…</p><button type="button" id="retryVotes">再接続</button></aside><section id="members" class="fan-section"><div class="section-head"><div><p class="overline">FIND YOUR FAVORITE</p><h2>8人の「かわいい」に会おう。</h2></div><p class="hint">何度でも♡で応援</p></div><div class="chart-heading"><h3>メンバー投票ランキング</h3><span id="membersTotal">読込中</span></div><ol class="vote-chart" id="membersChart" aria-label="メンバー得票数ランキング"></ol><p class="vote-help">同票は同順位。投票ボタンは連打しやすい固定順です。</p><div class="members"><article class="member"><div class="portrait"><img src="https://d1rjcmiyngzjnh.cloudfront.net/prod/public/fcopen/contents/information/1351/c379dc0d076f17997ede9e3ab1e305b8.jpg" alt="古澤里紗" loading="lazy" width="383" height="500"><span class="photo-fallback" aria-hidden="true">♡</span></div><div class="member-copy"><p class="reading">ふるさわ りさ</p><h3>古澤里紗</h3><p class="facts">2000.11.08 生まれ<br>熊本県出身</p><p class="color-label">担当カラー：黄色</p><button type="button" class="vote-button" data-vote-kind="members" data-vote-id="0" disabled>♡ 投票</button></div></article><article class="member"><div class="portrait"><img src="https://d1rjcmiyngzjnh.cloudfront.net/prod/public/fcopen/contents/information/1351/917ec30078b2f8ddf7f1caba3af21159.jpg" alt="佐野愛花" loading="lazy" width="383" height="500"><span class="photo-fallback" aria-hidden="true">♡</span></div><div class="member-copy"><p class="reading">さの あいか</p><h3>佐野愛花</h3><p class="facts">2000.11.26 生まれ<br>東京都出身</p><p class="color-label">担当カラー：赤</p><button type="button" class="vote-button" data-vote-kind="members" data-vote-id="1" disabled>♡ 投票</button></div></article><article class="member"><div class="portrait"><img src="https://d1rjcmiyngzjnh.cloudfront.net/prod/public/fcopen/contents/information/1351/ab82b5e721a994aadf0d715a14120290.jpg" alt="板倉可奈" loading="lazy" width="383" height="500"><span class="photo-fallback" aria-hidden="true">♡</span></div><div class="member-copy"><p class="reading">いたくら かな</p><h3>板倉可奈</h3><p class="facts">2001.11.11 生まれ<br>千葉県出身</p><p class="color-label">担当カラー：ミントグリーン</p><button type="button" class="vote-button" data-vote-kind="members" data-vote-id="2" disabled>♡ 投票</button></div></article><article class="member"><div class="portrait"><img src="https://d1rjcmiyngzjnh.cloudfront.net/prod/public/fcopen/contents/information/1351/1309166a70964a2bce00efb031d806a2.jpg" alt="増田彩乃" loading="lazy" width="383" height="500"><span class="photo-fallback" aria-hidden="true">♡</span></div><div class="member-copy"><p class="reading">ますだ あやの</p><h3>増田彩乃</h3><p class="facts">2003.05.26 生まれ<br>愛知県出身</p><p class="color-label">担当カラー：青</p><button type="button" class="vote-button" data-vote-kind="members" data-vote-id="3" disabled>♡ 投票</button></div></article><article class="member"><div class="portrait"><img src="https://d1rjcmiyngzjnh.cloudfront.net/prod/public/fcopen/contents/information/1351/8655ada4f29eed33cbe90efda51cff23.jpg" alt="川本笑瑠" loading="lazy" width="383" height="500"><span class="photo-fallback" aria-hidden="true">♡</span></div><div class="member-copy"><p class="reading">かわもと えみる</p><h3>川本笑瑠</h3><p class="facts">2002.04.22 生まれ<br>神奈川県出身</p><p class="color-label">担当カラー：オレンジ</p><button type="button" class="vote-button" data-vote-kind="members" data-vote-id="4" disabled>♡ 投票</button></div></article><article class="member"><div class="portrait"><img src="https://d1rjcmiyngzjnh.cloudfront.net/prod/public/fcopen/contents/information/1351/c0df5a7240ce320a3f11b922151da8bf.jpg" alt="梅田みゆ" loading="lazy" width="383" height="500"><span class="photo-fallback" aria-hidden="true">♡</span></div><div class="member-copy"><p class="reading">うめだ みゆ</p><h3>梅田みゆ</h3><p class="facts">2004.09.13 生まれ<br>熊本県出身</p><p class="color-label">担当カラー：水色</p><button type="button" class="vote-button" data-vote-kind="members" data-vote-id="5" disabled>♡ 投票</button></div></article><article class="member"><div class="portrait"><img src="https://d1rjcmiyngzjnh.cloudfront.net/prod/public/fcopen/contents/information/1351/1e156f98b2620260db2d4d7c274aa635.jpg" alt="真鍋凪咲" loading="lazy" width="383" height="500"><span class="photo-fallback" aria-hidden="true">♡</span></div><div class="member-copy"><p class="reading">まなべ なぎさ</p><h3>真鍋凪咲</h3><p class="facts">2004.06.28 生まれ<br>神奈川県出身</p><p class="color-label">担当カラー：紫</p><button type="button" class="vote-button" data-vote-kind="members" data-vote-id="6" disabled>♡ 投票</button></div></article><article class="member"><div class="portrait"><img src="https://d1rjcmiyngzjnh.cloudfront.net/prod/public/fcopen/contents/information/1351/3cc3c9cb6d6d7684b049db554553bff7.jpg" alt="桜庭遥花" loading="lazy" width="383" height="500"><span class="photo-fallback" aria-hidden="true">♡</span></div><div class="member-copy"><p class="reading">さくらば はるか</p><h3>桜庭遥花</h3><p class="facts">2006.01.29 生まれ<br>北海道出身</p><p class="color-label">担当カラー：ピンク</p><button type="button" class="vote-button" data-vote-kind="members" data-vote-id="7" disabled>♡ 投票</button></div></article></div></section>
 <div class="heart-line" aria-hidden="true">♡ ♡ ♡</div>
 <section id="songs" class="fan-section"><div class="section-head"><div><p class="overline">OUR FAVORITE TRACKS</p><h2>きゅーすと曲ランキング</h2></div><span id="songsTotal" class="hint">読込中</span></div><p class="ranking-note">みんなの累計票で決まるランキング。1人1日何回でも投票OK！公式ランキングではありません。</p><ol class="vote-chart" id="songsChart" aria-label="曲の得票数ランキング"></ol><p class="vote-help">曲を選んで応援。ボタンは固定順、棒グラフは得票順で更新します。</p><ul class="song-ballot" aria-label="曲への投票"><li class="song-vote"><h3>かわいいだけじゃだめですか？</h3><button type="button" class="vote-button" data-vote-kind="songs" data-vote-id="0" disabled>♡ 投票</button></li><li class="song-vote"><h3>きゅーすとのうた</h3><button type="button" class="vote-button" data-vote-kind="songs" data-vote-id="1" disabled>♡ 投票</button></li><li class="song-vote"><h3>ひたむきシンデレラ！</h3><button type="button" class="vote-button" data-vote-kind="songs" data-vote-id="2" disabled>♡ 投票</button></li><li class="song-vote"><h3>かわいいさがしてくれますか？</h3><button type="button" class="vote-button" data-vote-kind="songs" data-vote-id="3" disabled>♡ 投票</button></li><li class="song-vote"><h3>キュートなキューたい</h3><button type="button" class="vote-button" data-vote-kind="songs" data-vote-id="4" disabled>♡ 投票</button></li><li class="song-vote"><h3>ぷりきゅきゅ</h3><button type="button" class="vote-button" data-vote-kind="songs" data-vote-id="5" disabled>♡ 投票</button></li><li class="song-vote"><h3>ハロハロミライ</h3><button type="button" class="vote-button" data-vote-kind="songs" data-vote-id="6" disabled>♡ 投票</button></li><li class="song-vote"><h3>Shooting Star</h3><button type="button" class="vote-button" data-vote-kind="songs" data-vote-id="7" disabled>♡ 投票</button></li></ul><noscript>投票とライブランキングにはJavaScriptが必要です。</noscript></section>

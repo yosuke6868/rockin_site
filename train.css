@@ -3,8 +3,6 @@ html,body{margin:0;min-height:100%;background:#10162a}
 *{box-sizing:border-box}
 body{color:var(--ink);font:16px/1.48 system-ui,"Yu Gothic",sans-serif;background:radial-gradient(ellipse at 55% 16%,#29334f 0%,#151d34 43%,#10162a 82%)}
 body::before,body::after,[hidden],#themeButton{display:none!important}
-#siteHeader .site-nav{grid-template-columns:auto minmax(0,1fr);gap:10px}
-#siteHeader .site-links{min-width:0;overflow-x:auto}
 a{color:#a7e8ea;text-underline-offset:4px}
 button{min-height:42px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#1d2f49;color:var(--ink);font:750 .82rem/1.18 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 button:is(:hover,[aria-pressed=true]){background:#2c4763;border-color:#7ebfc6}
@@ -54,7 +52,6 @@ h1 span{display:inline-block;color:#b6c8df;font-size:clamp(.84rem,2vw,1.2rem);fo
 .result dl>div{background:#1b2b47;padding:7px;border-radius:8px}.result dt{font-size:.75rem;color:var(--muted)}.result dd{margin:0;font-weight:750}
 .result button{justify-self:start}
 footer{margin-top:10px;color:var(--muted)}
-@media(max-width:800px){#siteHeader .site-links{grid-column:1/-1}}
 @media(max-width:650px){
  .route-board{padding:4px;gap:4px}
  .route-name,.controls{gap:4px}.route-name{font-size:.79rem}.route-name span{font-size:.62rem}
