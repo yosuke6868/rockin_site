@@ -11,5 +11,21 @@
       "fallthrough": true
     }
   ],
-  "previews": {}
+  "previews": {},
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CUTIE_VOTES",
+        "class_name": "CutieVotes"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "cutie-votes-v1",
+      "new_sqlite_classes": [
+        "CutieVotes"
+      ]
+    }
+  ]
 }
