@@ -711,7 +711,7 @@ test('both bridges, the Minato Mirai panorama and a live Daikoku choice are reac
  });
 });
 
-test('crab maze keeps every cell visible, handles touch and keys, and saves a separate record', async () => {
+test('crab maze shows the target, denies an underscoring shortcut, and saves a qualifying record', async () => {
   await withPage({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' },
     async (page, go) => {
       await go('/crab');
@@ -720,6 +720,8 @@ test('crab maze keeps every cell visible, handles touch and keys, and saves a se
       assert.equal(await page.locator('.crab-cell:visible').count(), 99);
       assert.equal(await page.locator('.shell-value:visible').count(), 8);
       assert.equal(await page.locator('.goal-icon:visible').count(), 1);
+      assert.equal(await page.locator('.goal-lock:visible').count(), 1);
+      assert.equal(await value('target'), '10');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375);
       await page.evaluate(() => localStorage.setItem('explorer-best', '77'));
       await page.locator('[data-move="left"]').tap();
@@ -730,15 +732,26 @@ test('crab maze keeps every cell visible, handles touch and keys, and saves a se
       for (const key of [...Array(7).fill('Right'), 'Down', 'Down', 'Right', 'Right', 'Right']) {
         await page.keyboard.press('Arrow' + key);
       }
-      assert.equal(await page.locator('#result-title').textContent(), '巣穴に帰れた！');
+      assert.equal(await page.locator('#crab-result').isVisible(), false);
+      assert.match(await value('status'), /あと7点/);
+      assert.equal(await value('left'), '15');
       assert.equal(await value('score'), '3');
-      assert.equal(await value('best'), '3');
+      assert.equal(await value('best'), '—');
+      await page.locator('#crab-reset').tap();
+      await page.locator('#crab-board').focus();
+      const arrows = { r: 'ArrowRight', d: 'ArrowDown', u: 'ArrowUp' };
+      for (const direction of 'rrrddrrrrdddddrrduuuur') await page.keyboard.press(arrows[direction]);
+      assert.equal(await page.locator('.goal-lock:visible').count(), 0);
+      assert.equal(await page.locator('#result-title').textContent(), '巣穴に帰れた！');
+      assert.equal(await value('score'), '10');
+      assert.equal(await value('best'), '10');
       await page.reload();
       await page.waitForSelector('.crab-cell[data-crab="true"]');
-      assert.equal(await value('best'), '3');
+      assert.equal(await value('best'), '10');
       assert.equal(await page.evaluate(() => localStorage.getItem('explorer-best')), '77');
 
       await page.getByRole('button', { name: /第2ステージ/ }).tap();
+      assert.equal(await value('target'), '17');
       assert.equal(await value('best'), '—');
       for (const direction of ['down', 'down', 'right', 'right']) {
         await page.locator('[data-move="' + direction + '"]').tap();
@@ -762,6 +775,7 @@ test('crab maze pushes and undoes the rock, can reach a perfect route, and can r
     };
     assert.equal(await page.locator('.crab-cell .warp-mark:visible').count(), 4);
     assert.equal(await page.locator('.current-rock:visible').count(), 1);
+    assert.equal(await page.locator('#crab-target').textContent(), '23');
     assert.equal(await page.locator('[data-rock="true"]').getAttribute('data-cell'), '71');
     await play('Up','Right','Right','Down','Down','Down','Right','Right','Left','Right','Right','Down');
     assert.equal(await page.locator('[data-rock="true"]').getAttribute('data-cell'), '82');

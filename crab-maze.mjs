@@ -1,6 +1,6 @@
 // # is a reef, S is the starting beach, G is home, and digits are shell energy, matching letters are warp entrances, and O is a pushable rock.
 const stages = [
-  { id: 'sunny-inlet', name: 'ひだまりの入江', level: 'やさしい', budget: 28, rows: [
+  { id: 'sunny-inlet', name: 'ひだまりの入江', level: 'やさしい', target: 10, budget: 28, rows: [
     'S..2#.....4',
     '.##.#.###..',
     '....3...#..',
@@ -11,7 +11,7 @@ const stages = [
     '3.#.###....',
     '....4...#5.',
   ] },
-  { id: 'coral-channel', name: 'サンゴの水路', level: 'ふつう', budget: 28, rows: [
+  { id: 'coral-channel', name: 'サンゴの水路', level: 'ふつう', target: 17, budget: 28, rows: [
     'S...#..7.a.',
     '.##...#.##.',
     '2.a.#.#....',
@@ -22,7 +22,7 @@ const stages = [
     '.#####.##.G',
     '2......5...',
   ] },
-  { id: 'moon-reef', name: '月あかりの岩礁', level: 'むずかしい', budget: 22, rows: [
+  { id: 'moon-reef', name: '月あかりの岩礁', level: 'むずかしい', target: 23, budget: 22, rows: [
     '3.#...#..a6',
     '.#..#...#..',
     '...##.#b##.',
@@ -100,6 +100,7 @@ function buildRouting(stage) {
   return { forward, toGoal };
 }
 
+// This is walking distance only. It does not assume the score gate is open.
 export function shortestHome(stage, run) {
   const distance = stage.toGoal[positionId(stage, run.at, run.rock)];
   return distance >= 0 ? distance : Infinity;
@@ -130,7 +131,9 @@ function maxEnergy(stage, forward) {
       const distance = stage.toGoal[id];
       if (distance < 0 || used + distance > stage.budget) continue;
       for (const to of forward[id] ?? []) {
-        const collected = mask | stage.shellBits[to % stage.tiles.length];
+        const tile = to % stage.tiles.length;
+        if (tile === stage.goal && scores[mask] < stage.target) continue;
+        const collected = mask | stage.shellBits[tile];
         const candidate = collected * stride + to;
         if (seen[candidate]) continue;
         seen[candidate] = 1;
@@ -171,10 +174,14 @@ export function startRun(stage) {
   return { at: stage.start, rock: stage.initialRock, left: stage.budget, score: 0, mask: 0, via: -1, pushed: false, status: 'playing' };
 }
 
+export function pointsNeeded(stage, run) {
+  return Math.max(0, stage.target - run.score);
+}
+
 export function step(stage, run, direction) {
   if (run.status !== 'playing') return run;
   const move = advance(stage, run.at, run.rock, direction);
-  if (!move) return run;
+  if (!move || (move.at === stage.goal && pointsNeeded(stage, run))) return run;
   const left = run.left - 1;
   const bit = stage.shellBits[move.at];
   const score = run.score + (bit && !(run.mask & bit) ? Number(stage.tiles[move.at]) : 0);
@@ -195,7 +202,7 @@ export function readBests(storage) {
 }
 
 export function saveBest(storage, bests, stage, run) {
-  if (run.status !== 'clear' || run.score <= (bests[stage.id] ?? -1)) return bests;
+  if (run.status !== 'clear' || pointsNeeded(stage, run) || run.score <= (bests[stage.id] ?? -1)) return bests;
   const next = { ...bests, [stage.id]: run.score };
   try { storage?.setItem(BEST_KEY, JSON.stringify(next)); } catch { /* private mode or storage unavailable */ }
   return next;

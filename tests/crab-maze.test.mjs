@@ -1,35 +1,40 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BEST_KEY, DIRECTIONS, STAGES, neighbor, readBests, saveBest, shortestHome, startRun, step } from '../crab-maze.mjs';
+import { BEST_KEY, DIRECTIONS, STAGES, neighbor, pointsNeeded, readBests, saveBest, shortestHome, startRun, step } from '../crab-maze.mjs';
 
 const play = (stage, moves, from = startRun(stage)) =>
   moves.reduce((run, direction) => step(stage, run, direction), from);
 
-function search(stage, initial = startRun(stage), canPush = true) {
+function search(stage, initial = startRun(stage), { canPush = true, canWarp = true } = {}) {
   const queue = [initial];
   const seen = new Set();
   let best = -1;
   let distance = Infinity;
+  let shortestScore = -1;
   for (let i = 0; i < queue.length; i++) {
     const here = queue[i];
     if (here.status === 'clear') {
       best = Math.max(best, here.score);
-      distance = Math.min(distance, initial.left - here.left);
+      const steps = initial.left - here.left;
+      if (steps < distance) shortestScore = -1;
+      distance = Math.min(distance, steps);
+      if (steps === distance) shortestScore = Math.max(shortestScore, here.score);
     }
     for (const direction of Object.keys(DIRECTIONS)) {
       const next = step(stage, here, direction);
       const key = [next.at, next.rock, next.mask].join('/');
-      if (here === next || (!canPush && next.pushed) || seen.has(key)) continue;
+      if (here === next || (!canPush && next.pushed) || (!canWarp && next.via >= 0) || seen.has(key)) continue;
       seen.add(key);
       queue.push(next);
     }
   }
-  return { best, distance };
+  return { best, distance, shortestScore };
 }
 
 test('all three visible maps have paired warps, a reachable goal and a real energy tradeoff', () => {
   assert.deepEqual(STAGES.map(stage => stage.warps.filter(to => to >= 0).length), [0, 2, 4]);
   assert.deepEqual(STAGES.map(stage => stage.maximum), [18, 21, 24]);
+  assert.deepEqual(STAGES.map(stage => stage.target), [10, 17, 23]);
   for (const stage of STAGES) {
     assert.ok(stage.rows.every(row => row.length === stage.width));
     assert.equal(stage.tiles.filter(tile => tile === 'S').length, 1);
@@ -38,7 +43,10 @@ test('all three visible maps have paired warps, a reachable goal and a real ener
       if (to >= 0) assert.equal(stage.warps[to], from);
     });
     const result = search(stage);
-    assert.equal(shortestHome(stage, startRun(stage)), result.distance);
+    const withoutGate = search({ ...stage, target: 0 });
+    assert.equal(shortestHome(stage, startRun(stage)), withoutGate.distance);
+    assert.ok(withoutGate.shortestScore < stage.target);
+    assert.ok(result.distance > withoutGate.distance);
     assert.ok(result.distance < stage.budget);
     assert.equal(stage.maximum, result.best);
     assert.ok(result.best < stage.shells.reduce((sum, shell) => sum + shell.value, 0));
@@ -70,12 +78,12 @@ test('warp triggers on entry, costs exactly one move, and works in both directio
   assert.deepEqual([beside.via, beside.at], [-1, 10]);
   const returned = step(stage, beside, 'left');
   assert.deepEqual([returned.via, returned.at, returned.left], [9, 24, beside.left - 1]);
-  assert.equal(shortestHome(stage, returned), search(stage, { ...returned, left: 99 }).distance);
+  assert.equal(shortestHome(stage, returned), search({ ...stage, target: 0 }, { ...returned, left: 99 }).distance);
 });
 
 test('pushing opens an optimal route, cannot pull or push a rock into a shell', () => {
   const stage = STAGES[2];
-  assert.equal(search(stage, startRun(stage), false).best, 22);
+  assert.equal(search(stage, startRun(stage), { canPush: false }).best, -1);
   const approach = play(stage, ['up','right','right','down','down','down','right','right','left','right','right']);
   assert.deepEqual([approach.at, approach.rock], [60, 71]);
   const pushed = step(stage, approach, 'down');
@@ -90,12 +98,27 @@ test('pushing opens an optimal route, cannot pull or push a rock into a shell', 
   assert.deepEqual([clear.status, clear.score], ['clear', 24]);
   const underRock = { ...pushed, at: 82, rock: 71 };
   assert.equal(step(stage, underRock, 'up'), underRock, 'sand does not include an energy tile');
-  assert.equal(shortestHome(stage, pushed), search(stage, { ...pushed, left: 99 }).distance);
+  assert.equal(shortestHome(stage, pushed), search({ ...stage, target: 0 }, { ...pushed, left: 99 }).distance);
+});
+
+test('stage two needs a warp and stage three needs both a warp and a push within budget', () => {
+  assert.equal(search(STAGES[1], startRun(STAGES[1]), { canWarp: false }).best, -1);
+  assert.equal(search(STAGES[2], startRun(STAGES[2]), { canWarp: false }).best, -1);
+});
+
+test('a score one below the target blocks the goal without spending a step', () => {
+  const stage = STAGES[0];
+  const atDoor = { ...startRun(stage), at: stage.goal - 1, left: 2, score: stage.target - 1 };
+  assert.equal(pointsNeeded(stage, atDoor), 1);
+  assert.equal(step(stage, atDoor, 'right'), atDoor);
+  const walkingAway = step(stage, atDoor, 'left');
+  assert.equal(walkingAway.at, stage.goal - 2);
+  assert.equal(walkingAway.left, 1);
 });
 
 test('clearing uses the last step if necessary, otherwise the run ends at high tide', () => {
   const stage = STAGES[0];
-  const ending = { ...startRun(stage), at: stage.goal - 1, left: 1 };
+  const ending = { ...startRun(stage), at: stage.goal - 1, left: 1, score: stage.target };
   const clear = step(stage, ending, 'right');
   assert.deepEqual([clear.status, clear.left], ['clear', 0]);
   assert.equal(step(stage, clear, 'left'), clear);
@@ -114,12 +137,15 @@ test('only successful, improved records persist per stage, without touching dron
   const score = value => ({ status: 'clear', score: value });
   const best = saveBest(storage, {}, first, score(12));
   assert.equal(saveBest(storage, best, first, score(9)), best);
-  const both = saveBest(storage, best, second, score(0));
+  assert.equal(saveBest(storage, best, second, score(second.target - 1)), best);
+  const both = saveBest(storage, best, second, score(second.target));
   assert.deepEqual(readBests(storage), both);
   assert.equal(both[first.id], 12);
-  assert.equal(both[second.id], 0);
+  assert.equal(both[second.id], 17);
   assert.equal(store.get('explorer-best'), '77');
+  store.set(BEST_KEY, JSON.stringify({ [first.id]: 3 }));
+  assert.deepEqual(readBests(storage), { [first.id]: 3 }, 'existing scores are kept');
   store.set(BEST_KEY, '{bad');
   assert.deepEqual(readBests(storage), {});
-  assert.deepEqual(saveBest(undefined, {}, first, score(1)), { [first.id]: 1 });
+  assert.deepEqual(saveBest(undefined, {}, first, score(first.target)), { [first.id]: 10 });
 });
