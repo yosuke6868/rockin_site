@@ -6,26 +6,28 @@
 <meta name="theme-color" content="#0b1727">
 <title>渋谷スクランブル | Mentor Desk</title>
 <meta name="description" content="渋谷スクランブル交差点をモチーフにした、眺めて遊べる小さな仮想の街。">
-<link rel="stylesheet" href="/shibuya.css">
+<link rel="stylesheet" href="/shibuya.css"><link rel="stylesheet" href="/experience.css">
 </head>
 <body>
 <!-- SHARED_HEADER -->
-<main id="shibuyaApp">
-  <header class="city-head"><div><p class="eyebrow">A LITTLE CITY, ALWAYS IN MOTION</p><h1>渋谷スクランブル <span>交差点観察シミュレーション</span></h1></div></header>
-<a class="experience-switch animal-switch" href="/aquarium">動物変更</a>
-  <section class="city-stage" aria-label="交差点の観察">
-    <div class="toolbar" aria-label="観察の操作">
+<main id="shibuyaApp" class="experience experience--observe">
+  <header class="experience-heading">
+ <div class="experience-identity"><p class="eyebrow">A LITTLE CITY, ALWAYS IN MOTION</p><h1>渋谷スクランブル</h1><p class="experience-subtitle">交差点観察シミュレーション</p></div>
+ <a class="experience-switch animal-switch" href="/aquarium">動物変更</a>
+</header>
+  <section class="city-stage experience-stage" aria-label="交差点の観察">
+    <div class="toolbar experience-toolbar" aria-label="観察の操作">
       <div class="lights" role="group" aria-label="街の照明"><button type="button" data-light-choice="day" aria-pressed="false">昼</button><button type="button" data-light-choice="dusk" aria-pressed="false">夕暮れ</button><button type="button" data-light-choice="night" aria-pressed="true">夜</button></div>
       <div class="actions"><button type="button" id="speed" aria-label="再生速度を変更">1×</button><button type="button" id="pause" aria-pressed="false">一時停止</button><button type="button" id="watch" aria-pressed="false">鑑賞</button></div>
     </div>
-    <div class="city-view">
+    <div class="city-view experience-view">
       <canvas id="street" width="1080" height="740" aria-label="大型ビジョンと高層ビルに囲まれた渋谷の交差点。信号に合わせて人と車が行き交います。"></canvas>
       <div class="corner-mark" aria-hidden="true"><strong>SHIBUYA</strong><span>CROSSING CAMERA</span></div>
       <div id="eventBanner" class="event-banner" hidden aria-hidden="true"><span>街のできごと</span><strong id="eventName"></strong></div>
       <div id="personDetail" class="person-detail" hidden><div><strong id="personName"></strong><span id="personState"></span></div><button type="button" id="unfollow" aria-label="観察中の人物の表示を閉じる">×</button></div>
       <noscript><p class="no-script">街を眺めるにはJavaScriptを有効にしてください。</p></noscript>
     </div>
-    <div class="signal-board">
+    <div class="signal-board experience-readouts">
       <div class="phase"><span class="signal-dot" id="phaseDot" aria-hidden="true"></span><div><strong id="phaseName">歩行者 青</strong><p id="phaseDetail">全方向から、人々が渡ります。</p></div></div>
       <div class="phase-time"><strong id="seconds">15</strong><span>秒</span></div>
     </div>
@@ -43,7 +45,7 @@
       <ol id="eventLog" aria-live="polite" aria-relevant="additions"></ol>
     </section>
   </div>
-  <footer class="city-footer"><span>SHIBUYA CROSSING</span><p>実際の交通とは連動しない、渋谷をモチーフにした架空の観察窓です。</p><a href="/">ホームへ戻る</a></footer>
+  <footer class="city-footer experience-footer"><span>SHIBUYA CROSSING</span><p>実際の交通とは連動しない、渋谷をモチーフにした架空の観察窓です。</p><a href="/">ホームへ戻る</a></footer>
 </main>
 <script type="module" src="/shibuya.js"></script>
 </body>

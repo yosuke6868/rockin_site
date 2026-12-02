@@ -138,10 +138,6 @@ html[data-theme="letter"] body:not(:has(#main)) .word{border-style:dashed}
 html[data-theme="comic"] body:not(:has(#main)) :is(h1,h2,.word-title){font-weight:900}
 @media(max-width:480px){body:has(.game-title) .stats{padding:2px 4px}body:not(:has(#main)) :is(.panel,.word,dialog,.metric){box-shadow:2px 3px 0 var(--line)}}
 
-/* Page-local switch. Navigation remains a plain link and needs no script. */
-.experience-switch{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-block:0 8px;padding-inline:13px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:750 .79rem/1.25 system-ui,sans-serif;text-decoration:none}
-.experience-switch:is(:hover,:focus-visible){border-color:var(--lime);background:var(--card)}
-#shibuyaApp.watching .animal-switch,.watching #aquariumApp .animal-switch{display:none}
 </style>
 <header id="siteHeader">
  <nav class="site-nav" aria-label="メインナビゲーション">
