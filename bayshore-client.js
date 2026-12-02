@@ -1,4 +1,7 @@
-import {FORK,ROUTES,route,startsFor,section,station,terrainAt,chooseRoute,distanceKm,track,trackPoint,roadPose,roadHeight,seeded,makeDrive,laneChange,lead,advance} from '/bayshore-sim.mjs';
+import {FORK,ROUTES,route,startsFor,section,station,terrainAt,chooseRoute,distanceKm,mapMetres,track,trackPoint,roadPose,roadHeight,networkPath,seeded,makeDrive,laneChange,lead,advance} from '/bayshore-sim.mjs';
+import {NETWORK_ENTRIES,NETWORK_MAINLINES,directionLabels,mainlineCoords} from '/shuto-network.mjs';
+
+const enclosed=kind=>kind==='tunnel'||kind==='spiral';
 
 const $=id=>document.getElementById(id),cv=$('dash'),g=cv.getContext('2d');
 const W=1100,H=610,CX=550,CY=251,F=735,EYE=1.69,NEAR=2.5;
@@ -34,25 +37,52 @@ function makeScenery(course){
  const objects=[],rnd=seeded(147065),put=(pos,x,type,extra={})=>objects.push({pos,x,type,...extra});
  for(let p=26;p<course.end+440;p+=35){
   const z=terrainAt(p,course.id);
-  if(z==='tunnel'){
+  if(enclosed(z)){
    put(p,-3.55,'ceiling');put(p,2.7,'ceiling');
-   if(Math.floor(p/35)%3===0){put(p,-6.6,'tunnelMark');put(p,6.6,'tunnelMark')}
+   if(z==='spiral'){put(p,-7.04,'chevron');put(p,7.04,'chevron')}
+   else if(Math.floor(p/35)%3===0){put(p,-6.6,'tunnelMark');put(p,6.6,'tunnelMark')}
   }else{
    put(p,-7.55,'lamp',{tint:z==='bridge'?'teal':z==='canyon'?'violet':'warm'});
    put(p+14,16.7,'lamp',{tint:z==='loop'||z==='city'?'ice':'warm'});
   }
  }
- for(const z of course.sections){
-  if(z.kind==='tunnel'){put(z.from,0,'portal');put(z.to,0,'portal',{exit:true})}
-  const next=course.sections[course.sections.indexOf(z)+1];
-  if(next)put(z.to-148,0,'sign',{num:z.code,title:next.name.split(' → ')[0],sub:z.id==='city'?'11 台場線 / B 葛西方面':z.brief.split('。')[0]});
+ let nextSign=-1;
+ for(const [i,z] of course.sections.entries()){
+  const prev=course.sections[i-1],next=course.sections[i+1];
+  if(enclosed(z.kind)&&!enclosed(prev?.kind)&&z.from>30)put(z.from,0,'portal');
+  if(enclosed(z.kind)&&!enclosed(next?.kind)&&z.to<course.end-30)put(z.to,0,'portal',{exit:true});
+  if(next&&z.to>155&&z.to-148>nextSign&&(z.kind!=='spiral'||next.kind!=='spiral')){
+   put(z.to-148,0,'sign',{num:z.code,title:next.name.split(' → ')[0],sub:z.id==='city'?'11 台場線 / B 葛西方面':next.code+' この先 '+next.name.split(' → ').at(-1)});
+   nextSign=z.to+85;
+  }
   if(['city','canyon','loop','ramp'].includes(z.kind))for(let q=z.from+350;q<z.to-100;q+=401)put(q,0,'overpass',{level:Math.floor(q/401)%4===0?5:0});
+  if(z.kind==='bridge'&&z.landmark&&prev?.landmark!==z.landmark){
+   let last=i;
+   while(course.sections[last+1]?.landmark===z.landmark)last++;
+   const span=course.sections[last].to-z.from;
+   const rainbow=z.landmark==='レインボーブリッジ';
+   if(rainbow){
+    for(const t of [.18,.86])put(z.from+t*span,0,'tower');
+    for(let t=z.from+19;t<z.from+span;t+=24)put(t,0,'bridgeCable',{start:z.from,span});
+   }else{
+    const single=z.landmark==='鶴見つばさ橋';
+    for(const f of single?[.28,.72]:[.22,.78]){
+     const pylon=z.from+span*f;
+     put(pylon,single?0:6.9,'stayTower',{single});
+     for(const side of [-1,1])for(let k=24;k<Math.min(span*.26,310);k+=27)
+      put(pylon+side*k,single?0:6.9,'stayCable',{single,pylon,reach:k});
+    }
+   }
+  }
  }
- put(170,0,'sign',{num:'B',title:'大井南',sub:'東京港トンネル方面'});
- put(course.end-65,0,'sign',{num:course.code,title:course.id==='bay'?'葛西JCT':'浜崎橋JCT',sub:'ドライブ終点'});
+ if(course.network){
+  put(185,0,'sign',{num:course.sections[0].code,title:course.stops[0].name,sub:course.name});
+  if(course.ohashi)put(course.ohashi.start-72,0,'sign',{num:'JCT',title:'大橋JCT',sub:'連続カーブ · ループへ'});
+ }else put(170,0,'sign',{num:'B',title:'大井南',sub:'東京港トンネル方面'});
+ put(course.end-65,0,'sign',{num:course.sections.at(-1).code,title:course.stops?.at(-1).name??(course.id==='bay'?'葛西JCT':'浜崎橋JCT'),sub:'ドライブ終点'});
  for(let d=90;d<course.end+360;d+=31+rnd()*28){
   const z=terrainAt(d,course.id),city=z==='city'||z==='canyon'||z==='loop'||z==='ramp';
-  if(z==='tunnel'||z==='bridge')continue;
+  if(enclosed(z)||z==='bridge')continue;
   for(const sign of [-1,1]){
    const near=sign*(24+rnd()*29)+(sign>0?9:0),mid=sign*(62+rnd()*105),chance=rnd();
    const blocks=['#294766','#323758','#344363','#504160','#4a566f','#374775'];
@@ -69,15 +99,20 @@ function makeScenery(course){
  }
  return objects.sort((a,b)=>b.pos-a.pos);
 }
-const sceneryByPath=Object.fromEntries(ROUTES.map(r=>[r.id,makeScenery(r)]));
+let sceneryPath='',scenery;
+function activeScenery(){
+ if(sceneryPath!==run.path){sceneryPath=run.path;scenery=makeScenery(activeRoute())}
+ return scenery;
+}
 const activeRoute=()=>route(run.path);
 const laneSection=d=>section(d,run.path);
 const height=d=>roadHeight(d,run.path);
 
 let at=0,base=0,bank=0,cam;
-const projection={bay:new Map(),inner:new Map()};
+const projection=new Map();
 function projectBase(d,id){
- const cache=projection[id];
+ if(!projection.has(id))projection.set(id,new Map());
+ const cache=projection.get(id);
  if(cache.has(d))return cache.get(d);
  const p=roadPose(d,id),dx=p.x-cam.x,dn=p.n-cam.n;
  const q={
@@ -108,9 +143,9 @@ function lit(d,x,y,col,factor=1){
  glow(u,v,scale*4.6,scale*3.75,col,.78);
  oval(u,v,scale,Math.max(.65,scale*.47),colors[col]);
 }
-const midcols={dock:['#242a36','#1e2938'],city:['#272e40','#222e43'],east:['#252c3a','#202c3b'],ramp:['#252b42','#323f56'],canyon:['#211f37','#32344d'],loop:['#252b3e','#343e5c']};
+const midcols={dock:['#242a36','#1e2938'],city:['#272e40','#222e43'],east:['#252c3a','#202c3b'],ramp:['#252b42','#323f56'],canyon:['#211f37','#32344d'],loop:['#252b3e','#343e5c'],open:['#202b37','#263846']};
 function alternateRamp(a,b,d){
- if(d<FORK+45||d>FORK+840)return;
+ if(activeRoute().network||d<FORK+45||d>FORK+840)return;
  const other=run.path==='bay'?'inner':'bay';
  if(projectBase(a,other).z<NEAR||projectBase(b,other).z<NEAR)return;
  const project=(l,x,y)=>P(l,x,y,other);
@@ -119,12 +154,12 @@ function alternateRamp(a,b,d){
  if(Math.floor(d/12)%2===0)line(project(a,0,.05),project(b,0,.05),'#b6cbd5');
 }
 function road(a,b,d){
- const id=terrainAt(d,run.path),tunnel=id==='tunnel',bridge=id==='bridge';
- const asphalt=tunnel?'#333340':bridge?'#2a3445':'#2a303f';
+ const id=terrainAt(d,run.path),tunnel=enclosed(id),spiral=id==='spiral',bridge=id==='bridge';
+ const asphalt=spiral?'#4b3740':tunnel?'#333340':bridge?'#2a3445':'#2a303f';
  if(tunnel){
   strip(a,b,-7.15,7.15,6.7,'#292c3a');
   face(a,b,-7.15,0,6.7,'#3c3c50');face(a,b,7.15,0,6.7,'#434355');
-  face(a,b,-7.14,.75,1.82,'#535467');face(a,b,7.14,.75,1.82,'#626078');
+  face(a,b,-7.14,.75,1.82,spiral?'#866456':'#535467');face(a,b,7.14,.75,1.82,spiral?'#96725b':'#626078');
   face(a,b,-7.13,3.45,3.54,'#77768b');face(a,b,7.13,3.45,3.54,'#727085');
   if(Math.floor(d/11)%3===0){face(a,b,-7.1,5.8,6.3,'#575165');face(a,b,7.1,5.8,6.3,'#5a5366')}
  }else if(bridge){
@@ -203,7 +238,7 @@ function vehicle(c){
 function sceneryShape(o){
  const {pos:d,x,type}=o,z=d-at;if(z<NEAR||z>1120)return;
  const [u,v]=P(d,x,0);
- if((u<-430||u>W+430)&&!['sign','overpass','portal','tower','bridgeCable'].includes(type))return;
+ if((u<-430||u>W+430)&&!['sign','overpass','portal','tower','bridgeCable','stayTower','stayCable'].includes(type))return;
  if(type==='lamp'){
   const h=7.4,b=x<0?1.5:-1.6;
   line(P(d,x,0),P(d,x,h),'#596b80',clamp(123/z,.68,5));
@@ -220,6 +255,32 @@ function sceneryShape(o){
   const q=P(d+1,x,.031),r=clamp(1020/z,2,48);
   glow(q[0],q[1],r*.70,r*1.75,'warm',.31);return;
  }
+ if(type==='chevron'){
+  const side=x<0?-1:1;
+  const faceX=x-side*.03;
+  g.strokeStyle='#ffc784';g.lineWidth=clamp(88/z,1,6);
+  for(let j=0;j<2;j++){
+   g.beginPath();g.moveTo(...P(d+j*3-1,faceX,1.02));g.lineTo(...P(d+j*3,faceX,1.65));g.lineTo(...P(d+j*3+1,faceX,1.02));g.stroke();
+  }
+  lit(d,x,1.4,'warm',.76);return;
+ }
+ if(type==='stayTower'){
+  const height=o.single?92:104;
+  for(const v of [-1,1]){
+   const wx=o.single?13.6:8.3;
+   line(P(d,v*wx),P(d,o.single?0:v*(wx-2),height),'#5d718b',clamp(510/z,1.1,12));
+   line(P(d,v*wx+.16,1),P(d,(o.single?0:v*(wx-2))+.14,height),'#ace4f3',clamp(157/z,.7,5.2));
+   lit(d,o.single?0:v*(wx-2),height,'tail',1.18);
+  }
+  if(!o.single)line(P(d,-7.7,height*.85),P(d,7.7,height*.85),'#748ea5',clamp(260/z,1.1,6));
+  return;
+ }
+ if(type==='stayCable'){
+  if(projectBase(o.pylon,run.path).z<NEAR+1)return;
+  const y=(o.single?88:98)-o.reach*.13;
+  for(const wx of o.single?[.2]:[-6.6,6.6])line(P(d,wx,.8),P(o.pylon,wx*.94,y),'#9bc8d58a',clamp(88/z,.7,2.4));
+  return;
+ }
  if(type==='tunnelMark'){
   const side=x<0?-1:1;
   panel(d,x-.14,x+.14,1.17,1.55,'#6bfcc1','#cee5d7');lit(d,x,1.38,'teal',.66);
@@ -227,7 +288,7 @@ function sceneryShape(o){
   return;
  }
  if(type==='sign'){
-  const overhead=terrainAt(d,run.path)==='tunnel',high=overhead?5.85:7.55,w=9.75;
+  const overhead=enclosed(terrainAt(d,run.path)),high=overhead?5.85:7.55,w=9.75;
   if(!overhead)for(const sx of [-6.95,6.56])line(P(d,sx),P(d,sx,high+.55),'#617991',clamp(172/z,.65,5.7));
   line(P(d,-7.1,high+.63),P(d,7.1,high+.63),'#7b91a5',clamp(170/z,.65,5));
   panel(d,-w*.5,w*.5,high-2.15,high,'#164941','#9ee1c0');
@@ -327,7 +388,7 @@ function sceneryShape(o){
  }
 }
 function roadView(){
- const near=at+NEAR,scenery=sceneryByPath[run.path];
+ const near=at+NEAR,scenery=activeScenery();
  let far=at+960;
  // Don't draw sections that have curled back behind the camera.
  for(let d=at+65;d<far;d+=35)if(projectBase(d,run.path).z<NEAR+7){far=d-35;break}
@@ -335,7 +396,7 @@ function roadView(){
  for(let p=Math.ceil(near/3)*3;p<far;p+=p-at<112?3:p-at<440?6:11)points.push(p);
  for(const s of activeRoute().sections.slice(1))if(s.from>near&&s.from<far)points.push(s.from);
  points.sort((a,b)=>b-a);
- const mobile=run.cars.filter(c=>c.pos>near&&c.pos<far&&(!c.oncoming||terrainAt(c.pos,run.path)!=='tunnel')).sort((a,b)=>b.pos-a.pos);
+ const mobile=run.cars.filter(c=>c.pos>near&&c.pos<far&&(!c.oncoming||!enclosed(terrainAt(c.pos,run.path)))).sort((a,b)=>b.pos-a.pos);
  let i=0,j=0;
  while(i<scenery.length&&scenery[i].pos>far)i++;
  for(let k=0;k<points.length-1;k++){
@@ -363,7 +424,7 @@ function cockpit(){
  line([140,476],[689,476],'#87d7cb61',1.25);line([831,466],[963,481],'#7aa9ba75',1.35);
  const t=run.speed*3.6;
  panel2(238,500,290,81,'#0a2230','#4c7385');
- txt(run.path==='bay'?'BAYSHORE  /  NIGHT DRIVE':'INNER LOOP  /  NIGHT DRIVE',383,521,14,'#a6e5dd',835);
+ txt(activeRoute().network?'SHUTO  /  NIGHT DRIVE':run.path==='bay'?'BAYSHORE  /  NIGHT DRIVE':'INNER LOOP  /  NIGHT DRIVE',383,521,14,'#a6e5dd',835);
  line([262,543],[505,543],'#33596a',2.3);
  line([262,543],[262+243*Math.min(1,run.pos/activeRoute().end),543],'#9df6d5',2.3);
  txt(laneSection(run.pos).name,384,562,14,'#dfedfc',770);
@@ -434,11 +495,14 @@ function render(){
  const grade=(height(at+2)-height(at-2))/4;
  const sway=reduce?0:Math.sin(at*.225)*Math.min(1.5,run.speed*.055);
  base=CY+F*grade+sway;bank=reduce?0:clamp((run.lane*3.55-3.55-run.x)*.010,-.032,.032);
- projection.bay.clear();projection.inner.clear();
- if(terrainAt(at,run.path)==='tunnel'){
+ projection.clear();
+ if(enclosed(terrainAt(at,run.path))){
   const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#343342');bg.addColorStop(.6,'#424256');bg.addColorStop(1,'#253749');
   g.fillStyle=bg;g.fillRect(0,0,W,H);
- }else g.drawImage(sky,0,base-CY*.95-17);
+ }else{
+  g.fillStyle='#070e25';g.fillRect(-20,-20,W+40,H+40);
+  g.drawImage(sky,0,base-CY*.95-17);
+ }
  roadView();impact();cockpit();
 }
 
@@ -513,19 +577,22 @@ window.addEventListener('keyup',e=>{if(keys.delete(e.code==='ArrowUp'?'gas':e.co
 $('pause').addEventListener('click',()=>{if(run.done)return;paused=!paused;clear();dirty=true;wake()});
 function syncStarts(){
  const current=$('spawn').value;
- const sites=startsFor($('course').value);
+ const sites=startsFor(activeRoute().network?run.path:$('course').value);
  $('spawn').replaceChildren(...sites.map(x=>new Option(x.name,x.id)));
- $('spawn').value=sites.some(x=>x.id===current)?current:'junction';
+ $('spawn').value=sites.some(x=>x.id===current)?current:activeRoute().network?sites[0].id:'junction';
 }
 $('course').addEventListener('change',()=>{
  if(!chooseRoute(run,$('course').value)){$('course').value=run.path;return}
  syncStarts();dirty=true;update(true);wake();
 });
-function reset(){
- run=makeDrive($('spawn').value,undefined,$('course').value);paused=reduce;lastTick=-1;resultSent=false;effectT=0;
+function reset(path=activeRoute().network?run.path:$('course').value,spawn=$('spawn').value){
+ run=makeDrive(spawn,undefined,path);paused=reduce;lastTick=-1;resultSent=false;effectT=0;
+ $('legacyPicker').hidden=activeRoute().network===true;
+ $('legacyMap').hidden=activeRoute().network===true;
+ syncStarts();$('spawn').value=run.origin;
  $('result').hidden=true;clear();dirty=true;wake();
 }
-$('spawn').addEventListener('change',reset);$('reset').addEventListener('click',reset);
+$('spawn').addEventListener('change',()=>reset());$('reset').addEventListener('click',()=>reset());
 $('again').addEventListener('click',()=>{reset();$('gas').focus({preventScroll:true});$('bayshoreApp').scrollIntoView({block:'start'})});
 function sound(){
  if(muted){
@@ -579,6 +646,128 @@ function initRouteMap(){
 }
 initRouteMap();
 syncStarts();
+const svgNS='http://www.w3.org/2000/svg';
+const atlasLines=NETWORK_MAINLINES.map(e=>({...e,points:mainlineCoords(e.id).map(mapMetres)}));
+const entryChoice=$('networkCourse'),dirChoice=$('networkDirection'),startChoice=$('networkStart');
+const atlas=$('networkMap');
+let mapMode='overview',projectAtlas,previewPath='',previewName='',startAt=0;
+
+function fitAtlas(points){
+ let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
+ for(const p of points){left=Math.min(left,p.x);right=Math.max(right,p.x);top=Math.max(top,p.n);bottom=Math.min(bottom,p.n)}
+ const zoom=Math.min(417/Math.max(85,right-left),465/Math.max(85,top-bottom)),x=(left+right)/2,y=(top+bottom)/2;
+ return p=>[260+(p.x-x)*zoom,275+(y-p.n)*zoom];
+}
+const atlasOverview=fitAtlas(atlasLines.flatMap(e=>e.points));
+const shapeAtlas=(points,project)=>points.map((p,i)=>(i?'L':'M')+project(p).map(v=>v.toFixed(1)).join(' ')).join(' ');
+const newSvg=(name,attrs={})=>{
+ const element=document.createElementNS(svgNS,name);
+ for(const [k,v] of Object.entries(attrs))element.setAttribute(k,v);
+ return element;
+};
+for(const entry of atlasLines){
+ const line=newSvg('path',{'data-region':entry.area,'data-line':entry.id});
+ $('networkLines').append(line);
+ entry.svg=line;
+}
+const allFlags=[
+ ['k7-northwest',-1,'横浜青葉',-9,-11,'end'],['yokohane',-1,'横浜',-10,-7,'end'],
+ ['bay-west',0,'並木',10,-6],['c2',-1,'葛西',12,-4],
+ ['bay-east',-1,'高谷',-12,-12,'end'],['omiya',-1,'さいたま',-9,-9,'end'],
+ ['misato',-1,'三郷',10,-6],['c1',0,'都心',10,4],
+];
+function drawAtlas(){
+ const course=route(previewPath),o=course.ohashi;
+ const loop=o?course.line.filter(p=>p.d>=o.turnFrom&&p.d<=o.turnTo):[];
+ atlas.dataset.mode=mapMode;
+ projectAtlas=mapMode==='overview'?atlasOverview:fitAtlas(mapMode==='ohashi'?loop:course.line);
+ for(const entry of atlasLines)entry.svg.setAttribute('d',shapeAtlas(entry.points,projectAtlas));
+ // The selected trip includes its exact mainlines. Draw the modeled spiral in amber.
+ $('networkCourseLine').setAttribute('d',shapeAtlas(course.line,projectAtlas));
+ $('networkSpiralLine').setAttribute('d',o?shapeAtlas(loop,projectAtlas):'');
+ const group=$('networkLabels');group.replaceChildren();
+ const shown=[];
+ function label(p,text,dx=9,dy=-9,align='start'){
+  const [x,y]=projectAtlas(p);
+  if(x<12||x>508||y<14||y>530||shown.some(([a,b])=>Math.hypot(x-a,y-b)<45))return;
+  shown.push([x,y]);
+  const name=newSvg('text',{x:x+dx,y:y+dy,'text-anchor':align});
+  name.textContent=text;
+  group.append(newSvg('circle',{cx:x,cy:y,r:3.2}),name);
+ }
+ if(mapMode==='overview'){
+  for(const [id,i,item,dx,dy,align] of allFlags){
+   label(atlasLines.find(e=>e.id===id).points.at(i),item,dx,dy,align);
+  }
+ }else if(mapMode==='ohashi'){
+  const text=newSvg('text',{x:260,y:278,'text-anchor':'middle'});text.textContent='大橋JCT · 2周';group.append(text);
+ }else{
+  const marks=course.stops;
+  const put=(stop,dy=-9)=>{const pt=trackPoint(stop.d,course.id);const [x]=projectAtlas(pt);label(pt,stop.name,x>375?-9:9,dy,x>375?'end':'start')};
+  put(marks[0]);put(marks.at(-1));
+  if(o)put({d:o.turnFrom,name:'大橋JCT'});
+  for(const s of marks.slice(1,-1).filter(s=>s.name.endsWith('JCT')))put(s);
+ }
+ const north=newSvg('text',{x:482,y:39,class:'map-north','text-anchor':'middle'});north.textContent='▲ N';group.append(north);
+ const marker=(el,p)=>{const [x,y]=projectAtlas(p);$(el).setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+')')};
+ marker('networkOrigin',trackPoint(startAt,course.id));
+ marker('networkFinish',trackPoint(course.end,course.id));
+ for(const el of ['networkOrigin','networkFinish'])$(el).toggleAttribute('hidden',mapMode==='ohashi');
+ for(const button of document.querySelectorAll('.network-map-modes button')){
+  button.setAttribute('aria-pressed',String(button.value===mapMode));
+  if(button.value==='ohashi')button.hidden=!o;
+ }
+ updateNetworkPin();
+}
+function updateNetworkPin(){
+ if(!previewPath||!projectAtlas)return;
+ const active=run.path===previewPath;
+ const pin=$('networkPin');pin.toggleAttribute('hidden',!active);
+ if(active){
+  const [x,y]=projectAtlas(trackPoint(run.pos,run.path));
+  pin.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+')');
+  n('networkReadout','現在地 '+distanceKm(run.pos)+' / '+distanceKm(activeRoute().end)+' km');
+ }else n('networkReadout',previewName);
+}
+function updateNetworkChoice(resetStarts=false){
+ const id=entryChoice.value;
+ if(resetStarts){
+  const dir=dirChoice.value==='r'?'r':'f';
+  dirChoice.replaceChildren(...directionLabels(id).map((name,i)=>new Option(name,i?'r':'f')));
+  dirChoice.value=dir;
+ }
+ const reversed=dirChoice.value==='r';
+ previewPath=networkPath(id,reversed);
+ const course=route(previewPath),starts=course.starts;
+ if(resetStarts)startChoice.replaceChildren(...starts.map(s=>new Option(s.name,s.id)));
+ startAt=starts.find(s=>s.id===startChoice.value)?.from??0;
+ if(mapMode==='ohashi'&&!course.ohashi)mapMode='course';
+ previewName=course.name;
+ n('networkSummary',id==='yaesu'?'八重洲線は実際には長期通行止め。ゲーム内の記録走行です。':
+  (course.ohashi?(reversed?'C2から3号へ上る':'3号からC2へ下る')+' · 2周 / 高低差 約70 m · ':'')+
+  (startAt>0?'残り ':'全長 ')+distanceKm(course.end-startAt)+' km');
+ drawAtlas();
+}
+for(const [area,groupName] of Object.entries({tour:'つながるおすすめコース',tokyo:'東京・千葉',yokohama:'神奈川・横浜',saitama:'埼玉',archive:'記録走行'})){
+ const group=document.createElement('optgroup');group.label=groupName;
+ for(const e of NETWORK_ENTRIES.filter(r=>r.area===area))group.append(new Option(e.code+' '+e.title,e.id));
+ entryChoice.append(group);
+}
+entryChoice.value='ohashi-n';
+entryChoice.addEventListener('change',()=>{dirChoice.value='f';mapMode='course';updateNetworkChoice(true)});
+dirChoice.addEventListener('change',()=>updateNetworkChoice(true));
+startChoice.addEventListener('change',()=>updateNetworkChoice());
+for(const button of document.querySelectorAll('.network-map-modes button'))button.addEventListener('click',()=>{mapMode=button.value;drawAtlas()});
+for(const button of document.querySelectorAll('button[data-network]'))button.addEventListener('click',()=>{
+ entryChoice.value=button.dataset.network;dirChoice.value='f';mapMode=button.dataset.network==='ohashi-n'?'ohashi':'course';updateNetworkChoice(true);
+});
+function goToWind(){
+ $('bayshoreApp').scrollIntoView({block:'start'});
+ const control=paused?$('pause'):$('gas');control.focus({preventScroll:true});
+}
+$('driveNetwork').addEventListener('click',()=>{reset(previewPath,startChoice.value);goToWind()});
+$('driveLegacy').addEventListener('click',event=>{event.preventDefault();reset($('course').value,'dock');goToWind()});
+updateNetworkChoice(true);
 function clock(s){const r=Math.round(s);return Math.floor(r/60)+'分'+String(r%60).padStart(2,'0')+'秒'}
 function update(force=false){
  const tick=Math.floor(run.t*10);if(!force&&tick===lastTick&&(!run.done||resultSent))return;lastTick=tick;
@@ -586,13 +775,23 @@ function update(force=false){
  n('speed',v);$('speed').dataset.warn=String(v>zone.limit);
  n('limit',zone.limit);n('gap',gap>999?'—':Math.round(gap));n('left',((course.end-run.pos)/1000).toFixed(2));
  n('roadStatus',zone.code+'　'+zone.name);n('brief',zone.brief);
- const beforeFork=run.pos<FORK&&!run.done;
+ const ramp=course.ohashi;
+ const onRamp=ramp&&run.pos>=ramp.start&&run.pos<=ramp.end;
+ $('rampStatus').hidden=!onRamp;
+ if(onRamp){
+  const phase=run.pos<ramp.turnFrom?'進入':run.pos<ramp.lap2?'1周目':run.pos<ramp.turnTo?'2周目':'合流へ';
+  n('rampStatus',phase+' · '+(ramp.atStart>ramp.atEnd?'下り':'上り')+' '+Math.round(Math.abs(height(run.pos)-ramp.atStart))+' m');
+ }
+ updateNetworkPin();
+ const beforeFork=!course.network&&run.pos<FORK&&!run.done;
  $('course').disabled=!beforeFork;
  n('routeHint',beforeFork?'有明JCTまで '+((FORK-run.pos)/1000).toFixed(1)+' km · 分岐先を選べます':course.course+' · 出発区間で再選択');
- const map=$('routeMap');map.dataset.route=run.path;
- const [x,y]=mapPoint(trackPoint(run.pos,run.path));
- $('routePin').setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+')');
- n('routeReadout',course.course+' · '+distanceKm(run.pos)+' / '+distanceKm(course.end)+' km');
+ if(!course.network){
+  const map=$('routeMap');map.dataset.route=run.path;
+  const [x,y]=mapPoint(trackPoint(run.pos,run.path));
+  $('routePin').setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+')');
+  n('routeReadout',course.course+' · '+distanceKm(run.pos)+' / '+distanceKm(course.end)+' km');
+ }
  flag('cruise',run.cruise,run.cruise?'巡航 ON':'巡航 OFF');flag('pause',paused,paused?'再開':'一時停止');flag('sound',!muted,muted?'音 OFF':'音 ON');
  $('laneLeft').disabled=run.lane===0||paused||run.done;$('laneRight').disabled=run.lane===2||paused||run.done;
  $('gas').disabled=paused||run.done;$('brake').disabled=paused||run.done;

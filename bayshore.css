@@ -69,3 +69,53 @@ footer{color:var(--muted);font-size:.78rem}
  .drive-pickers select{width:100%;font-size:.72rem}
  .route-stops text{font-size:17px}
 }
+.network-jump{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:4px 9px;border:1px solid var(--line);border-radius:8px;font-size:.74rem;font-weight:800;text-decoration:none;white-space:nowrap}
+.network-jump:is(:hover,:focus-visible){border-color:var(--lime);background:#233f54}
+.network-panel{margin-top:8px;scroll-margin-top:85px;padding:14px}
+.network-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.network-head h2{font-size:1.16rem}
+.network-badge{border:1px solid var(--line);color:#bad2e3;border-radius:100px;padding:3px 9px;font-size:.72rem;white-space:nowrap}
+.network-layout{display:grid;grid-template-columns:minmax(235px,1fr) minmax(0,2.1fr);gap:13px}
+.network-controls,.network-display{min-width:0}
+.network-controls{background:#0e1d30;border:1px solid #2e4963;border-radius:10px;padding:12px;display:grid;gap:9px;align-content:start}
+.network-field{min-width:0;display:grid;gap:4px}
+.network-field label{font-size:.75rem;font-weight:800;color:#bfd3e3}
+.network-field select{width:100%;min-width:0;min-height:44px;font-size:.82rem}
+.network-controls .network-summary{font-variant-numeric:tabular-nums;color:#c7dce8;font-size:.78rem;margin:1px 0}
+#driveNetwork{background:#a1eddf;color:#102d3b;border-color:#a1eddf;min-height:44px;font-size:.87rem}
+#driveNetwork:hover{background:#c8fff0}
+.network-shortcuts{display:flex;flex-wrap:wrap;gap:5px;padding-top:4px}
+.network-shortcuts button,.network-map-modes button{font-size:.71rem;min-height:34px}
+.network-legacy{font-size:.74rem}
+.network-map-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 9px;margin-bottom:6px}
+.network-map-modes{display:flex;gap:4px;flex-wrap:wrap}
+.network-readout{font-size:.75rem;color:#c9e2ee;font-variant-numeric:tabular-nums}
+#networkMap{display:block;width:100%;height:auto;max-height:535px;background-color:#0a1d30;background-image:linear-gradient(#88b0ca14 1px,transparent 1px),linear-gradient(90deg,#88b0ca14 1px,transparent 1px);background-size:25px 25px;border:1px solid var(--line);border-radius:9px}
+#networkMap path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+#networkLines path{stroke:#73a1be;stroke-width:2.8;opacity:.7}
+#networkLines [data-region=yokohama]{stroke:#be9fd6}
+#networkLines [data-region=saitama]{stroke:#ddb780}
+#networkLines [data-region=archive]{stroke:#96a7b6;stroke-dasharray:3 4}
+#networkCourseLine{stroke:#99ffdc;stroke-width:5}
+#networkSpiralLine{stroke:#ffd697;stroke-width:4.4}
+#networkLabels text{font:800 17px system-ui,sans-serif;fill:#e1edf5;paint-order:stroke;stroke:#0a1d30;stroke-width:4;stroke-linejoin:round}
+#networkLabels circle{fill:#bbd0dd;stroke:#12243a;stroke-width:1}
+#networkLabels .map-north{fill:#b7cce2;font-size:16px;letter-spacing:.1em}
+#networkOrigin circle{fill:#112a38;stroke:#aaf3df;stroke-width:2}
+#networkFinish circle{fill:#ffd697;stroke:#112a38;stroke-width:1.6}
+#networkPin circle:first-child{fill:#112a38;stroke:#e2fff7;stroke-width:2}
+#networkPin circle:nth-child(2){fill:#aaf3df}
+.network-legend{display:flex;flex-wrap:wrap;gap:4px 12px;list-style:none;padding:0;margin:8px 0 0;font-size:.72rem;color:var(--muted)}
+.network-legend li{display:flex;align-items:center;gap:5px}
+.network-legend li:before{content:"";width:11px;height:3px;border-radius:4px;background:#73a1be}
+.network-legend li:nth-child(2):before{background:#ddb780}
+.network-legend li:nth-child(3):before{background:#be9fd6}
+.network-legend li:nth-child(4):before{background:#99ffdc}
+.network-panel .map-source{margin-top:10px;font-size:.73rem}
+.ramp-status{position:absolute;top:38px;left:8px;border:1px solid #b49a66;border-radius:6px;background:#15202eea;padding:3px 7px;color:#ffe5ad;font-size:.73rem;font-weight:800;pointer-events:none}
+@media(max-width:650px){
+ .network-panel{padding:10px}.network-layout{grid-template-columns:1fr}.network-controls{padding:9px;gap:7px}
+ .network-shortcuts button,.network-map-modes button{min-height:38px}
+ .network-jump{min-height:40px;padding-inline:6px}.ramp-status{top:29px;left:5px;font-size:.62rem}
+ #networkLabels text{font-size:20px}#networkLabels .map-north{font-size:18px}
+}

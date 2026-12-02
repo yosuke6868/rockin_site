@@ -612,3 +612,52 @@ test('flight opens at the new tour speeds and the atlas follows the chosen area'
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
  });
 });
+
+test('the Shuto network can be browsed on mobile and the two-turn Ohashi route starts from its ramp',async()=>{
+ await withPage({viewport:{width:320,height:667},isMobile:true,hasTouch:true,reducedMotion:'reduce'},async(page,go)=>{
+  await go('/bayshore');
+  assert.equal(await page.locator('#networkLines path').count(),28);
+  assert.equal(await page.locator('#networkCourse option').count(),36);
+  await page.locator('.network-jump').click();
+  assert.equal(new URL(page.url()).hash,'#shutoNetwork');
+  await page.locator('[data-network=ohashi-n]').click();
+  assert.equal(await page.locator('#networkMap').getAttribute('data-mode'),'ohashi');
+  assert.match(await page.locator('#networkSummary').textContent(),/3号からC2へ下る.*2周.*70 m/);
+  assert.ok(await page.locator('#networkSpiralLine').evaluate(el=>el.getTotalLength()>1000));
+  await page.locator('#networkStart').selectOption('ramp-entry');
+  await page.locator('#driveNetwork').click();
+  assert.match(await page.locator('#roadStatus').textContent(),/大橋JCT.*ループランプ/);
+  assert.match(await page.locator('#rampStatus').textContent(),/下り.*m/);
+  assert.equal(await page.locator('#rampStatus').isVisible(),true);
+  assert.equal(await page.locator('#legacyPicker').isVisible(),false);
+  assert.equal(await page.locator('#networkPin').getAttribute('hidden'),null);
+  const initial=await page.locator('#networkPin').getAttribute('transform');
+  await page.locator('#pause').click();
+  await page.waitForFunction(t=>document.querySelector('#networkPin').getAttribute('transform')!==t,initial);
+  await page.locator('#pause').click();
+  await page.locator('#networkDirection').selectOption('r');
+  assert.match(await page.locator('#networkSummary').textContent(),/C2から3号へ上る/);
+  await page.locator('#networkStart').selectOption('ramp-entry');
+  await page.locator('#driveNetwork').click();
+  assert.match(await page.locator('#rampStatus').textContent(),/上り.*m/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+ });
+});
+
+test('the Yokohama tour offers Bay Bridge directly and retains the legacy drive control',async()=>{
+ await withPage({viewport:{width:1440,height:900},reducedMotion:'reduce'},async(page,go)=>{
+  await go('/bayshore');
+  await page.locator('[data-network=yokohama-port]').click();
+  assert.match(await page.locator('#networkDirection option[value=f]').textContent(),/横浜青葉JCT.*並木/);
+  const bridge=await page.locator('#networkStart option').filter({hasText:'横浜ベイブリッジ'}).getAttribute('value');
+  await page.locator('#networkStart').selectOption(bridge);
+  await page.locator('#driveNetwork').click();
+  assert.match(await page.locator('#spawn option:checked').textContent(),/横浜ベイブリッジ/);
+  assert.ok(Number(await page.locator('#progress').getAttribute('aria-valuemax'))>35000);
+  await page.locator('#networkCourse').selectOption('yaesu');
+  assert.match(await page.locator('#networkSummary').textContent(),/長期通行止め.*記録走行/);
+  await page.locator('#driveLegacy').click();
+  assert.equal(await page.locator('#legacyPicker').isVisible(),true);
+  assert.match(await page.locator('#roadStatus').textContent(),/大井南/);
+ });
+});
