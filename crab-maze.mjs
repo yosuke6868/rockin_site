@@ -1,6 +1,7 @@
-// # is a reef, S is the starting beach, G is home, and digits are shell energy, matching letters are warp entrances, and O is a pushable rock.
+// # reef, S start, G home, digits energy, matching a–c warp pairs, O movable rock, and arrows one-way currents.
 const stages = [
-  { id: 'sunny-inlet', name: 'ひだまりの入江', level: 'やさしい', target: 10, budget: 28, rows: [
+  { id: 'sunny-inlet', label: '入江', name: 'ひだまりの入江', level: 'やさしい', target: 10, budget: 28,
+    note: '巣穴に帰れる歩数を残しつつ、貝を拾おう。', rows: [
     'S..2#.....4',
     '.##.#.###..',
     '....3...#..',
@@ -11,7 +12,8 @@ const stages = [
     '3.#.###....',
     '....4...#5.',
   ] },
-  { id: 'coral-channel', name: 'サンゴの水路', level: 'ふつう', target: 17, budget: 28, rows: [
+  { id: 'coral-channel', label: 'サンゴ', name: 'サンゴの水路', level: 'ふつう', target: 17, budget: 28,
+    note: 'Aの渦を踏むと、もう一方のAへ。', rows: [
     'S...#..7.a.',
     '.##...#.##.',
     '2.a.#.#....',
@@ -22,7 +24,8 @@ const stages = [
     '.#####.##.G',
     '2......5...',
   ] },
-  { id: 'moon-reef', name: '月あかりの岩礁', level: 'むずかしい', target: 23, budget: 22, rows: [
+  { id: 'moon-reef', label: '岩礁', name: '月あかりの岩礁', level: 'むずかしい', target: 23, budget: 22,
+    note: '茶色の岩を押して、貝への抜け道を作ろう。', rows: [
     '3.#...#..a6',
     '.#..#...#..',
     '...##.#b##.',
@@ -33,9 +36,24 @@ const stages = [
     '7...#.....8',
     '.#....#b...',
   ] },
+  { id: 'abyss', label: '鬼むず', name: '深淵の潮回廊', level: '鬼むず', expert: true, target: 45, budget: 42,
+    note: '渦・岩・一方通行の潮を読み切ろう。途中の巻き戻しはできない。', rows: [
+    '.#...cb..6...',
+    '.###.#.#.####',
+    '...O...#b<7..',
+    '##9#.###.###.',
+    '4..#.G......^',
+    '.#.#.#######a',
+    '..5<.#....8.^',
+    '.#S#.#.#####a',
+    '.#.#.#...#.23',
+    '.#.#.###8#.#.',
+    '1..c5......#.',
+  ] },
 ];
 
 export const DIRECTIONS = { up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0] };
+export const CURRENTS = { '^': 'up', '<': 'left', 'v': 'down', '>': 'right' };
 export const BEST_KEY = 'mentor-desk-crab-best-v1';
 
 export function neighbor(stage, from, direction) {
@@ -52,6 +70,8 @@ export function neighbor(stage, from, direction) {
 function advance(stage, at, rock, direction) {
   const entry = neighbor(stage, at, direction);
   if (entry < 0) return null;
+  const current = CURRENTS[stage.tiles[entry]];
+  if (current && current !== direction) return null;
   if (entry === rock) {
     const pushed = neighbor(stage, rock, direction);
     if (pushed < 0 || !'.S'.includes(stage.tiles[pushed])) return null;
@@ -64,8 +84,8 @@ function advance(stage, at, rock, direction) {
 const positionId = (stage, at, rock) => (rock + 1) * stage.tiles.length + at;
 
 function buildRouting(stage) {
-  // Movement is directed: a warp activates on entry and a rock can be
-  // pushed, not pulled. Track the crab and rock positions together.
+  // Warps, currents and pushes make movement directed.
+  // Track the crab and rock positions together.
   const rockStops = stage.initialRock < 0 ? [-1] : stage.tiles.flatMap((tile, index) =>
     '.S'.includes(tile) ? [index] : []);
   const size = (rockStops.at(-1) + 2) * stage.tiles.length;
@@ -115,8 +135,15 @@ function maxEnergy(stage, forward) {
   }
   const stride = forward.length;
   let frontier = [positionId(stage, stage.start, stage.initialRock)];
-  const seen = new Uint8Array(stride * scores.length);
-  seen[frontier[0]] = 1;
+  const seen = new Uint32Array(Math.ceil(stride * scores.length / 32));
+  const markNew = key => {
+    const word = Math.floor(key / 32);
+    const bit = 1 << (key % 32);
+    if (seen[word] & bit) return false;
+    seen[word] |= bit;
+    return true;
+  };
+  markNew(frontier[0]);
   let best = 0;
   for (let used = 0; used <= stage.budget && frontier.length; used++) {
     const next = [];
@@ -135,9 +162,7 @@ function maxEnergy(stage, forward) {
         if (tile === stage.goal && scores[mask] < stage.target) continue;
         const collected = mask | stage.shellBits[tile];
         const candidate = collected * stride + to;
-        if (seen[candidate]) continue;
-        seen[candidate] = 1;
-        next.push(candidate);
+        if (markNew(candidate)) next.push(candidate);
       }
     }
     frontier = next;
@@ -160,7 +185,7 @@ export const STAGES = stages.map(spec => {
     shellBits[index] = 1 << shells.length;
     shells.push({ index, value });
   });
-  const warps = tiles.map((tile, index) => /[ab]/.test(tile)
+  const warps = tiles.map((tile, index) => /[abc]/.test(tile)
     ? tiles.findIndex((other, target) => other === tile && target !== index)
     : -1);
   const stage = { ...spec, width, tiles, start, goal, shells, shellBits, warps, initialRock };

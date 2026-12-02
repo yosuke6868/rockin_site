@@ -1,6 +1,7 @@
-import { DIRECTIONS, STAGES, neighbor, pointsNeeded, readBests, saveBest, shortestHome, startRun, step } from './crab-maze.mjs';
+import { CURRENTS, DIRECTIONS, STAGES, neighbor, pointsNeeded, readBests, saveBest, shortestHome, startRun, step } from './crab-maze.mjs';
 
 const byId = id => document.getElementById(id);
+const main = byId('crab-main');
 const board = byId('crab-board');
 const picker = byId('stage-picker');
 const status = byId('crab-status');
@@ -9,8 +10,7 @@ const resultAction = byId('result-action');
 const undoButton = byId('crab-undo');
 const resetButton = byId('crab-reset');
 const moveButtons = [...document.querySelectorAll('[data-move]')];
-const stageLabels = ['入江', 'サンゴ', '岩礁'];
-const stageNotes = ['巣穴に帰れる歩数を残しつつ、貝を拾おう。', 'Aの渦を踏むと、もう一方のAへ。', '茶色の岩を押して、貝への抜け道を作ろう。'];
+const currentMarks = { up: '↑', left: '←', down: '↓', right: '→' };
 const keys = { ArrowUp: 'up', ArrowLeft: 'left', ArrowDown: 'down', ArrowRight: 'right' };
 const svgNS = 'http://www.w3.org/2000/svg';
 
@@ -40,10 +40,12 @@ const stageButtons = STAGES.map((entry, index) => {
   const number = document.createElement('span');
   button.type = 'button';
   button.className = 'stage-chip';
-  button.setAttribute('aria-label', '第' + (index + 1) + 'ステージ ' + entry.name);
+  if (entry.expert) button.classList.add('stage-chip--expert');
+  button.setAttribute('aria-label', entry.expert ? entry.label + 'チャレンジ ' + entry.name
+    : '第' + (index + 1) + 'ステージ ' + entry.name);
   number.textContent = String(index + 1).padStart(2, '0');
   number.setAttribute('aria-hidden', 'true');
-  button.append(number, stageLabels[index]);
+  button.append(number, entry.label);
   button.addEventListener('click', () => {
     if (stageIndex !== index) selectStage(index);
   });
@@ -57,16 +59,26 @@ function selectStage(index) {
   run = startRun(stage);
   history = [];
   previousBest = bests[stage.id];
-  action = stage.target + '点以上集めて帰ろう。' + stageNotes[index];
-  byId('stage-number').textContent = 'STAGE ' + String(index + 1).padStart(2, '0') + ' / 03';
+  action = stage.target + '点以上集めて帰ろう。' + stage.note;
+  main.dataset.expert = String(Boolean(stage.expert));
+  undoButton.hidden = Boolean(stage.expert);
+  byId('crab-distance-row').hidden = Boolean(stage.expert);
+  byId('stage-number').textContent = stage.expert ? 'EXTRA CHALLENGE' : 'STAGE ' + String(index + 1).padStart(2, '0') + ' / 03';
   byId('stage-title').textContent = stage.name;
   byId('stage-level').textContent = stage.level;
+  const url = new URL(window.location.href);
+  if (stage.expert) url.searchParams.set('stage', stage.id);
+  else url.searchParams.delete('stage');
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
   stageButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
   board.style.setProperty('--columns', stage.width);
   cells = stage.tiles.map((tile, cellIndex) => {
     const node = document.createElement('div');
     const shell = Number(tile);
-    const kind = ({ '#': 'reef', S: 'start', G: 'goal', a: 'a', b: 'b' })[tile] || (shell ? 'shell' : 'sand');
+    const warp = stage.warps[cellIndex] >= 0;
+    const current = CURRENTS[tile];
+    const kind = ({ '#': 'reef', S: 'start', G: 'goal' })[tile]
+      || (warp ? tile : current ? 'current' : shell ? 'shell' : 'sand');
     node.className = 'crab-cell';
     node.dataset.kind = kind;
     node.dataset.cell = cellIndex;
@@ -83,10 +95,10 @@ function selectStage(index) {
     }
     if (kind === 'reef') node.append(sprite('reef', 'reef-icon'));
     if (kind === 'goal') node.append(sprite('home', 'goal-icon'), sprite('lock', 'goal-lock'));
-    if (kind === 'a' || kind === 'b') {
+    if (warp || current) {
       const marker = document.createElement('span');
-      marker.className = 'warp-mark warp-' + kind;
-      marker.textContent = kind.toUpperCase();
+      marker.className = warp ? 'warp-mark warp-' + tile : 'current-mark';
+      marker.textContent = warp ? tile.toUpperCase() : currentMarks[current];
       node.append(marker);
     }
     return { node, pickup };
@@ -120,8 +132,9 @@ function render() {
 
   const needed = pointsNeeded(stage, run);
   cells[stage.goal].node.dataset.locked = String(needed > 0);
-  const distance = shortestHome(stage, run);
-  const warning = run.status === 'tide' || (run.status === 'playing' && distance >= run.left);
+  const distance = stage.expert ? null : shortestHome(stage, run);
+  const warning = run.status === 'tide' || (run.status === 'playing'
+    && (stage.expert ? run.left <= 5 : distance >= run.left));
   const meter = byId('crab-meter');
   meter.dataset.warning = String(warning);
   meter.style.setProperty('--tide-left', (100 * run.left / stage.budget) + '%');
@@ -132,15 +145,19 @@ function render() {
   byId('crab-best').textContent = bests[stage.id] ?? '—';
 
   let message = action;
-  if (run.status === 'playing') {
+  if (run.status === 'playing' && !stage.expert) {
     if (distance > run.left) message += ' 残りの歩数では巣穴に届かない。一歩戻してみよう。';
     else if (distance === run.left) message += ' 巣穴までの歩数がぎりぎりだよ。';
   }
   status.dataset.warning = String(warning);
   status.textContent = message;
   moveButtons.forEach(button => { button.disabled = run.status !== 'playing'; });
-  undoButton.disabled = !history.length || run.status === 'clear';
+  undoButton.disabled = stage.expert || !history.length || run.status === 'clear';
   renderResult();
+}
+
+function nextRegularStage() {
+  return run.status === 'clear' && STAGES[stageIndex + 1] && !STAGES[stageIndex + 1].expert;
 }
 
 function renderResult() {
@@ -156,7 +173,7 @@ function renderResult() {
     : pointsNeeded(stage, run) > 0
       ? '帰るには' + stage.target + '点必要。今回の記録は残らないよ。'
       : '巣穴に着かなかったので記録には残らないよ。';
-  resultAction.textContent = cleared && stageIndex < STAGES.length - 1 ? '次の迷路へ' : 'もう一度';
+  resultAction.textContent = nextRegularStage() ? '次の迷路へ' : 'もう一度';
 }
 
 function move(direction) {
@@ -167,6 +184,8 @@ function move(direction) {
     const entry = neighbor(stage, old.at, direction);
     if (entry === stage.goal && pointsNeeded(stage, old)) {
       action = '巣穴はまだ閉まっている。あと' + pointsNeeded(stage, old) + '点集めよう。';
+    } else if (CURRENTS[stage.tiles[entry]]) {
+      action = '一方通行の潮。' + currentMarks[CURRENTS[stage.tiles[entry]]] + 'の向きに進むときだけ入れる。';
     } else {
       action = entry === old.rock && old.rock >= 0 ? 'その方向には岩を押せない。' : 'そこは通れない。';
     }
@@ -179,7 +198,7 @@ function move(direction) {
   if (run.status === 'clear') bests = saveBest(storage, bests, stage, run);
 
   if (run.status === 'clear') action = '帰還！ エネルギーを ' + run.score + ' 持ち帰った。';
-  else if (run.status === 'tide') action = '満潮。もう一度挑戦するか、一歩戻せるよ。';
+  else if (run.status === 'tide') action = stage.expert ? '満潮。最初からもう一度挑戦できるよ。' : '満潮。もう一度挑戦するか、一歩戻せるよ。';
   else if (run.via >= 0) action = 'ワープ ' + stage.tiles[run.via].toUpperCase() + '！ 同じ印のマスへ移動。';
   else if (run.pushed) action = '岩を1マス押した。';
   else if (run.score > old.score) {
@@ -219,15 +238,16 @@ document.addEventListener('keydown', event => {
   move(direction);
 });
 undoButton.addEventListener('click', () => {
-  if (!history.length || run.status === 'clear') return;
+  if (stage.expert || !history.length || run.status === 'clear') return;
   run = history.pop();
   action = '一歩戻した。';
   render();
 });
 resetButton.addEventListener('click', () => selectStage(stageIndex));
 resultAction.addEventListener('click', () => {
-  selectStage(run.status === 'clear' && stageIndex < STAGES.length - 1 ? stageIndex + 1 : stageIndex);
+  selectStage(nextRegularStage() ? stageIndex + 1 : stageIndex);
   board.focus({ preventScroll: true });
 });
 
-selectStage(0);
+const requestedStage = new URLSearchParams(window.location.search).get('stage');
+selectStage(Math.max(0, STAGES.findIndex(entry => entry.expert && entry.id === requestedStage)));
