@@ -1,4 +1,5 @@
 import {SHUTO_COORDS,ROAD_ANCHORS} from './bayshore-map.mjs';
+import {networkSpec} from './shuto-network.mjs';
 
 export const LANES=[-3.55,0,3.55];
 const metres=6371008.8*Math.PI/180;
@@ -18,7 +19,8 @@ export const TRACKS={
  bay:makeTrack([...SHUTO_COORDS.shared,...SHUTO_COORDS.bay.slice(1)]),
  inner:makeTrack([...SHUTO_COORDS.shared,...SHUTO_COORDS.inner.slice(1)]),
 };
-export const track=id=>TRACKS[id==='inner'?'inner':'bay'];
+export const mapMetres=([lon,lat])=>({x:(lon-lon0)*lonScale,n:(lat-lat0)*metres});
+export const track=id=>TRACKS[id]??networkRoute(id)?.line??TRACKS.bay;
 export function station(name,id='bay'){
  const [lon,lat]=ROAD_ANCHORS[name], match=track(id).find(p=>p.lon===lon&&p.lat===lat);
  if(!match)throw new Error('Road anchor is not on route: '+name+' / '+id);
@@ -62,9 +64,44 @@ export const ROUTES=[
  {id:'bay',code:'B',name:'湾岸線',course:'湾岸線 → 葛西',sections:SECTIONS,end:END},
  {id:'inner',code:'C1',name:'都心環状',course:'台場線 → C1一周',sections:INNER,end:ends.inner},
 ];
-export const route=id=>id==='inner'?ROUTES[1]:ROUTES[0];
+const routeCache=new Map();
+const limitFor=(code,kind)=>kind==='spiral'?40:code==='B'?80:code==='C2'||code==='K7'||kind==='open'?70:60;
+export const networkPath=(id,reversed=false)=>'net-'+id+(reversed?':r':':f');
+function networkRoute(id){
+ if(typeof id!=='string'||!id.startsWith('net-'))return null;
+ if(routeCache.has(id))return routeCache.get(id);
+ const spec=networkSpec(id.slice(4,-2),id.endsWith(':r'));
+ if(!spec)return null;
+ const line=makeTrack(spec.coords),end=line.at(-1).d;
+ const d=i=>line[i].d;
+ const sections=spec.cuts.map(({a,b,code,kind,landmark,alt})=>{
+  const from=spec.stops.get(a),to=spec.stops.get(b);
+  const name=kind==='spiral'?'大橋JCT・ループランプ':landmark??(from&&to?from+' → '+to:from??to??spec.title);
+  const brief=kind==='spiral'?'3号渋谷線とC2をつなぐ、約70 mの高低差を2周でつなぐランプです。':(landmark?'この先は'+landmark+'です。':name+'を走ります。');
+  return {...marks('s'+a,name,d(a),d(b),limitFor(code,kind),brief,kind,code),alt,landmark};
+ });
+ const stops=[...spec.stops.entries()].map(([i,name])=>({d:d(i),name})).sort((a,b)=>a.d-b.d);
+ const ramp=spec.grades[0];
+ const ohashi=ramp?{...ramp,start:d(ramp.start),end:d(ramp.end),turnFrom:d(ramp.turnFrom),lap2:d(ramp.lap2),turnTo:d(ramp.turnTo)}:null;
+ const starts=[];
+ for(const stop of stops){
+  if(stop.d>=end-50)continue;
+  const repeated=starts.some(s=>s.name===stop.name);
+  starts.push({id:'at'+starts.length,name:stop.name+(repeated?'付近':''),from:stop.d});
+ }
+ for(const s of sections){
+  if(!s.landmark||starts.some(t=>t.name===s.landmark))continue;
+  starts.push({id:'scenic'+s.id,name:s.landmark,from:Math.max(0,s.from-110)});
+ }
+ starts.sort((a,b)=>a.from-b.from);
+ if(ohashi)starts.unshift({id:'approach',name:'大橋ランプ手前',from:Math.max(0,ohashi.start-280)},{id:'ramp-entry',name:'大橋ループ入口',from:Math.max(0,ohashi.turnFrom-15)});
+ const course={id,course:spec.title,name:spec.title,code:spec.code,end,line,sections,starts,stops,ohashi,network:true};
+ routeCache.set(id,course);
+ return course;
+}
+export const route=id=>id==='inner'?ROUTES[1]:networkRoute(id)??ROUTES[0];
 export const distanceKm=d=>(d/1000).toFixed(1);
-export const startsFor=id=>[...COMMON,{id:'junction',name:'分岐の手前',from:FORK-320},...route(id).sections.slice(3)];
+export const startsFor=id=>route(id).starts??[...COMMON,{id:'junction',name:'分岐の手前',from:FORK-320},...route(id).sections.slice(3)];
 export function section(d,id='bay'){
  const list=route(id).sections;
  return list.find(s=>d<s.to)??list.at(-1);
@@ -81,8 +118,10 @@ export function trackPoint(d,id='bay'){
 export function roadPose(d,id='bay'){
  // The SVG keeps the surveyed vertices. In the cockpit, blend a short
  // stretch of centreline so schematic junction joins drive as curves.
- const p=trackPoint(d,id),a=trackPoint(d-36,id),b=trackPoint(d+36,id);
- const c=trackPoint(d-18,id),e=trackPoint(d+18,id);
+ const j=networkRoute(id)?.ohashi;
+ const smoothing=j&&d>j.start-40&&d<j.end+40?12:36;
+ const p=trackPoint(d,id),a=trackPoint(d-smoothing,id),b=trackPoint(d+smoothing,id);
+ const c=trackPoint(d-smoothing/2,id),e=trackPoint(d+smoothing/2,id);
  const length=Math.hypot(b.x-a.x,b.n-a.n)||1;
  return {
   x:(a.x+b.x+2*(c.x+p.x+e.x))/8,n:(a.n+b.n+2*(c.n+p.n+e.n))/8,
@@ -92,12 +131,28 @@ export function roadPose(d,id='bay'){
 const rainbowStart=si('rainbow'),rainbowEnd=si('rainbowWest');
 export function roadHeight(d,id='bay'){
  // Illustrative grades only. The national centreline data is two-dimensional.
+ const net=networkRoute(id);
+ if(net){
+  const r=net.ohashi;
+  if(r&&d>=r.start&&d<=r.end){
+   const t=clamp((d-r.start)/(r.end-r.start),0,1);
+   const smooth=(t+ease(t))*.5;
+   return r.atStart+(r.atEnd-r.atStart)*smooth;
+  }
+  const zones=net.sections,zone=section(d,id),i=zones.indexOf(zone),prev=zones[i-1],next=zones[i+1];
+  let h=zone.alt;
+  if(prev&&(d-zone.from)<180)h+=(prev.alt-zone.alt)*.5*(1-band(d,zone.from,zone.from+180));
+  if(next&&(zone.to-d)<180)h+=(next.alt-zone.alt)*.5*band(d,zone.to-180,zone.to);
+  if(r&&d<r.start&&r.start-d<240)h+=(r.atStart-h)*band(d,r.start-240,r.start);
+  if(r&&d>r.end&&d-r.end<240)h+=(r.atEnd-h)*(1-band(d,r.end,r.end+240));
+  return h;
+ }
  const tunnel=-13*band(d,TUNNEL.from-250,TUNNEL.from+200)+13*band(d,TUNNEL.to-210,TUNNEL.to+220);
  if(id==='inner')return tunnel+42*band(d,rainbowStart-700,rainbowStart+80)-35*band(d,rainbowEnd-65,rainbowEnd+830);
  return tunnel+14*band(d,BRIDGE.from-440,BRIDGE.from+130)-9*band(d,BRIDGE.to-440,BRIDGE.to);
 }
 export function chooseRoute(r,id){
- if(!ROUTES.some(x=>x.id===id)||r.pos>=FORK||r.done)return false;
+ if(route(r.path).network||!ROUTES.some(x=>x.id===id)||r.pos>=FORK||r.done)return false;
  r.path=id;
  return true;
 }
@@ -105,7 +160,8 @@ export function seeded(seed){return ()=>{seed=(Math.imul(seed,1664525)+101390422
 const paint=['#82969c','#aca8b3','#d2c1ac','#57748c','#675570','#7e8c91','#aa746c','#53636a','#8f8087','#b0bab1'];
 export function makeDrive(id='dock',rng,path='bay'){
  const selected=route(path),starts=startsFor(selected.id),s=starts.find(x=>x.id===id)??starts[0],station=s.from;
- const r={path:selected.id,origin:s.id,start:station,pos:station+6,speed:17.4,x:LANES[1],lane:1,t:0,cruise:true,cars:[],traffic:rng??seeded(77891+selected.sections.indexOf(s)*9827+Number(s.id==='junction')*1787),passed:0,moves:0,rejected:0,touches:0,lastFeedback:0,feedback:'',done:false,crash:null,sections:new Set([section(station,selected.id).id]),spawn:0,serial:0};
+ const speed=selected.network?Math.min(17.4,section(station+6,selected.id).limit/3.6-.5):17.4;
+ const r={path:selected.id,origin:s.id,start:station,pos:station+6,speed,x:LANES[1],lane:1,t:0,cruise:true,cars:[],traffic:rng??seeded(77891+selected.sections.indexOf(s)*9827+Number(s.id==='junction')*1787),passed:0,moves:0,rejected:0,touches:0,lastFeedback:0,feedback:'',done:false,crash:null,sections:new Set([section(station,selected.id).id]),spawn:0,serial:0};
  const seed=[[-84,0],[-54,2],[-33,1],[24,0],[36,1],[63,2],[83,0],[128,1],[160,2],[193,0],[240,1],[307,2],[350,1],[433,0],[510,2],[572,1],[653,0],[700,2],[755,1]];
  for(const [d,lane] of seed)add(r,r.pos+d,lane,false);
  for(let i=0;i<13;i++)add(r,r.pos-100+i*56+(i%3)*9,i%2,true);

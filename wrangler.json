@@ -34,7 +34,9 @@
         "**/flight-world.mjs",
         "**/bayshore-client.js",
         "**/bayshore-sim.mjs",
-        "**/bayshore-map.mjs"
+        "**/bayshore-map.mjs",
+        "**/shuto-network.mjs",
+        "**/shuto-atlas.mjs"
       ],
       "fallthrough": true
     }
