@@ -49,6 +49,8 @@ import lab from './lab.html';
 import travel from './travel.html';
 import fortune from './fortune.html';
 import cutie from './cutie.html';
+import buildCommit from './build-commit.generated.mjs';
+import { releaseVersion, versionBadge } from './release-version.mjs';
 
 const homePreviews = {
   '/home-media/bayshore.webp': homeBayshore,
@@ -64,9 +66,28 @@ const crabAssets = {
 function json(value,status=200) {
   return Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
 }
+
+function html(page, env) {
+  const badge = versionBadge(releaseVersion(buildCommit, env.CF_VERSION_METADATA));
+  const document = page.replace('<!-- SHARED_HEADER -->', sharedHeader);
+  // Home has its own site footer. Do not change the existing in-page footers elsewhere.
+  const body = page === home
+    ? document.replace('<!-- SITE_VERSION -->', () => badge)
+    : document.replace(/(?=(?:<\/body>\s*)?<\/html>\s*$)/i, () => `<footer class="site-version-footer" aria-label="公開バージョン">${badge}</footer>\n`);
+  return new Response(body,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+}
+
+function versionResponse(method, env) {
+  const headers = {'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Type':'application/json; charset=utf-8'};
+  if (method === 'HEAD') return new Response(null, {headers});
+  if (method === 'GET') return Response.json(releaseVersion(buildCommit, env.CF_VERSION_METADATA), {headers});
+  return Response.json({error:'Method not allowed'}, {status:405,headers:{...headers,Allow:'GET, HEAD'}});
+}
+
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/version') return versionResponse(request.method, env);
     if (url.pathname==='/experience.css' && request.method==='GET') {
       return new Response(experienceCSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
@@ -79,7 +100,7 @@ export default {
       });
     }
     if (['/bayshore','/bayshore/','/bayshore.html'].includes(url.pathname) && request.method==='GET') {
-      return new Response(bayshore.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return html(bayshore,env);
     }
     const bayshoreAssets={'/bayshore.css':[bayshoreCSS,'text/css'],'/bayshore.js':[bayshoreJS,'text/javascript'],'/bayshore-sim.mjs':[bayshoreSim,'text/javascript'],'/bayshore-map.mjs':[bayshoreMap,'text/javascript'],'/shuto-network.mjs':[shutoNetwork,'text/javascript'],'/shuto-atlas.mjs':[shutoAtlas,'text/javascript'],'/yokohama-scene.mjs':[yokohamaScene,'text/javascript'],'/yokohama-render.mjs':[yokohamaRender,'text/javascript']};
     if(Object.hasOwn(bayshoreAssets,url.pathname) && request.method==='GET'){
@@ -87,7 +108,7 @@ export default {
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
     if (['/flight','/flight/','/flight.html'].includes(url.pathname) && request.method==='GET') {
-      return new Response(flight.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return html(flight,env);
     }
     const flightAssets={'/flight.css':[flightCSS,'text/css'],'/flight.js':[flightJS,'text/javascript'],'/flight-sim.mjs':[flightSim,'text/javascript'],'/flight-world.mjs':[flightWorld,'text/javascript'],'/flight-performance.mjs':[flightPerformance,'text/javascript']};
     if(Object.hasOwn(flightAssets,url.pathname) && request.method==='GET'){
@@ -95,7 +116,7 @@ export default {
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
     if (['/train','/train/','/train.html'].includes(url.pathname) && request.method==='GET') {
-      return new Response(train.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return html(train,env);
     }
     const trainAssets={'/train.css':[trainCSS,'text/css'],'/train.js':[trainJS,'text/javascript'],'/train-sim.mjs':[trainSim,'text/javascript']};
     if(Object.hasOwn(trainAssets,url.pathname) && request.method==='GET'){
@@ -103,7 +124,7 @@ export default {
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
     if (['/shibuya','/shibuya/','/shibuya.html'].includes(url.pathname) && request.method==='GET') {
-      return new Response(shibuya.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return html(shibuya,env);
     }
     const shibuyaAssets={'/shibuya.css':[shibuyaCSS,'text/css'],'/shibuya.js':[shibuyaJS,'text/javascript'],'/shibuya-sim.mjs':[shibuyaSim,'text/javascript'],'/shibuya-diorama.mjs':[shibuyaDiorama,'text/javascript']};
     if(Object.hasOwn(shibuyaAssets,url.pathname) && request.method==='GET'){
@@ -111,7 +132,7 @@ export default {
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
     if (['/savanna','/savanna/','/savanna.html'].includes(url.pathname) && request.method==='GET') {
-      return new Response(savanna.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return html(savanna,env);
     }
     const savannaAssets={'/savanna.css':[savannaCSS,'text/css'],'/savanna.js':[savannaJS,'text/javascript'],'/savanna-sim.mjs':[savannaSim,'text/javascript']};
     if (Object.hasOwn(savannaAssets,url.pathname) && request.method==='GET') {
@@ -119,7 +140,7 @@ export default {
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
     if (['/aquarium','/aquarium/','/aquarium.html'].includes(url.pathname) && request.method==='GET') {
-      return new Response(aquarium.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return html(aquarium,env);
     }
     const aquariumAssets={'/aquarium.css':[aquariumCSS,'text/css'],'/aquarium.js':[aquariumJS,'text/javascript'],'/aquarium-data.js':[aquariumData,'text/javascript']};
     if(aquariumAssets[url.pathname] && request.method==='GET')return new Response(aquariumAssets[url.pathname][0],{headers:{'Content-Type':aquariumAssets[url.pathname][1]+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
@@ -132,7 +153,7 @@ export default {
     }
 
     if (['/crab','/crab/','/crab.html'].includes(url.pathname) && request.method==='GET') {
-      return new Response(crab.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return html(crab,env);
     }
     if (Object.hasOwn(crabAssets,url.pathname) && request.method==='GET') {
       const [asset,type]=crabAssets[url.pathname];
@@ -140,7 +161,7 @@ export default {
     }
     if (['/','/index.html','/game','/game/','/game.html','/lab','/lab/','/lab.html','/travel','/travel/','/travel.html','/fortune','/fortune/','/fortune.html','/cutie','/cutie/','/cutie.html'].includes(url.pathname) && request.method==='GET') {
       const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:url.pathname.startsWith('/lab')?lab:url.pathname.startsWith('/travel')?travel:url.pathname.startsWith('/fortune')?fortune:cutie;
-      return new Response(page.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+      return html(page,env);
     }
     if (['/api/cutie-votes','/api/cutie-votes/live'].includes(url.pathname)) {
       if(request.method!=='GET')return json({error:'Method not allowed'},405);
