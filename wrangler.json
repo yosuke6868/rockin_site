@@ -27,6 +27,7 @@
         "**/crab-maze.mjs",
         "**/shibuya-client.js",
         "**/shibuya-sim.mjs",
+        "**/shibuya-diorama.mjs",
         "**/savanna-client.js",
         "**/savanna-sim.mjs",
         "**/train-client.js",
