@@ -58,6 +58,16 @@ html[data-theme="letter"] .art-letter{display:block}
 .projects .project:hover{transform:translateY(-4px)}
 .projects .project .project-visual{background-image:var(--home-motif);background-size:240px 90px}
 .projects .project .project-visual svg{background:var(--surface);border-radius:50%;width:76%}
+/* Clip a viewport-fixed motif to the visual, without moving the illustration. */
+@supports(clip-path:inset(0)){
+ .projects .project{position:relative;top:0;transition:top .25s,border-color .25s}
+ .projects .project:hover{top:-4px;transform:none}
+ .motion-on .projects .project.reveal.waiting{top:24px;transform:none}
+ .projects .project .project-visual{clip-path:inset(0);background-image:none}
+ .projects .project .project-visual::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:var(--home-motif);background-size:var(--home-motif-size);background-position:0 0;background-repeat:repeat}
+ .projects .project .project-visual[style]::before{opacity:.26}
+ .projects .project .project-visual svg{position:relative;z-index:1}
+}
 .theme-postcard{display:none;position:relative;max-width:620px;margin:0 auto 26px;padding:20px 30px;border:2px solid var(--lime);background:var(--surface);color:var(--ink);border-radius:12px;box-shadow:6px 6px 0 var(--line);overflow:hidden}
 .theme-postcard strong{display:block;font-size:clamp(20px,4vw,32px);line-height:1.3;letter-spacing:.08em}.theme-postcard span{display:block;font-size:14px;margin-top:8px}.theme-postcard i{display:inline-block;font-style:normal;font-size:32px;line-height:1.2;margin-bottom:8px;color:var(--lime);animation:home-sway 5s ease-in-out infinite}
 @keyframes home-sway{50%{transform:translateY(-5px) rotate(12deg)}}
@@ -104,8 +114,8 @@ html[data-theme="comic"]{--home-motif:url("data:image/svg+xml,%3Csvg%20xmlns%3D%
 html[data-theme="letter"]{--home-motif:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22160%22%20height%3D%2260%22%20viewBox%3D%220%200%20160%2060%22%3E%3Crect%20x%3D%2215%22%20y%3D%2213%22%20width%3D%2245%22%20height%3D%2232%22%20fill%3D%22%23fffaf0%22%20stroke%3D%22%23a88962%22/%3E%3Cpath%20d%3D%22m15%2013%2022%2020%2023-20m-45%2032%2015-13m30%2013-15-13%22%20fill%3D%22none%22%20stroke%3D%22%23a88962%22/%3E%3Ccircle%20cx%3D%22119%22%20cy%3D%2229%22%20r%3D%2216%22%20fill%3D%22none%22%20stroke%3D%22%23a88962%22/%3E%3Cpath%20d%3D%22M100%2018h55m-55%209h55m-55%209h55%22%20stroke%3D%22%23a88962%22%20opacity%3D%22.5%22/%3E%3C/svg%3E")}html[data-theme="letter"] .postcard-letter{display:block}
 
 /* One viewport-fixed backdrop avoids mobile background-attachment limitations. */
-body{isolation:isolate}
-.home-backdrop{position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bg);background-image:linear-gradient(color-mix(in srgb,var(--bg) 80%,transparent),color-mix(in srgb,var(--bg) 80%,transparent)),var(--home-motif);background-size:auto,240px 90px;background-repeat:repeat}
+body{isolation:isolate;--home-motif-size:240px 90px}
+.home-backdrop{position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bg);background-image:linear-gradient(color-mix(in srgb,var(--bg) 80%,transparent),color-mix(in srgb,var(--bg) 80%,transparent)),var(--home-motif);background-size:auto,var(--home-motif-size);background-position:0 0;background-repeat:repeat}
 .intro::before,.intro::after,.mission::after,.projects::before,.closing::after{display:none}
 .values{background-image:none}
 .mission{background-color:color-mix(in srgb,var(--paper) 88%,transparent)}
