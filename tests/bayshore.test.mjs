@@ -22,3 +22,11 @@ test('accelerator and brake affect speed independently of cruise',()=>{
  const d=makeDrive('bridge');d.cars=[];d.cruise=false;const v=d.speed;
  advance(d,2,{gas:true});assert.ok(d.speed>v+2);advance(d,6,{brake:true});assert.equal(d.speed,0);
 });
+test('a rear-end collision triggers a single crash and stops the drive',()=>{
+ const d=makeDrive();d.cruise=false;d.speed=28;
+ const c=d.cars.find(c=>!c.oncoming&&c.lane===d.lane);Object.assign(c,{pos:d.pos+6.1,speed:4,target:4});
+ d.cars=[c];advance(d,1,{gas:true});
+ assert.equal(d.done,true);assert.equal(d.touches,1);assert.equal(d.speed,0);
+ assert.ok(d.crash.impact>17);assert.ok(d.pos<END);
+ const pos=d.pos;advance(d,10,{gas:true});assert.equal(d.pos,pos);assert.equal(d.touches,1);
+});

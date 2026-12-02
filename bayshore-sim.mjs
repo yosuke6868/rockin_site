@@ -24,7 +24,7 @@ export function seeded(seed){return ()=>{seed=(Math.imul(seed,1664525)+101390422
 const paint=['#82969c','#aca8b3','#d2c1ac','#57748c','#675570','#7e8c91','#aa746c','#53636a','#8f8087','#b0bab1'];
 export function makeDrive(id='dock',rng){
  const s=SECTIONS.find(x=>x.id===id)??SECTIONS[0],station=s.from;
- const r={origin:s.id,start:station,pos:station+6,speed:17.4,x:LANES[1],lane:1,t:0,cruise:true,cars:[],traffic:rng??seeded(77891+SECTIONS.indexOf(s)*9827),passed:0,moves:0,rejected:0,touches:0,lastTouch:-12,lastFeedback:0,feedback:'',done:false,sections:new Set([s.id]),spawn:0,serial:0};
+ const r={origin:s.id,start:station,pos:station+6,speed:17.4,x:LANES[1],lane:1,t:0,cruise:true,cars:[],traffic:rng??seeded(77891+SECTIONS.indexOf(s)*9827),passed:0,moves:0,rejected:0,touches:0,lastFeedback:0,feedback:'',done:false,crash:null,sections:new Set([s.id]),spawn:0,serial:0};
  const seed=[[-84,0],[-54,2],[-33,1],[24,0],[36,1],[63,2],[83,0],[128,1],[160,2],[193,0],[240,1],[307,2],[350,1],[433,0],[510,2],[572,1],[653,0],[700,2],[755,1]];
  for(const [d,lane] of seed)add(r,r.pos+d,lane,false);
  for(let i=0;i<13;i++)add(r,r.pos-100+i*56+(i%3)*9,i%2,true);
@@ -63,7 +63,7 @@ export function advance(r,dt,ctrl={}){
  const following=gap<95?Math.max(0,near.speed+(gap-13-v*.74)*.29):Infinity;
  if(r.cruise&&!ctrl.gas)wanted=Math.min(wanted,following);
  let accel=ctrl.brake?-5.25:ctrl.gas?1.97-v*.016:r.cruise?clamp((wanted-v)*1.08,-3.8,1.7):-.42-v*.012;
- if(gap<7+v*.16&&v>near.speed)accel=Math.min(accel,-5.8);
+ if(r.cruise&&!ctrl.gas&&gap<7+v*.16&&v>near.speed)accel=Math.min(accel,-5.8);
  r.speed=clamp(v+accel*dt,0,33);
  r.pos+=(v+r.speed)*.5*dt;
  r.x+=(LANES[r.lane]-r.x)*(1-Math.exp(-dt*2.8));
@@ -84,8 +84,11 @@ export function advance(r,dt,ctrl={}){
  for(const c of r.cars){
   if(c.oncoming){c.pos-=c.speed*dt;continue}
   if(c.wasAhead&&!c.passed&&c.pos<r.pos-2){r.passed++;c.passed=true}
-  if(Math.abs(c.pos-r.pos)<4.5&&Math.abs(c.x-r.x)<1.82&&r.t-r.lastTouch>2.8){
-   r.touches++;r.lastTouch=r.t;r.speed=Math.max(0,Math.min(r.speed,c.speed*.87));r.feedback='接触判定 · 速度を落としました';r.lastFeedback=r.t;
+  const bumper=c.kind==='truck'?5.7:c.kind==='van'?4.65:4.4;
+  if(Math.abs(c.pos-r.pos)<bumper&&Math.abs(c.x-r.x)<1.82){
+   r.crash={x:c.x,offset:c.pos-r.pos,impact:Math.abs(r.speed-c.speed)};
+   r.touches++;r.speed=0;r.done=true;c.brake=true;
+   return;
   }
  }
  r.cars=r.cars.filter(c=>c.pos>r.pos-195&&c.pos<r.pos+1120);
