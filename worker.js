@@ -24,6 +24,7 @@ export { Aquarium } from './aquarium-store.js';
 // Deployment retry: publish the shared CUTIE voting feature (2026-12-02).
 export { CutieVotes } from './cutie-votes.js';
 import home from './index.html';
+import experienceCSS from './experience.css';
 import homeBayshore from './home-media/bayshore.webp';
 import homeAquarium from './home-media/aquarium.webp';
 import sharedHeader from './header.html';
@@ -113,6 +114,9 @@ function validBoard(content) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (url.pathname==='/experience.css' && request.method==='GET') {
+      return new Response(experienceCSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    }
     if (Object.hasOwn(homePreviews,url.pathname) && ['GET','HEAD'].includes(request.method)) {
       return new Response(request.method==='HEAD'?null:homePreviews[url.pathname],{
         headers:{'Content-Type':'image/webp','Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}

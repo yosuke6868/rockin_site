@@ -16,9 +16,9 @@ button:is(:hover,[aria-pressed=true]){background:#23475a;border-color:#72b9b9}
 button:disabled{opacity:.58;cursor:default}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 h1,h2,p{margin:0}
-#shibuyaApp{max-width:1080px;margin:auto;padding:13px 18px 22px;scroll-margin-top:86px}
-.city-head,.city-footer,.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
-.city-head{margin-bottom:11px}
+
+.city-footer,.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
+
 .eyebrow{color:var(--lime);font-size:.7rem;font-weight:800;letter-spacing:.16em}
 h1{font-size:clamp(1.5rem,4vw,2.5rem);line-height:1.2;font-weight:820;letter-spacing:-.05em}
 h1 span{display:inline-block;font-size:clamp(.84rem,2.1vw,1.25rem);font-weight:650;color:var(--muted);letter-spacing:0}
@@ -65,12 +65,11 @@ h1 span{display:inline-block;font-size:clamp(.84rem,2.1vw,1.25rem);font-weight:6
 #eventLog time{color:var(--lime);white-space:nowrap;font-variant-numeric:tabular-nums}
 .city-footer{margin-top:12px}
 .city-footer span{font-weight:800;letter-spacing:.12em}
-#shibuyaApp.watching .city-head,#shibuyaApp.watching .city-tools,#shibuyaApp.watching .city-footer{display:none}
+#shibuyaApp.watching .city-tools,#shibuyaApp.watching .city-footer{display:none}
 #shibuyaApp.watching .city-stage{border-color:#75b5bc}
 @media(max-width:800px){#siteHeader .site-links{grid-column:1/-1}}
 @media(max-width:650px){
- #shibuyaApp{padding:9px 9px 14px}
- .city-head{gap:4px 9px;margin-bottom:8px}
+
  .toolbar{padding:5px}
  .toolbar button{min-height:44px;padding:5px 7px;font-size:.77rem}
  .lights,.actions{gap:4px}

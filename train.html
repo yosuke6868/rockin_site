@@ -4,27 +4,29 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10162a"><title>夕暮れの運転席 | Mentor Desk</title>
 <meta name="description" content="架空の通勤線を運転席から走る。押すと加速、離すとブレーキのワンボタン運転。">
-<link rel="stylesheet" href="/train.css">
+<link rel="stylesheet" href="/train.css"><link rel="stylesheet" href="/experience.css">
 </head><body>
 <!-- SHARED_HEADER -->
-<main id="trainApp">
-<header class="rail-head"><div><p class="eyebrow">SHIOMIDAI LINE · CAB SIMULATOR</p><h1>夕暮れの運転席 <span>潮見台線</span></h1></div><a href="/shibuya">渋谷スクランブル</a></header>
-<a class="experience-switch" href="/flight">乗り物変更</a>
-<section class="sim" aria-label="電車の運転席">
-  <div class="route-board"><div class="route-name"><span>各駅停車</span><strong>潮見台</strong><b aria-hidden="true">→</b><strong>夕凪</strong></div><div class="controls"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="restart" type="button">やり直す</button></div></div>
-  <div class="view">
+<main id="trainApp" class="experience experience--sim">
+<header class="experience-heading">
+ <div class="experience-identity"><p class="eyebrow">SHIOMIDAI LINE · CAB SIMULATOR</p><h1>夕暮れの運転席</h1><p class="experience-subtitle">潮見台線 · 約2.4 km</p></div>
+ <a class="experience-switch" href="/flight">乗り物変更</a>
+</header>
+<section class="sim experience-stage" aria-label="電車の運転席">
+  <div class="route-board experience-toolbar"><div class="route-name"><span>各駅停車</span><strong>潮見台</strong><b aria-hidden="true">→</b><strong>夕凪</strong></div><div class="controls"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="restart" type="button">やり直す</button></div></div>
+  <div class="view experience-view">
     <canvas id="cab" width="1060" height="560" aria-label="運転席の窓。加速すると線路・住宅街・川・駅が流れて見えます。"></canvas>
     <div class="view-tag" aria-hidden="true"><i></i><span>運転台カメラ</span></div>
     <div class="advice" id="advice">発車できます</div>
     <noscript><p class="no-script">運転するにはJavaScriptを有効にしてください。</p></noscript>
   </div>
-  <div class="instruments">
+  <div class="instruments experience-readouts">
     <div class="dial"><span>速度</span><div><strong id="speed">0</strong><small>km/h</small></div><progress id="speedBar" value="0" max="88" aria-label="現在の速度"></progress></div>
     <div class="meter"><span>制限速度</span><strong id="limit">50</strong><small>km/h</small></div>
     <div class="meter"><span>停車位置まで</span><strong id="distance">2.41</strong><small id="distanceUnit">km</small></div>
     <div class="meter timing"><span>定刻まで</span><strong id="time">2:48</strong><small id="timeNote">発車から</small></div>
   </div>
-  <div class="drive-row">
+  <div class="drive-row experience-controls">
     <button id="pedal" type="button" aria-label="運転ボタン。押している間は加速、離すとブレーキ" aria-describedby="driveHint"><span>押して加速</span><small>離すとブレーキ</small></button>
     <p id="driveHint"><strong>ボタン1つで運転</strong><span>PCはスペースキーでも操作できます。</span></p>
     <button id="finish" type="button" hidden>ここで停車確定</button>
@@ -40,7 +42,7 @@
   <div><p class="eyebrow">DRIVER’S NOTE</p><h2>夕暮れに、ひと駅。</h2></div>
   <p>潮見台から夕凪まで約2.4 km。住宅街と鉄橋を抜けると、カーブの先にホームが見えてきます。<strong>停止目標の2 m以内</strong>に停車すると自動で到着判定。手前に止まったら、短く押して寄せられます。停車位置と定刻との差、速度超過で採点します。</p>
 </section>
-<footer><p>架空の路線と車両を使ったミニゲームです。</p><a href="/">ホームへ戻る</a></footer>
+<footer class="experience-footer"><p>架空の路線と車両を使ったミニゲームです。</p><div class="experience-footer-links"><a href="/shibuya">渋谷スクランブル</a><a href="/">ホームへ戻る</a></div></footer>
 </main>
 <script type="module" src="/train.js"></script>
 </body></html>

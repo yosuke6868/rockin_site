@@ -7,11 +7,11 @@ button,select{border:1px solid var(--line);border-radius:8px;background:#192e46;
 button{cursor:pointer;touch-action:manipulation}button:is(:hover,[aria-pressed=true],[data-active=true]){border-color:#8ae3dc;background:#294b5e}button:disabled{opacity:.55;cursor:default}
 :where(a,button,select):focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 h1,h2,p,dl{margin:0}
-#bayshoreApp{max-width:1100px;margin:auto;padding:11px 14px 22px}
-.drive-head,.top,footer{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}.drive-head{margin-bottom:8px}
+
+.top,footer{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}
 .eyebrow{color:var(--lime);font-size:.69rem;font-weight:850;letter-spacing:.14em}
 h1{font-size:clamp(1.45rem,4vw,2.45rem);line-height:1.15;letter-spacing:-.045em}
-.drive-head span,footer{color:var(--muted);font-size:.78rem}
+footer{color:var(--muted);font-size:.78rem}
 .sim,.panel{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
 .top{padding:5px 7px}.actions,.spawn{display:flex;align-items:center;gap:4px}.spawn label{color:var(--muted);font-size:.75rem}.spawn select{max-width:100%;min-width:0}
 .wind{position:relative;aspect-ratio:1100/610;background:#101a2c;isolation:isolate}
@@ -32,7 +32,7 @@ h1{font-size:clamp(1.45rem,4vw,2.45rem);line-height:1.15;letter-spacing:-.045em}
 .result{margin-top:8px;scroll-margin-top:90px}.result button{margin-top:5px}footer{margin-top:9px}
 @media(max-width:800px){#siteHeader .site-links{grid-column:1/-1}}
 @media(max-width:650px){
- #bayshoreApp{padding:7px 7px 16px}.drive-head span{font-size:.69rem}
+
  .top{padding:4px;gap:4px}.top button,.top select,.spawn label{font-size:.66rem;padding-inline:4px}.top select{max-width:119px}.top button,.top select{min-height:40px}
  .wind{aspect-ratio:1.51}.road-status,.notice{top:5px;font-size:.64rem}.road-status{left:5px}.notice{right:5px}
  .gauges div{padding:4px 4px}.gauges dt{font-size:.61rem}.gauges small{font-size:.56rem}

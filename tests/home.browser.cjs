@@ -100,7 +100,7 @@ test('home keeps the original design and one starting card per experience group'
       ), [['/bayshore', '/home-media/bayshore.webp'], ['/aquarium', '/home-media/aquarium.webp']]);
       const photo = page.locator('#annex a[href="/cutie"] .project-visual--photo img');
       assert.equal(await photo.count(), 1);
-      assert.match(await photo.getAttribute('src'), /^https:\/\/asobisystem\.com\/.+cutiestreet.+\.jpg$/);
+      assert.equal(await photo.getAttribute('src'), 'https://asobisystem.com/wp-content/uploads/2026/02/1YY7554_s-1024x683.jpg');
       assert.equal(await photo.getAttribute('loading'), 'lazy');
       assert.match(await page.locator('#annex .photo-credit').textContent(), /ASOBISYSTEM/);
       assert.equal(await page.locator('main canvas, script[src]').count(), 0);
@@ -292,6 +292,46 @@ test('a single animal switch alternates the two observation pages and stays out 
     await change.click();
     await page.waitForURL('**/aquarium');
   });
+});
+
+test('each experience family shares heading, switch, frame, and toolbar geometry', async () => {
+  for (const width of [320, 375, 1440]) {
+    await withPage({ viewport: { width, height: 820 }, reducedMotion: 'reduce' }, async (page, go) => {
+      for (const [family, paths] of [
+        ['sim', ['/bayshore', '/train', '/flight']],
+        ['observe', ['/aquarium', '/shibuya']],
+      ]) {
+        let first;
+        for (const route of paths) {
+          await go(route);
+          assert.equal(await page.locator('main.experience--' + family).count(), 1);
+          const layout = await page.locator('main.experience').evaluate(main => {
+            const rect = selector => main.querySelector(selector).getBoundingClientRect().toJSON();
+            return {
+              width: document.documentElement.scrollWidth,
+              heading: rect('.experience-heading'),
+              switch: rect('.experience-heading .experience-switch'),
+              stage: rect('.experience-stage'),
+              toolbar: rect('.experience-toolbar'),
+              view: rect('.experience-view'),
+              radius: getComputedStyle(main.querySelector('.experience-stage')).borderTopLeftRadius,
+              canvas: rect('.experience-view canvas'),
+            };
+          });
+          assert.equal(layout.width, width, route);
+          assert.equal(layout.radius, '12px', route);
+          assert.ok(layout.heading.bottom <= layout.stage.top && layout.toolbar.bottom <= layout.view.top + 1, route);
+          assert.ok(layout.switch.right <= layout.heading.right && layout.switch.height >= 44, route);
+          assert.ok(Math.abs(layout.canvas.width - layout.view.width) <= 1 && Math.abs(layout.canvas.height - layout.view.height) <= 1, route);
+          if (first) {
+            for (const [part, key] of [['heading','x'],['heading','y'],['heading','width'],['switch','right'],['stage','width'],['view','width'],['view','height']]) {
+              assert.ok(Math.abs(layout[part][key] - first[part][key]) <= 1, route + ' ' + part + ' ' + key);
+            }
+          } else first = layout;
+        }
+      }
+    });
+  }
 });
 
 test('the drone board is playable without a tutorial and help opens only when requested', async () => {

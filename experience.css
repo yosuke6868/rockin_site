@@ -1,0 +1,43 @@
+/* Shared frame for the simulators and observation pages. Each page owns its theme and controls. */
+.experience{--experience-width:1040px;--experience-gutter:32px;--experience-radius:12px;box-sizing:border-box;width:min(calc(100% - var(--experience-gutter)),var(--experience-width));margin-inline:auto;padding-block:14px 22px}
+.experience--observe{--experience-width:960px}
+.experience-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin:0 0 12px}
+.experience-heading .experience-identity{min-width:0}
+.experience-heading .eyebrow,.experience-heading .experience-subtitle{margin:0;line-height:1.35}
+.experience-heading .eyebrow{color:var(--lime);font-size:.66rem;font-weight:780;letter-spacing:.13em}
+.experience-heading h1{margin:3px 0 2px;color:var(--ink);font:820 clamp(1.12rem,4.6vw,2.15rem)/1.18 system-ui,sans-serif;letter-spacing:-.045em}
+.experience-heading .experience-subtitle{color:var(--muted);font-size:.75rem}
+.experience-switch{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding-inline:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:750 .79rem/1.25 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.experience-switch:is(:hover,:focus-visible){border-color:var(--lime);background:var(--card)}
+.experience-stage{border-radius:var(--experience-radius)}
+.experience-stage .experience-toolbar{box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;min-height:54px;margin:0;padding:5px 8px}
+.experience--observe .experience-stage .experience-toolbar{min-height:60px}
+.experience-stage .experience-toolbar :is(button,select){min-height:44px}
+.experience-stage .experience-view{width:100%;height:auto;max-height:none;aspect-ratio:16/9}
+.experience--observe .experience-stage .experience-view{aspect-ratio:3/2}
+.experience-stage .experience-readouts{border-block-start:1px solid var(--line)}
+.experience-stage .experience-controls{padding-block:7px}
+.experience .experience-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin:14px 0 0;padding:10px 0 0;border-block-start:1px solid var(--line);color:var(--muted);font-size:.75rem}
+.experience-footer p{margin:0}
+.experience-footer-links{display:flex;flex-wrap:wrap;gap:4px 14px}
+.flight-preflight .topbar{flex:1;padding:0}
+.flight-preflight .tourbar{padding:0;border:0;background:none}
+.flight-preflight .tourbar select{max-width:100%}
+.experience .care-bar .wallet{margin-inline-start:auto}
+#shibuyaApp.watching .experience-heading,body.watching #aquariumApp .experience-heading{display:none}
+body.watching #aquariumApp.experience{width:100%;padding:0}
+body.watching #aquariumApp .experience-view{height:100dvh;aspect-ratio:auto}
+
+@media(max-width:650px){
+ .experience{--experience-gutter:20px;padding-block:10px 15px}
+ .experience-heading{margin-bottom:8px;gap:6px}
+ .experience-heading .eyebrow{font-size:.61rem;letter-spacing:.1em}
+ .experience-heading .experience-subtitle{font-size:.69rem}
+ .experience-switch{padding-inline:8px;font-size:.73rem}
+ .experience-stage .experience-toolbar{gap:4px;padding:5px;min-height:54px}
+ .experience-stage .experience-view{aspect-ratio:3/2}
+ .experience--observe .experience-stage .experience-view{aspect-ratio:5/4}
+ .flight-preflight .topbar{flex-basis:100%}
+ .flight-preflight .tourbar{gap:5px;padding-top:3px}
+ .experience .care-bar .wallet{gap:5px}
+}
