@@ -1,14 +1,29 @@
 import {D,RW,KT,FT,angle,clamp,localizer,approachActive,start,advance} from '/flight-sim.mjs';
 import {WORLD,TOURS,LAND,WATERWAYS,DISTRICTS,LANDMARKS,BRIDGES,HARBOURS,TIDES,landAt,generateWorld,tourTarget} from '/flight-world.mjs';
+import {createDrawClock,createFrameMeter} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('windshield'),g=canvas.getContext('2d');
 const W=1100,H=620,CX=550,CY=251,NEAR=12,FOCAL=806,MAX=39500;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let plane=start(),paused=false,dirty=true,raf=0,last=0,lastDraw=0,lastUi=-1,resultSent=null,viewWidth=W;
+let plane=start(),paused=false,dirty=true,raf=0,last=0,lastUi=-1,resultSent=null,viewWidth=W,viewLeft=0,viewRight=W;
+const drawClock=createDrawClock(),frameMeter=createFrameMeter(),fpsReadout=$('fpsReadout');
+let fpsEnabled=false;
 let seed=6531261;
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const atlas=generateWorld();
-const {tiles,roads,edges}=atlas;
+const {tiles,edges}=atlas;
+const groundShapes=LAND.map(({p,tone})=>({points:p.map(([x,z])=>[x,0,z]),tone}));
+const waterways=WATERWAYS.map(p=>p.map(([x,z])=>[x,.1,z]));
+function roadShape(a,b,w){
+ const k=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+ const x=(b[1]-a[1])/k*w,z=(a[0]-b[0])/k*w;
+ return [[a[0]+x,.3,a[1]+z],[b[0]+x,.3,b[1]+z],[b[0]-x,.3,b[1]-z],[a[0]-x,.3,a[1]-z]];
+}
+const roads=atlas.roads.map(b=>({
+ ...b,mid:[(b.a[0]+b.b[0])/2,1,(b.a[1]+b.b[1])/2],
+ from:[b.a[0],.4,b.a[1]],to:[b.b[0],.4,b.b[1]],stroke:b.c+(b.shore?'62':'4b'),
+ strips:b.shore?null:[roadShape(b.a,b.b,b.w*.60),roadShape(b.a,b.b,b.w*.17)]
+}));
 for(const t of tiles){
  t.b.sort((a,b)=>b.h-a.h);
  t.points.sort((a,b)=>(a[4]%13)-(b[4]%13));
@@ -55,27 +70,60 @@ function screen([x,y,z]){
  const k=FOCAL/z,u=x*k,v=-y*k;
  return [CX+u*cr+v*sr,CY-u*sr+v*cr,z];
 }
-function at(x,y,z){const p=toCam(x,y,z);return p[2]>=NEAR&&p[2]<MAX?screen(p):null}
+function at(x,y,z,left=-Infinity,right=Infinity,top=-Infinity,bottom=Infinity){
+ const dx=x-cam.x,dz=z-cam.z,h=y-cam.y,a=dx*cy-dz*sy,b=dx*sy+dz*cy,d=b*cp+h*sp;
+ if(d<NEAR||d>=MAX)return null;
+ const k=FOCAL/d,u=a*k,v=-(h*cp-b*sp)*k,px=CX+u*cr+v*sr,py=CY-u*sr+v*cr;
+ return px<left||px>right||py<top||py>bottom?null:[px,py,d];
+}
 function crossing(a,b){
  const q=(NEAR-a[2])/(b[2]-a[2]);return [a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,NEAR];
 }
+// Reuse clipping buffers and issue no Canvas commands for disjoint screen bounds.
+const polyX=[],polyY=[],polyZ=[],pathX=[],pathY=[];
 function polygon(vertices,color,outline,width=1){
- const p=vertices.map(a=>toCam(...a)),out=[];
- for(let i=0;i<p.length;i++){
-  const a=p[i],b=p[(i+1)%p.length],ia=a[2]>=NEAR,ib=b[2]>=NEAR;
-  if(ia)out.push(screen(a));if(ia!==ib)out.push(screen(crossing(a,b)));
+ const len=vertices.length;
+ for(let i=0;i<len;i++){
+  const [x,y,z]=vertices[i],dx=x-cam.x,dz=z-cam.z,h=y-cam.y,b=dx*sy+dz*cy;
+  polyX[i]=dx*cy-dz*sy;polyY[i]=h*cp-b*sp;polyZ[i]=b*cp+h*sp;
  }
- if(out.length<3)return;
- g.beginPath();out.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
+ let count=0;
+ for(let i=0;i<len;i++){
+  const j=(i+1)%len,a=polyZ[i],b=polyZ[j],ia=a>=NEAR,ib=b>=NEAR;
+  if(ia){
+   const k=FOCAL/a,u=polyX[i]*k,v=-polyY[i]*k;
+   pathX[count]=CX+u*cr+v*sr;pathY[count++]=CY-u*sr+v*cr;
+  }
+  if(ia!==ib){
+   const q=(NEAR-a)/(b-a),k=FOCAL/NEAR;
+   const u=(polyX[i]+(polyX[j]-polyX[i])*q)*k,v=-(polyY[i]+(polyY[j]-polyY[i])*q)*k;
+   pathX[count]=CX+u*cr+v*sr;pathY[count++]=CY-u*sr+v*cr;
+  }
+ }
+ if(count<3)return;
+ // Keep a generous guard for antialiasing and outlined shapes' miter joins.
+ const pad=outline?width*10+2:2;
+ let outside=15;
+ for(let i=0;i<count&&outside;i++){
+  const x=pathX[i],y=pathY[i];
+  outside&=(x<viewLeft-pad?1:0)|(x>viewRight+pad?2:0)|(y< -pad?4:0)|(y>H+pad?8:0);
+ }
+ if(outside)return;
+ g.beginPath();g.moveTo(pathX[0],pathY[0]);
+ for(let i=1;i<count;i++)g.lineTo(pathX[i],pathY[i]);
+ g.closePath();
  if(color){g.fillStyle=color;g.fill()}if(outline){g.strokeStyle=outline;g.lineWidth=width;g.stroke()}
 }
 function drawLine(a,b,c,w=1){
  g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineWidth=w;g.strokeStyle=c;g.stroke();
 }
 function segment(a,b,c,w=1){
- let u=toCam(...a),v=toCam(...b); if(u[2]<NEAR&&v[2]<NEAR)return;
+ let u=toCam(...a),v=toCam(...b);if(u[2]<NEAR&&v[2]<NEAR)return;
  if(u[2]<NEAR)u=crossing(u,v);if(v[2]<NEAR)v=crossing(v,u);
- drawLine(screen(u),screen(v),c,w);
+ u=screen(u);v=screen(v);
+ const pad=w+2,left=viewLeft-pad,right=viewRight+pad;
+ if((u[0]<left&&v[0]<left)||(u[0]>right&&v[0]>right)||(u[1]<-pad&&v[1]<-pad)||(u[1]>H+pad&&v[1]>H+pad))return;
+ drawLine(u,v,c,w);
 }
 function rect(x1,z1,x2,z2,y,c){
  polygon([[x1,y,z1],[x2,y,z1],[x2,y,z2],[x1,y,z2]],c);
@@ -87,8 +135,8 @@ function dot(x,y,rx,ry,c){
  g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=c;g.fill();
 }
 function light(x,y,z,c,r=1,halo=false){
- const q=at(x,y,z);if(!q)return;
- const [u,v,d]=q;if(u< -20||u>W+20||v< -20||v>H+20)return;
+ const q=at(x,y,z,viewLeft-20,viewRight+20,-20,H+20);if(!q)return;
+ const [u,v,d]=q;
  const s=clamp(r*950/d,.63,4.6);
  if(halo){g.globalAlpha=.61;const q1=s*3.9;g.drawImage(glowStamp,u-q1,v-q1,q1*2,q1*2);g.globalAlpha=1}
  dot(u,v,s,s*.88,c);
@@ -161,13 +209,8 @@ function backdrop(){
  g.restore();
  rect(-53000,-48000,53000,65000,-1,'#0a2332');
  wavePlane();seaReflections();
- for(const {p,tone} of LAND)polygon(p.map(([x,z])=>[x,0,z]),tone);
- for(const p of WATERWAYS)polygon(p.map(([x,z])=>[x,.1,z]),'#0b2334');
-}
-function stripRoad(a,b,w,c){
- const k=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
- const x=(b[1]-a[1])/k*w,z=(a[0]-b[0])/k*w;
- polygon([[a[0]+x,.3,a[1]+z],[b[0]+x,.3,b[1]+z],[b[0]-x,.3,b[1]-z],[a[0]-x,.3,a[1]-z]],c);
+ for(const {points,tone} of groundShapes)polygon(points,tone);
+ for(const p of waterways)polygon(p,'#0b2334');
 }
 function cityGlow(list){
  g.save();g.globalCompositeOperation='screen';
@@ -187,13 +230,13 @@ function cityGlow(list){
 function streets(list){
  let idx=0;
  for(const b of roads){
-  const d=toCam((b.a[0]+b.b[0])/2,1,(b.a[1]+b.b[1])/2);
+  const d=toCam(...b.mid);
   if(d[2]<-3400||d[2]>31000)continue;
   if(d[2]<7300&&Math.abs(d[0])<d[2]*.9+1500&&!b.shore){
-   stripRoad(b.a,b.b,b.w*.60,'#2c3440');
-   stripRoad(b.a,b.b,b.w*.17,'#bf99733d');
+   polygon(b.strips[0],'#2c3440');
+   polygon(b.strips[1],'#bf99733d');
   }
-  segment([b.a[0],.4,b.a[1]],[b.b[0],.4,b.b[1]],b.c+(b.shore?'62':'4b'),b.shore?1.12:.86);
+  segment(b.from,b.to,b.stroke,b.shore?1.12:.86);
   if(!b.shore&&++idx%4===0&&d[2]>150&&d[2]<9200&&Math.abs(d[0])<d[2]*.7+1200&&b.len>300){
    const [x,z]=b.a,[u,v]=b.b;
    for(let j=0;j<Math.min(6,b.len/415);j++){
@@ -257,26 +300,41 @@ function cube(o,d){
  }
  const lod=d<2600?1:d<4100?1.25:d<6400?1.85:2.8;
  const dy=9.7*lod,dx=12.4*lod;
- const brightness=hash%8,edgeWin=glaze+(brightness>4?'ed':'bb');
+ // Distant panes have no per-window halo. Batch them by colour within each
+ // building, keeping each building's position in the depth-sorted draw order.
+ const batch=d>=4100;
+ let warmWindows,regularWindows,sideWindows;
+ const brightness=hash%8,edgeWin=glaze+(brightness>4?'ed':'bb'),sideWin=glaze+'ac';
+ const windowHash=hash+Math.floor(x/51),left=viewLeft-12,right=viewRight+12;
  if(glass&&d<4100){
   for(let k=8;k<w-7;k+=w/6)segment([a+k,6,front],[a+k,h-2,front],'#60769263',.65);
   for(const y of [h*.22,h*.54,h*.80])segment([a+2,y,front],[a+w-2,y,front],'#5e74855b',.65);
  }
  for(let y=8,nth=0;y<h-3;y+=dy,nth++){
   for(let k=8,j=0;k<w-6;k+=dx,j++){
-   const score=(hash+j*71+nth*19+Math.floor(x/51))%39;
+   const score=(windowHash+j*71+nth*19)%39;
    if(Math.abs(score)>(glass?22:15))continue;
-   const point=at(a+k,y,front);if(!point)continue;
-   const [u,v,l]=point;if(u<-12||u>W+12||v<40||v>490)continue;
-   g.fillStyle=Math.abs(score)<4?'#fff3cf':edgeWin;
-   const wi=clamp((glass?6500:4800)/l,.61,5),hi=clamp(3600/l,.62,2.65);
-   g.fillRect(u,v,wi,hi);
+   const point=at(a+k,y,front,left,right,40,490);if(!point)continue;
+   const [u,v,l]=point;
+   const wi=clamp((glass?6500:4800)/l,.61,5),hi=clamp(3600/l,.62,2.65),warm=Math.abs(score)<4;
+   if(batch){
+    const path=warm?(warmWindows??=new Path2D()):(regularWindows??=new Path2D());
+    path.rect(u,v,wi,hi);
+    continue;
+   }
+   g.fillStyle=warm?'#fff3cf':edgeWin;g.fillRect(u,v,wi,hi);
    if(d<2200&&Math.abs(score)<2)cast(u+wi/2,v+hi/2,7,3,tint(glaze),.29);
   }
   if(d<6500)for(let k=10,j=0;k<depth-9;k+=dx*1.39,j++)if((hash+j*11+nth*7)%17<6){
-   const q=at(edge,y,n+k);if(q){const [u,v,l]=q;g.fillStyle=glaze+'ac';g.fillRect(u,v,clamp(4300/l,.6,3.1),clamp(2650/l,.65,2.1))}
+   const q=at(edge,y,n+k,left,right,-4,H+4);if(!q)continue;
+   const [u,v,l]=q,wi=clamp(4300/l,.6,3.1),hi=clamp(2650/l,.65,2.1);
+   if(batch)(sideWindows??=new Path2D()).rect(u,v,wi,hi);
+   else{g.fillStyle=sideWin;g.fillRect(u,v,wi,hi)}
   }
  }
+ if(regularWindows){g.fillStyle=edgeWin;g.fill(regularWindows)}
+ if(warmWindows){g.fillStyle='#fff3cf';g.fill(warmWindows)}
+ if(sideWindows){g.fillStyle=sideWin;g.fill(sideWindows)}
  if((style==='icon'||h>160&&hash%3===0)&&d<10400){
   const top=at(x,h,z);
   if(top&&d<6500)cast(top[0],top[1]+2,16,12,tint(glaze),.35);
@@ -606,7 +664,7 @@ for(const b of [...document.querySelectorAll('[data-stick]'),$('brake')]){
 function release(e){if(pointers.delete(e.pointerId))update(true)}
 window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release);
 window.addEventListener('blur',clearInput);
-document.addEventListener('visibilitychange',()=>{clearInput();wake()});
+document.addEventListener('visibilitychange',()=>{clearInput();resetRendering();wake()});
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
  const dir=dirCodes[e.code];
@@ -624,14 +682,14 @@ $('throttle').addEventListener('input',e=>thrust(Number(e.target.value)/100));
 $('assist').addEventListener('click',()=>{plane.assist=!plane.assist;update(true)});
 $('approach').addEventListener('click',()=>{plane.approach=!plane.approach;update(true)});
 function startMode(mode){
- plane=start(mode,$('tour').value);track=[];lastTrack=-1;lastMap=-1;paused=reduced;resultSent=null;lastDraw=0;dirty=true;lastUi=-1;
+ plane=start(mode,$('tour').value);track=[];lastTrack=-1;lastMap=-1;paused=reduced;resultSent=null;resetRendering();dirty=true;lastUi=-1;
  $('report').hidden=true;clearInput();wake();
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>startMode(b.dataset.mode)));
 $('reset').addEventListener('click',()=>startMode(plane.mode));$('retry').addEventListener('click',()=>{
  startMode(plane.mode);$('flightApp').scrollIntoView({block:'start'});document.querySelector('[data-mode="'+plane.mode+'"]').focus({preventScroll:true});
 });
-$('pause').addEventListener('click',()=>{paused=!paused;clearInput();dirty=true;wake()});
+$('pause').addEventListener('click',()=>{paused=!paused;resetRendering();clearInput()});
 
 function sound(){
  if(muted){
@@ -686,10 +744,11 @@ function update(force=false){
   $('report').focus({preventScroll:true});$('report').scrollIntoView({block:'nearest'});
  }
  updateMap(force);audioFrame();
+ if(force){dirty=true;wake()}
 }
 function fit(){
  const r=canvas.getBoundingClientRect(),q=Math.min(devicePixelRatio||1,1.55);if(!r.width||!r.height)return;
- viewWidth=Math.min(W,H*r.width/r.height);canvas.width=Math.min(1720,Math.round(r.width*q));canvas.height=Math.min(1000,Math.round(r.height*q));dirty=true;wake();
+ viewWidth=Math.min(W,H*r.width/r.height);viewLeft=(W-viewWidth)/2;viewRight=W-viewLeft;canvas.width=Math.min(1720,Math.round(r.width*q));canvas.height=Math.min(1000,Math.round(r.height*q));resetRendering();dirty=true;wake();
 }
 let onscreen=true,idle=0;
 function wake(){
@@ -697,16 +756,42 @@ function wake(){
  if(onscreen&&(dirty||!paused&&!plane.result))raf=requestAnimationFrame(frame);
  else if(!onscreen&&!paused&&!plane.result)idle=setTimeout(()=>{idle=0;frame(performance.now())},200);
 }
+function fpsStatus(){
+ return paused?'一時停止中':document.hidden||!onscreen?'画面外 · 計測停止':plane.result?'フライト終了':'計測中…';
+}
+function resetMeter(){
+ frameMeter.reset();
+ if(fpsEnabled)n('fpsReadout',fpsStatus());
+}
+function resetRendering(){drawClock.reset();resetMeter()}
+$('fpsToggle').addEventListener('click',()=>{
+ fpsEnabled=!fpsEnabled;fpsReadout.hidden=!fpsEnabled;
+ $('fpsToggle').setAttribute('aria-pressed',String(fpsEnabled));resetMeter();
+});
 function frame(now){
  raf=0;if(document.hidden)return;
  if(!paused&&!plane.result){
   const before=plane.t,dt=last?Math.min(.8,(now-last)/1000):1/60;advance(plane,dt,input(now));
   if(plane.t!==before)dirty=true;
+  if(plane.result)resetRendering();
  }
  last=now;update();
- if(onscreen&&dirty&&(now-lastDraw>35||paused||plane.result)){render();dirty=false;lastDraw=now}
+ if(onscreen&&dirty&&drawClock.take(now,paused||!!plane.result)){
+  const measure=fpsEnabled&&!paused&&!plane.result,start=measure?performance.now():0;
+  render();dirty=false;
+  if(measure){
+   const end=performance.now(),sample=frameMeter.record(end,end-start);
+   if(sample)n('fpsReadout',sample.fps.toFixed(1)+' FPS · 間隔 P95 '+sample.p95Ms.toFixed(1)+' ms · 描画処理 '+sample.drawMs.toFixed(1)+' ms');
+  }
+ }
  wake();
 }
 if('ResizeObserver' in window)new ResizeObserver(fit).observe(canvas);else window.addEventListener('resize',fit);
-if('IntersectionObserver' in window)new IntersectionObserver(entries=>{onscreen=entries[0].isIntersecting;clearTimeout(idle);idle=0;wake()}).observe(canvas);
+if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
+ const visible=entries[0].isIntersecting;
+ if(visible===onscreen)return;
+ onscreen=visible;clearTimeout(idle);idle=0;
+ if(raf)cancelAnimationFrame(raf);raf=0;
+ resetRendering();wake();
+}).observe(canvas);
 fit();startMode('night');
