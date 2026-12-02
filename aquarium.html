@@ -6,14 +6,21 @@
 <main id="aquariumApp" class="experience experience--observe">
 <header class="experience-heading">
  <div class="experience-identity"><p class="eyebrow">A LITTLE OCEAN, TOGETHER</p><h1>さかなの海</h1><p class="experience-subtitle">育てる、見つける、ただ眺める。</p></div>
- <a class="experience-switch animal-switch" href="/shibuya">動物変更</a>
+ <a class="experience-switch animal-switch" href="/savanna">動物変更</a>
 </header>
-<section class="ocean-shell experience-stage" aria-label="水族館">
-<div class="tank-bar experience-toolbar"><div class="segmented" role="group" aria-label="水槽の切り替え"><button data-tank="shared" aria-pressed="true">みんなの海</button><button data-tank="mine" aria-pressed="false">自分の水槽</button></div><div class="tank-tools"><button id="scene" aria-label="海の時間を切り替える">昼の海</button><button id="sound" aria-pressed="false">音 OFF</button><button id="watch">鑑賞</button></div></div>
-<div class="water experience-view" id="water"><canvas id="ocean" aria-label="魚が泳ぐ水槽。魚の選択は下の魚リストからも行えます。"></canvas><div class="water-heading"><span class="live-label" id="sync">接続中</span><h2 id="tankTitle">みんなの大水槽</h2><p id="tankSub">魚を迎えて、小さな海を育てよう。</p></div><div class="water-empty" id="empty" hidden><span>ここから、海がはじまる。</span><p>最初の魚をつくって<br>みんなの海に放してみよう。</p><button id="firstFish">魚をつくる</button></div><div id="fishLabel" hidden></div><button id="exitWatch" hidden>鑑賞を終了</button><div class="water-bottom"><span id="fishCount">— 匹</span><span>魚をタップして観察</span></div></div>
+<section class="ocean-shell experience-stage observation-stage" aria-label="水族館">
+<div class="experience-toolbar observation-toolbar"><div class="observation-options" role="group" aria-label="水槽の切り替え"><button data-tank="shared" aria-pressed="true">みんなの海</button><button data-tank="mine" aria-pressed="false">自分の水槽</button></div><div class="observation-actions"><button id="scene" aria-label="海の時間を切り替える">昼の海</button><button id="sound" aria-pressed="false">音 OFF</button><button id="watch" type="button" data-watch-enter aria-pressed="false">鑑賞</button></div></div>
+<div class="water experience-view observation-view" id="water"><canvas id="ocean" aria-label="魚が泳ぐ水槽。魚の選択は下の魚リストからも行えます。"></canvas><div class="observation-camera" aria-hidden="true"><span></span><div><strong>OCEAN 01</strong><small id="tankTitle">みんなの大水槽</small></div></div><div class="water-empty" id="empty" hidden><span>ここから、海がはじまる。</span><p>最初の魚をつくって<br>みんなの海に放してみよう。</p><button id="firstFish">魚をつくる</button></div><div id="fishLabel" hidden></div><button type="button" class="observation-exit" data-watch-exit hidden>鑑賞を終了</button></div>
+<div class="observation-status experience-readouts">
+ <div class="observation-status-copy"><strong id="sync">接続中</strong><small id="tankSub">魚を迎えて、小さな海を育てよう。</small></div>
+ <span id="fishCount" class="observation-status-count">— 匹</span>
+</div>
+</section>
+<section class="observation-notes" aria-labelledby="observationNotesTitle">
+ <header class="observation-notes-heading"><p class="eyebrow">OBSERVATION NOTES</p><h2 id="observationNotesTitle">観察メモ</h2></header>
+ <div class="observation-notes-body">
 <div class="care-bar experience-controls"><button class="primary" id="feed">ごはんをあげる <small>＋5 ◈</small></button><p id="careHint">20秒に1回。魚はごはんと時間で成長します。</p><button id="help">遊び方</button><div class="wallet"><span aria-hidden="true">◈</span> <strong id="coins">—</strong><span>シェル</span><button id="gift" title="毎日のギフト">本日のギフト</button></div></div>
 <div class="community"><span>今日の共同ミッション</span><strong id="communityText">ごはんを届けよう</strong><progress id="communityProgress" max="100" value="0"></progress><span id="communityNumber">0 / 100</span></div>
-</section>
 <nav class="dock" aria-label="水族館メニュー"><button data-panel="fish" aria-current="page"><span>◉</span>魚たち</button><button data-panel="create"><span>＋</span>つくる</button><button data-panel="explore"><span>⌖</span>探索</button><button data-panel="book"><span>▤</span>図鑑</button><button data-panel="decorate"><span>✧</span>水槽編集</button><button data-panel="awards"><span>◇</span>実績</button><button data-panel="gallery"><span>▦</span>みんなの水槽</button></nav>
 <section class="workbench" id="workbench" aria-label="水族館の操作">
 <div class="panel" data-view="fish"><div class="section-title"><div><p class="eyebrow">OCEAN RESIDENTS</p><h2>この海の住人</h2></div><button id="refresh">更新</button></div><p class="muted">魚を選ぶと成長や性格を確認できます。放流した自分の魚は、いつでも連れ戻せます。</p><div id="residents" class="residents"></div></div>
@@ -23,6 +30,8 @@
 <div class="panel" data-view="decorate" hidden><div class="section-title"><div><p class="eyebrow">YOUR OWN SEASCAPE</p><h2>水槽をデザイン</h2></div><button id="saveLayout" class="primary">配置を保存</button></div><p class="muted">装飾を選んで「配置」。位置と大きさを調整できます。上の水槽には未保存のプレビューを表示します。</p><canvas id="layoutPreview" width="900" height="360" aria-label="編集中の水槽プレビュー"></canvas><div id="decorShop" class="decor-shop"></div><div class="layout-editor"><div id="placedItems" class="placed-items"></div><div id="placement" hidden><h3 id="placementTitle"></h3><label>左右<input id="positionX" type="range" min="3" max="97"></label><label>高さ<input id="positionY" type="range" min="35" max="95"></label><label>大きさ<input id="positionSize" type="range" min="50" max="180"></label><button id="removeItem">この装飾を外す</button></div></div><p id="layoutStatus" role="status"></p></div>
 <div class="panel" data-view="awards" hidden><div class="section-title"><div><p class="eyebrow">SMALL STEPS, BIG OCEAN</p><h2>海の実績</h2></div><span id="awardCount" class="pill"></span></div><div id="awardsGrid" class="awards-grid"></div></div>
 <div class="panel" data-view="gallery" hidden><div class="section-title"><div><p class="eyebrow">OPEN AQUARIUMS</p><h2>みんなの水槽めぐり</h2></div></div><details class="profile-settings"><summary>自分の水槽を公開・設定する</summary><form id="profileForm"><label>ニックネーム<input id="ownerName" maxlength="16" placeholder="海の旅人"></label><label>水槽の名前<input id="aquariumName" maxlength="30" placeholder="わたしの小さな海"></label><label class="checkbox"><input id="publicTank" type="checkbox">水槽をみんなに公開する</label><p class="muted">魚・装飾・ニックネームを公開します。本名・連絡先は入力しないでください。</p><button class="primary" type="submit">設定を保存</button></form></details><div id="galleryGrid" class="gallery-grid"></div><div class="save-note"><h3>記録について</h3><p>育成記録はサーバーに保存され、このブラウザの鍵で呼び出します。ブラウザのデータを消すと同じ記録を開けなくなるため、鍵をバックアップできます。</p><button id="exportKey">復元キーを表示</button><button id="importKey">復元キーで開く</button></div></div>
+</section>
+ </div>
 </section>
 <footer class="aquarium-footer experience-footer"><span>SAKANA OCEAN</span><p>忙しい日にも、ひと息ぶんの海を。</p><a href="/">ホームへ戻る</a></footer>
 </main>

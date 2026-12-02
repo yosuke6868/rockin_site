@@ -22,6 +22,7 @@
       "globs": [
         "**/*.css",
         "**/aquarium-client.js",
+        "**/observation-client.js",
         "**/shibuya-client.js",
         "**/shibuya-sim.mjs",
         "**/savanna-client.js",
