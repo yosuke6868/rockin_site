@@ -6,22 +6,22 @@ html[data-theme="christmas"]{color-scheme:dark;--bg:#101f1d;--surface:#17332b;--
 
 html{min-height:100%}body{min-height:100vh;min-height:100svh;background-repeat:no-repeat}
 #siteHeader{position:sticky;top:0;z-index:50;display:block;max-width:none;margin:0;padding:0;border:0;border-bottom:1px solid var(--line,#ffffff20);background:var(--surface,#0b1413);color:var(--ink,#e9f4e9);font:14px/1.5 system-ui,sans-serif}
-#siteHeader .site-nav{box-sizing:border-box;max-width:1120px;margin:auto;padding:10px 4vw;display:grid;grid-template-columns:1fr auto auto;gap:24px;align-items:center;min-height:64px}
-#siteHeader a{color:inherit;text-decoration:none;white-space:nowrap}
-#siteHeader .site-brand{font-size:20px;font-weight:800;letter-spacing:-.6px;justify-self:start}
-#siteHeader .site-links{display:flex;align-items:center;gap:4px}
-#siteHeader .site-links a{display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 12px;border-bottom:2px solid transparent;color:var(--muted,#9cafaa)}
-#siteHeader .site-links a:hover,#siteHeader .site-links a[aria-current="page"]{color:var(--ink,#e9f4e9);border-bottom-color:var(--lime,#d0fa88)}
-#siteHeader .site-links a[aria-current="page"]{font-weight:700}
-#siteHeader #themeButton{margin:0;min-height:40px;padding:8px 12px;border-radius:8px;border:1px solid var(--line,#ffffff30);background:var(--card,#25342e);color:inherit;font:600 13px system-ui;white-space:nowrap;cursor:pointer}
-#siteHeader :focus-visible{outline:3px solid var(--lime,#d0fa88);outline-offset:3px}
-@media(max-width:800px){
- #siteHeader .site-nav{grid-template-columns:1fr auto;gap:4px 12px;padding:8px 16px 0}
- #siteHeader .site-brand{font-size:19px}
- #siteHeader #themeButton{grid-column:2;grid-row:1}
- #siteHeader .site-links{grid-column:1/-1;grid-row:2;gap:14px}
- #siteHeader .site-links a{font-size:13px;padding:6px 2px;min-height:40px}
-}
+#siteHeader .site-nav{box-sizing:border-box;max-width:1120px;min-width:0;min-height:58px;margin:auto;padding:6px max(14px,4vw);display:flex;gap:8px;align-items:center}
+#siteHeader a{color:inherit;text-decoration:none}
+#siteHeader .site-brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-inline-end:auto;font-size:19px;font-weight:850;line-height:1.1;white-space:nowrap;letter-spacing:.03em}
+#siteHeader .site-brand svg{display:block;width:23px;height:23px;flex:none}
+#siteHeader .site-menu{position:relative;flex:none;margin:0;padding:0;border:0;background:none}
+#siteHeader .site-menu summary,#siteHeader #themeButton{box-sizing:border-box;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:7px 10px;border:1px solid color-mix(in srgb,currentColor 38%,transparent);border-radius:8px;background:transparent;color:inherit;font:700 13px/1.3 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+#siteHeader .site-menu summary{list-style:none}
+#siteHeader .site-menu summary::-webkit-details-marker{display:none}
+#siteHeader .site-menu summary::after{content:"";width:6px;height:6px;margin-inline:2px 1px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+#siteHeader .site-menu[open] summary::after{transform:translateY(2px) rotate(225deg)}
+#siteHeader #themeButton[hidden]{display:none}
+#siteHeader .site-menu-list{box-sizing:border-box;position:absolute;inset:calc(100% + 9px) 0 auto auto;min-width:150px;margin:0;padding:5px;list-style:none;border:1px solid var(--line,#ffffff30);border-radius:10px;background:var(--surface,#0b1413);color:var(--ink,#e9f4e9);box-shadow:0 8px 28px #0004}
+#siteHeader .site-menu-list a{box-sizing:border-box;display:flex;align-items:center;min-height:44px;padding:6px 11px;border-radius:6px;white-space:nowrap;font-weight:650}
+#siteHeader .site-menu-list a:hover,#siteHeader .site-menu-list a[aria-current="page"]{background:var(--card,#25342e);color:var(--ink,#e9f4e9)}
+#siteHeader .site-menu-list a[aria-current="page"]{box-shadow:inset 3px 0 var(--lime,currentColor)}
+#siteHeader :focus-visible{outline:2px solid currentColor;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 /* Shared theme collection: palettes, materials and feedback across every page. */
 html[data-theme="american"]{color-scheme:light;--bg:#e5eef1;--surface:#fffdf4;--card:#f3e5c9;--ink:#142e48;--muted:#486076;--lime:#b51f36;--line:#20425e55;--hero:#16344f;--hero-ink:#fff8e6;--button-ink:#fff;--ring:#16344f;--paper:#f3e5c9;--paper-ink:#142e48;--art:#bc2d3d;--art-dark:#b4ced7;--accent:#d6a640;--confetti-a:#bd293e;--confetti-b:#fff6db;--confetti-c:#2464a3;--toast-bg:#16344f;--toast-ink:#fff8e6;--toast-edge:#bc2d3d}
@@ -32,7 +32,7 @@ html[data-theme="letter"]{color-scheme:light;--bg:#e8e0d2;--surface:#fffaf0;--ca
 html[data-theme] .cta{color:var(--button-ink)}html[data-theme] .cta:hover{background:var(--lime);filter:brightness(1.1)}
 html[data-theme="american"] body{background-image:repeating-linear-gradient(90deg,transparent 0 39px,#21415f08 39px 40px);background-size:40px 100%;background-repeat:repeat}
 html[data-theme="american"] #siteHeader{border-bottom:5px solid #b51f36;background:#16344f;color:#fff8e6}
-html[data-theme="american"] #siteHeader .site-links a{color:#e2d8c4}html[data-theme="american"] #siteHeader .site-links a[aria-current]{color:#fff;border-color:#fff}html[data-theme="american"] #siteHeader #themeButton{background:#b51f36;color:white}
+html[data-theme="american"] #siteHeader #themeButton{background:#b51f36;color:white}
 html[data-theme="american"] :is(.word,.panel,.metric,.board,.project-visual,dialog){border:2px solid #21415f;box-shadow:3px 4px 0 #21415f26;border-radius:10px}
 html[data-theme="american"] :is(h1,.hero h2,.word-title){font-family:Impact,"Arial Black",system-ui,sans-serif;font-weight:900;letter-spacing:-.03em}
 html[data-theme="american"] .hero{background:repeating-linear-gradient(135deg,#16344f 0 26px,#20435f 26px 28px)}
@@ -123,58 +123,75 @@ html[data-theme="letter"] body:not(:has(#main)) .word{border-style:dashed}
 html[data-theme="comic"] body:not(:has(#main)) :is(h1,h2,.word-title){font-weight:900}
 @media(max-width:480px){body:has(.game-title) .stats{padding:2px 4px}body:not(:has(#main)) :is(.panel,.word,dialog,.metric){box-shadow:2px 3px 0 var(--line)}}
 
-#siteHeader .site-nav{min-width:0}#siteHeader .site-links{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}#siteHeader .site-links a{flex-shrink:0}
-@media(min-width:801px){#siteHeader .site-nav{gap:14px}#siteHeader .site-links a{padding-inline:8px}}
 </style>
-<header id="siteHeader"><nav class="site-nav" aria-label="メインナビゲーション"><a class="site-brand" href="/" aria-label="Mentor Desk ホーム">Mentor Desk</a><div class="site-links"><a href="/">ホーム</a><a href="/coaching">育成記録</a><a href="/game">ゲーム</a><a href="/lexicon">語録図鑑</a><a href="/lab">反射ラボ</a><a href="/travel">旅先ルーレット</a><a href="/fortune">天佑紳助</a><a href="/cutie">きゅーすと</a><a href="/aquarium">水族館</a><a href="/shibuya">渋谷交差点</a><a href="/train">電車運転</a><a href="/flight">夜景フライト</a><a href="/bayshore">湾岸ドライブ</a></div><button type="button" id="themeButton">テーマ変更</button></nav></header>
+<header id="siteHeader">
+ <nav class="site-nav" aria-label="メインナビゲーション">
+  <a class="site-brand" href="/" aria-label="寄り道 ホーム">
+   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" opacity=".65"/><path d="m15.8 7.6-2.05 6.15L7.6 15.8l2.05-6.15L15.8 7.6Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m9.65 9.65 4.1 4.1" stroke="currentColor" stroke-width="1.4"/></svg>
+   寄り道
+  </a>
+  <details class="site-menu" id="siteMenu">
+   <summary>メニュー</summary>
+   <ul class="site-menu-list">
+    <li><a href="/#experiences">体験を見る</a></li>
+    <li><a href="/#small-plays">小さな遊び</a></li>
+    <li><a href="/cutie">きゅーすと</a></li>
+    <li><a href="/coaching">育成記録</a></li>
+   </ul>
+  </details>
+  <button type="button" id="themeButton" hidden>テーマ変更</button>
+ </nav>
+</header>
 <script>
 (()=>{
-const $=id=>document.getElementById(id);
+const header=document.getElementById('siteHeader');
+const menu=document.getElementById('siteMenu');
+const summary=menu.querySelector('summary');
+const themeButton=document.getElementById('themeButton');
 const themeOptions=[['american','アメリカン'],['wa','和風'],['mario','マリオ風'],['mac','マック風'],['christmas','クリスマス風'],['halloween','ハロウィン'],['toy','トイストーリー'],['comic','コロコロコミック'],['letter','おてがみ']];
-const fixedTheme=document.documentElement.dataset.fixedTheme;
-function applyTheme(id){
- if(fixedTheme){document.documentElement.dataset.theme=fixedTheme;$('themeButton').hidden=true;return}
- const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
- document.documentElement.dataset.theme=selected[0];
- const next=themeOptions[(themeOptions.indexOf(selected)+1)%themeOptions.length];
- $('themeButton').textContent='テーマ変更';
- $('themeButton').setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
- try{localStorage.setItem('mentor-desk-theme',selected[0])}catch{}
+const root=document.documentElement;
+if(root.dataset.fixedTheme)root.dataset.theme=root.dataset.fixedTheme;
+else{
+ const storageKey='mentor-desk-theme';
+ const applyTheme=id=>{
+  const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
+  root.dataset.theme=selected[0];
+  const next=themeOptions[(themeOptions.indexOf(selected)+1)%themeOptions.length];
+  themeButton.setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
+  try{localStorage.setItem(storageKey,selected[0])}catch{}
+ };
+ let savedTheme='american';try{savedTheme=localStorage.getItem(storageKey)||savedTheme}catch{}
+ applyTheme(savedTheme);
+ themeButton.hidden=false;
+ themeButton.addEventListener('click',()=>{
+  const index=themeOptions.findIndex(theme=>theme[0]===root.dataset.theme);
+  applyTheme(themeOptions[(index+1)%themeOptions.length][0]);
+ });
 }
-let savedTheme='american';try{savedTheme=localStorage.getItem('mentor-desk-theme')||'american'}catch{}
-applyTheme(savedTheme);
-$('themeButton').onclick=()=>{
- const index=themeOptions.findIndex(theme=>theme[0]===document.documentElement.dataset.theme);
- applyTheme(themeOptions[(index+1)%themeOptions.length][0]);
-};
-const cleanPath=location.pathname.replace(/\.html$/,'').replace(/\/$/,'');
+const cleanPath=location.pathname.replace(/\/$/,'').replace(/\.html$/,'');
 const path=cleanPath==='/index'?'/' : cleanPath||'/';
-for(const link of document.querySelectorAll('#siteHeader .site-links a')){
+for(const link of header.querySelectorAll('a')){
  if(link.getAttribute('href')===path)link.setAttribute('aria-current','page');
 }
-// Horizontal page gestures never compete with game controls or editable content.
-const pages=['/','/coaching','/game','/lexicon','/lab','/travel','/fortune','/cutie','/aquarium','/shibuya','/train','/flight','/bayshore'];
-let gesture=null;
-const blocked=()=>document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select,[contenteditable="true"]');
-document.addEventListener('touchstart',e=>{
- gesture=null;
- if(e.touches.length!==1||blocked())return;
- const target=e.target;
- if(target.closest('button,a,input,textarea,select,summary,dialog,[contenteditable],.board,.game-controls,#aquariumApp,#shibuyaApp,#trainApp,#flightApp,#bayshoreApp'))return;
- const point=e.touches[0];
- // Leave the native browser back/forward gesture at the screen edges intact.
- if(point.clientX<28||point.clientX>innerWidth-28)return;
- gesture={x:point.clientX,y:point.clientY,time:Date.now()};
-},{passive:true});
-document.addEventListener('touchmove',e=>{if(e.touches.length!==1){gesture=null;return}if(gesture&&Math.abs(e.touches[0].clientY-gesture.y)>40)gesture=null;},{passive:true});
-document.addEventListener('touchcancel',()=>{gesture=null},{passive:true});
-document.addEventListener('touchend',e=>{
- const start=gesture;gesture=null;if(!start||blocked()||!e.changedTouches.length)return;
- const dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y;
- if(Date.now()-start.time>800||Math.abs(dx)<90||Math.abs(dx)<Math.abs(dy)*2)return;
- if(window.getSelection()?.toString())return;
- const index=pages.indexOf(path);if(index<0)return;
- const next=index+(dx<0?1:-1);if(next>=0&&next<pages.length)location.assign(pages[next]);
-},{passive:true});
+menu.addEventListener('click',event=>{
+ const link=event.target.closest('a');
+ if(!link||event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ menu.open=false;
+ // On the home page, focus follows the fragment rather than a now-hidden link.
+ // Navigation from any other page uses the link's normal URL.
+ if(path==='/'&&link.hash){
+  document.getElementById(link.hash.slice(1))?.focus({preventScroll:true});
+ }
+});
+document.addEventListener('keydown',event=>{
+ if(menu.open&&event.key==='Escape'){
+  event.preventDefault();
+  menu.open=false;
+  summary.focus();
+ }
+});
+document.addEventListener('click',event=>{
+ if(menu.open&&!menu.contains(event.target))menu.open=false;
+});
 })();
 </script>
