@@ -16,7 +16,9 @@
         "**/*.css",
         "**/aquarium-client.js",
         "**/shibuya-client.js",
-        "**/shibuya-sim.mjs"
+        "**/shibuya-sim.mjs",
+        "**/train-client.js",
+        "**/train-sim.mjs"
       ],
       "fallthrough": true
     }

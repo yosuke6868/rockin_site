@@ -16,7 +16,7 @@ export const CROSSINGS = [
 ];
 export const EVENTS = [
   {id:'rain', name:'通り雨', detail:'ぽつぽつと雨。横断歩道に傘が咲きました。', duration:21},
-  {id:'screen', name:'街頭ビジョンの特別上映', detail:'ビルの画面に、さかなの海から光るクラゲが迷い込んだ。', duration:15},
+  {id:'screen', name:'街頭ビジョンの特別上映', detail:'街頭ビジョンで、渋谷の夜景を彩る光のショーが始まりました。', duration:15},
   {id:'rush', name:'駅から人の波', detail:'電車が着いたみたい。角の歩道が急ににぎわいます。', duration:17},
   {id:'music', name:'角の小さなライブ', detail:'広場の片隅で、ギターの音に何人かが立ち止まりました。', duration:19},
   {id:'wind', name:'ビル風', detail:'落ち葉が舞って、足もとを横切りました。', duration:13},
