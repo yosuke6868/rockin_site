@@ -10,3 +10,23 @@
 - Hold a directional control or an arrow key to fly. Use the thrust slider or +/−. G and F cycle gear and flaps; hold B or the brake button on the ground. Sound is off by default. Reduced-motion preference starts paused.
 
 Test with `node --test tests/flight.test.mjs tests/flight-world.test.mjs` and `wrangler deploy --dry-run`. The client and model source files use Wrangler Text rules. No new bindings or migrations.
+
+## 描画パフォーマンス
+
+- 描画は `requestAnimationFrame` に合わせ、平均で最大約60回/秒を目安にする。直前の描画時刻を起点に待ち直さないので、遅れたフレームのあとに描画を余分に間引かない。飛行の物理計算は描画の間引きから独立している。
+- 描画範囲の外に完全に収まる面・線・窓明かりは送らず、道路と地形の固定形状は再利用する。4.1km以上のビルの窓明かりは、位置と数を変えずに、建物ごとに色別でまとめて描く。光が重なるごく一部の画素は色がわずかに変わる場合がある。橋や海面の反射は変更していない。
+- 操作バーの **FPS** で、約2秒ごとの描画完了FPS、完了間隔の95パーセンタイル（P95）、Canvas 2D の描画呼び出しにかかった平均時間を表示する。画面外・非表示タブ・一時停止・終了中は計測しない。P95 が低いほど長い間隔が少ない。GPUでの描画完了や画面への表示を直接測っているわけではない。
+
+### 修正前後の比較
+
+まず `node --test tests/flight-performance.test.mjs` を実行する。理想的な60Hzの時刻列では、旧条件は約20fps相当、新条件では60回/秒の描画が**許可**される。これは時刻列テストであり、端末で得られるFPSの予測値ではない。
+
+次に、修正前のチェックアウト（この変更の親コミット）と修正後を別々に `wrangler dev --local` で起動する。PlaywrightとChromiumを利用できる環境で次を実行する。必要に応じて `PLAYWRIGHT_MODULE` と `BROWSER_EXECUTABLE` を指定する。
+
+```sh
+node scripts/flight-render-compare.cjs http://127.0.0.1:8788 http://127.0.0.1:8789
+```
+
+デスクトップ幅とモバイル相当幅で、8つの遊覧出発地点と離着陸の停止画面をピクセル比較する。数値比較では両版で同じ計測コードを使い、各2秒のウォームアップ後に約6秒ずつ、順番を入れ替えて2回測る。都心（デスクトップ幅）と横浜（モバイル相当幅）の無操作フライトで、描画完了FPS・完了間隔P95・描画処理時間を比較する。数値は実行環境に依存するため固定値では合否判定しない。 `VISUAL_ONLY=1` で画面とFPS表示の検証だけを実行できる。
+
+実機では都心と横浜を無操作・旋回ありの両方で試し、30fps以上が続くか、描画完了間隔が33.3msを大きく超えることが多くないかを表示で確認する。ヘッドレスブラウザのモバイル表示は実機テストの代用ではない。

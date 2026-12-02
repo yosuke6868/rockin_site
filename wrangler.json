@@ -32,6 +32,7 @@
         "**/flight-client.js",
         "**/flight-sim.mjs",
         "**/flight-world.mjs",
+        "**/flight-performance.mjs",
         "**/bayshore-client.js",
         "**/bayshore-sim.mjs",
         "**/bayshore-map.mjs",

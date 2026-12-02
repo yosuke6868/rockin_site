@@ -20,6 +20,7 @@ h1{font-size:clamp(1.55rem,4vw,2.55rem);line-height:1.2;letter-spacing:-.05em}
 .tourbar select{min-width:0;color:var(--ink);background:#172d43;border:1px solid #3e5d75;border-radius:6px;padding:4px 6px;font:700 .77rem system-ui;min-height:34px}
 .tourbar button{margin-left:auto;min-height:34px;white-space:nowrap}
 .mode-group,.utility{display:flex;gap:4px}
+.fps-readout{padding:4px 8px;border-top:1px solid var(--line);font-size:.75rem;font-variant-numeric:tabular-nums;color:#c5e6ed}
 .mode-group button[aria-pressed=true]{background:#a2f6de;color:#112b39;border-color:#b6ffee}
 .window{position:relative;aspect-ratio:1100/620;background:#071024;isolation:isolate}
 #windshield{display:block;width:100%;height:100%}
