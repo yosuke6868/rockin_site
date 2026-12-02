@@ -2,8 +2,9 @@ import {D,RW,KT,FT,angle,clamp,localizer,approachActive,start,advance} from '/fl
 import {WORLD,TOURS,LAND,WATERWAYS,DISTRICTS,LANDMARKS,BRIDGES,HARBOURS,TIDES,landAt,generateWorld,tourTarget} from '/flight-world.mjs';
 import {createDrawClock,createFrameMeter} from '/flight-performance.mjs';
 
-const $=id=>document.getElementById(id),canvas=$('windshield'),g=canvas.getContext('2d');
+const $=id=>document.getElementById(id),canvas=$('windshield'),g=canvas.getContext('2d',{alpha:false});
 const W=1100,H=620,CX=550,CY=251,NEAR=12,FOCAL=806,MAX=39500;
+const MIN_LIGHT_RADIUS=.63,MIN_LIGHT_WIDTH=MIN_LIGHT_RADIUS*Math.sqrt(Math.PI),MIN_LIGHT_HEIGHT=MIN_LIGHT_WIDTH*.88;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let plane=start(),paused=false,dirty=true,raf=0,last=0,lastUi=-1,resultSent=null,viewWidth=W,viewLeft=0,viewRight=W;
 const drawClock=createDrawClock(),frameMeter=createFrameMeter(),fpsReadout=$('fpsReadout');
@@ -134,12 +135,16 @@ function text(t,x,y,s,c='#e1fdf4',weight=700,align='center'){
 function dot(x,y,rx,ry,c){
  g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=c;g.fill();
 }
-function light(x,y,z,c,r=1,halo=false){
+function light(x,y,z,c,r=1,halo=false,streetPoint=false){
  const q=at(x,y,z,viewLeft-20,viewRight+20,-20,H+20);if(!q)return;
  const [u,v,d]=q;
- const s=clamp(r*950/d,.63,4.6);
+ const s=clamp(r*950/d,MIN_LIGHT_RADIUS,4.6);
  if(halo){g.globalAlpha=.61;const q1=s*3.9;g.drawImage(glowStamp,u-q1,v-q1,q1*2,q1*2);g.globalAlpha=1}
- dot(u,v,s,s*.88,c);
+ if(streetPoint&&s===MIN_LIGHT_RADIUS){
+  // Equal-area footprint for minimum-size street lights. Keep their count,
+  // colour, centre and halo, without tessellating a subpixel ellipse.
+  g.fillStyle=c;g.fillRect(u-MIN_LIGHT_WIDTH/2,v-MIN_LIGHT_HEIGHT/2,MIN_LIGHT_WIDTH,MIN_LIGHT_HEIGHT);
+ }else dot(u,v,s,s*.88,c);
 }
 const lightTints={
  gold:'#ffc070',blue:'#629fff',pink:'#f36cb8',cyan:'#54eaf6',violet:'#a590ff',white:'#dbf4ff'
@@ -250,7 +255,7 @@ function streets(list){
   const nth=d<5200?1:d<10500?3:d<18000?6:12;
   for(let i=0;i<tile.points.length;i+=nth){
    const [x,z,c,r,key]=tile.points[i];
-   light(x,.45,z,c,r,d<2800&&key%18===0);
+   light(x,.45,z,c,r,d<2800&&key%18===0,true);
   }
  }
 }
@@ -300,9 +305,9 @@ function cube(o,d){
  }
  const lod=d<2600?1:d<4100?1.25:d<6400?1.85:2.8;
  const dy=9.7*lod,dx=12.4*lod;
- // Distant panes have no per-window halo. Batch them by colour within each
- // building, keeping each building's position in the depth-sorted draw order.
- const batch=d>=4100;
+ // Past the per-window halo range, batch panes by colour within each building.
+ // Keep each building's position in the depth-sorted draw order.
+ const batch=d>=2200;
  let warmWindows,regularWindows,sideWindows;
  const brightness=hash%8,edgeWin=glaze+(brightness>4?'ed':'bb'),sideWin=glaze+'ac';
  const windowHash=hash+Math.floor(x/51),left=viewLeft-12,right=viewRight+12;
@@ -576,7 +581,9 @@ function render(){
  if(!canvas.width||!canvas.height)return;
  const sx=canvas.width/viewWidth,sc=canvas.height/H;
  g.setTransform(sx,0,0,sc,-(W-viewWidth)*sx/2,0);setup(plane);
- scene();hud();cockpit();
+ // Everything below the cockpit sill is opaque, even at the viewport edges.
+ g.save();g.beginPath();g.rect(0,0,W,516);g.clip();
+ scene();hud();g.restore();cockpit();
 }
 
 const atlasCanvas=$('atlasMap'),mapCtx=atlasCanvas.getContext('2d');
