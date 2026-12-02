@@ -36,19 +36,19 @@ const stages = [
     '7...#.....8',
     '.#....#b...',
   ] },
-  { id: 'abyss', label: '鬼むず', name: '深淵の潮回廊', level: '鬼むず', expert: true, target: 45, budget: 42,
-    note: '渦・岩・一方通行の潮を読み切ろう。途中の巻き戻しはできない。', rows: [
-    '.#...cb..6...',
-    '.###.#.#.####',
-    '...O...#b<7..',
-    '##9#.###.###.',
-    '4..#.G......^',
-    '.#.#.#######a',
-    '..5<.#....8.^',
-    '.#S#.#.#####a',
-    '.#.#.#...#.23',
-    '.#.#.###8#.#.',
-    '1..c5......#.',
+  { id: 'abyss-crossroads', slug: 'abyss', label: '鬼むず', name: '深淵の潮回廊', level: '鬼むず', expert: true, target: 49, budget: 42,
+    note: '道は何度も分かれて合流する。高得点の貝に寄るか、渦で近道するか。途中の巻き戻しはできない。', rows: [
+    'bcS..8<6.<...',
+    '.###.#.#.#3#.',
+    '.a...#.5a..#.',
+    '##2#.#O#.#.#.',
+    '..9....b.#...',
+    '.#.#######.#.',
+    '.............',
+    '.#.#G#.#.###.',
+    '...#v....4>.5',
+    '.#.#8#1#c#.#.',
+    '.....#...7...',
   ] },
 ];
 
@@ -188,7 +188,7 @@ export const STAGES = stages.map(spec => {
   const warps = tiles.map((tile, index) => /[abc]/.test(tile)
     ? tiles.findIndex((other, target) => other === tile && target !== index)
     : -1);
-  const stage = { ...spec, width, tiles, start, goal, shells, shellBits, warps, initialRock };
+  const stage = { slug: spec.id, ...spec, width, tiles, start, goal, shells, shellBits, warps, initialRock };
   const routing = buildRouting(stage);
   stage.toGoal = routing.toGoal;
   stage.maximum = maxEnergy(stage, routing.forward);
@@ -217,7 +217,8 @@ export function step(stage, run, direction) {
 export function readBests(storage) {
   try {
     const raw = JSON.parse(storage.getItem(BEST_KEY));
-    return Object.fromEntries(STAGES.flatMap(stage => {
+    // Leave original Abyss records intact, but don't count them on the redesigned map.
+    return Object.fromEntries([...STAGES, { id: 'abyss', maximum: 45 }].flatMap(stage => {
       const score = raw?.[stage.id];
       return Number.isInteger(score) && score >= 0 && score <= stage.maximum ? [[stage.id, score]] : [];
     }));

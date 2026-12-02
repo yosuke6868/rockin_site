@@ -4,9 +4,15 @@ import { BEST_KEY, CURRENTS, DIRECTIONS, STAGES, neighbor, pointsNeeded, readBes
 
 const play = (stage, moves, from = startRun(stage)) =>
   moves.reduce((run, direction) => step(stage, run, direction), from);
+const abyss = STAGES.find(stage => stage.slug === 'abyss');
+const route = [...'lurrrrddllllulluurrrlrruullllllddllddddrrd']
+  .map(key => ({ u: 'up', r: 'right', d: 'down', l: 'left' })[key]);
 
-function search(stage, initial = startRun(stage), { canPush = true, canWarp = true, skipWarp = '', canUseCurrent = true } = {}) {
+function search(stage, initial = startRun(stage), {
+  canPush = true, canWarp = true, skipWarp = '', canUseCurrent = true, noReturnTo, excludeGoalMask,
+} = {}) {
   const stateKey = run => [run.at, run.rock, run.mask].join('/');
+  const blockedKey = noReturnTo && stateKey(noReturnTo);
   const start = { run: initial, ways: 1 };
   const queue = [start];
   const seen = new Map([[stateKey(initial), start]]);
@@ -16,7 +22,7 @@ function search(stage, initial = startRun(stage), { canPush = true, canWarp = tr
   let shortestRoutes = 0;
   for (let i = 0; i < queue.length; i++) {
     const { run: here, ways } = queue[i];
-    if (here.status === 'clear') {
+    if (here.status === 'clear' && here.mask !== excludeGoalMask) {
       best = Math.max(best, here.score);
       const steps = initial.left - here.left;
       if (steps < distance) {
@@ -35,6 +41,7 @@ function search(stage, initial = startRun(stage), { canPush = true, canWarp = tr
         || (next.via >= 0 && stage.tiles[next.via] === skipWarp)
         || (!canUseCurrent && CURRENTS[stage.tiles[next.at]])) continue;
       const key = stateKey(next);
+      if (key === blockedKey) continue;
       const previous = seen.get(key);
       if (previous) {
         if (previous.run.left === next.left) previous.ways += ways;
@@ -50,8 +57,8 @@ function search(stage, initial = startRun(stage), { canPush = true, canWarp = tr
 
 test('all maps have paired warps, a reachable goal and a real energy tradeoff; regular stages keep their budgets', () => {
   assert.deepEqual(STAGES.map(stage => stage.warps.filter(to => to >= 0).length), [0, 2, 4, 6]);
-  assert.deepEqual(STAGES.map(stage => stage.maximum), [18, 21, 24, 45]);
-  assert.deepEqual(STAGES.map(stage => stage.target), [10, 17, 23, 45]);
+  assert.deepEqual(STAGES.map(stage => stage.maximum), [18, 21, 24, 49]);
+  assert.deepEqual(STAGES.map(stage => stage.target), [10, 17, 23, 49]);
   assert.deepEqual(STAGES.map(stage => stage.budget), [28, 28, 22, 42]);
   for (const stage of STAGES) {
     assert.ok(stage.rows.every(row => row.length === stage.width));
@@ -124,32 +131,49 @@ test('stage two needs a warp and stage three needs both a warp and a push within
   assert.equal(search(STAGES[2], startRun(STAGES[2]), { canWarp: false }).best, -1);
 });
 
-test('abyss has exactly one clearing route, uses the whole budget, and needs every named gimmick', () => {
-  const stage = STAGES.find(stage => stage.id === 'abyss');
-  const result = search(stage);
-  assert.deepEqual(result, { best: 45, distance: 42, shortestScore: 45, shortestRoutes: 1 });
-  const ungated = { ...stage, target: 0 };
+test('abyss still needs the whole budget and every named gimmick', () => {
+  const result = search(abyss);
+  assert.equal(result.best, 49);
+  assert.equal(result.distance, 42);
+  const win = play(abyss, route);
+  assert.deepEqual([win.status, win.score, win.left], ['clear', 49, 0]);
+  const ungated = { ...abyss, target: 0 };
   const shortcut = search(ungated);
-  assert.equal(shortcut.distance, 10);
-  assert.equal(shortcut.shortestScore, 14);
-  assert.equal(search(ungated, { ...startRun(stage), left: 41 }).best, 39);
-  assert.equal(search(stage, startRun(stage), { canPush: false }).best, -1);
-  assert.equal(search(stage, startRun(stage), { canUseCurrent: false }).best, -1);
-  for (const skipWarp of 'abc') assert.equal(search(stage, startRun(stage), { skipWarp }).best, -1);
+  assert.equal(shortcut.distance, 9);
+  assert.equal(shortcut.shortestScore, 0);
+  assert.equal(search(abyss, startRun(abyss), { canPush: false }).best, -1);
+  assert.equal(search(abyss, startRun(abyss), { canUseCurrent: false }).best, -1);
+  for (const skipWarp of 'abc') assert.equal(search(abyss, startRun(abyss), { skipWarp }).best, -1);
+});
+
+test('abyss gains junctions without gaining area, with competitive forks that collect different shells', () => {
+  assert.deepEqual([abyss.width, abyss.rows.length], [13, 11]);
+  const junctions = abyss.tiles.filter((tile, at) => tile !== '#'
+    && Object.keys(DIRECTIONS).filter(direction => neighbor(abyss, at, direction) >= 0).length >= 3);
+  assert.equal(junctions.length, 31);
+
+  // Score an alternate branch with the gate relaxed so near misses can reach home.
+  // A branch cannot just turn back to its starting state and repeat the known route.
+  const ungated = { ...abyss, target: 0 };
+  const win = play(abyss, route);
+  for (const [after, alternative, score] of [[0, 'right', 46], [4, 'down', 46], [19, 'left', 47], [33, 'down', 47]]) {
+    const fork = play(abyss, route.slice(0, after));
+    const alternate = step(abyss, fork, alternative);
+    assert.notEqual(alternative, route[after]);
+    assert.notEqual(alternate, fork);
+    assert.equal(search(ungated, alternate, { noReturnTo: fork, excludeGoalMask: win.mask }).best, score);
+  }
 });
 
 test('a one-way current rejects a wrong direction without spending any moves, and allows side exits', () => {
-  const stage = STAGES.find(stage => stage.id === 'abyss');
-  const nearStart = step(stage, startRun(stage), 'up');
-  assert.equal(stage.tiles[neighbor(stage, nearStart.at, 'right')], '<');
-  assert.equal(step(stage, nearStart, 'right'), nearStart);
-  const before = { ...startRun(stage), at: stage.width * 2 + 10 };
-  const entered = step(stage, before, 'left');
-  assert.deepEqual([stage.tiles[entered.at], entered.left], ['<', stage.budget - 1]);
-  const north = step(stage, { ...startRun(stage), at: 77 }, 'up');
-  assert.equal(stage.tiles[north.at], '^');
-  assert.equal(step(stage, north, 'left').at, north.at - 1);
-  assert.equal(shortestHome(stage, entered), search({ ...stage, target: 0 }, entered).distance);
+  const nearStart = play(abyss, ['right', 'right', 'right']);
+  assert.equal(abyss.tiles[neighbor(abyss, nearStart.at, 'right')], '<');
+  assert.equal(step(abyss, nearStart, 'right'), nearStart);
+  const before = { ...startRun(abyss), at: 7 };
+  const entered = step(abyss, before, 'left');
+  assert.deepEqual([abyss.tiles[entered.at], entered.left], ['<', abyss.budget - 1]);
+  assert.equal(step(abyss, entered, 'down').at, entered.at + abyss.width);
+  assert.equal(shortestHome(abyss, entered), search({ ...abyss, target: 0 }, entered).distance);
 });
 
 test('a score one below the target blocks the goal without spending a step', () => {

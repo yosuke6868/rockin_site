@@ -67,7 +67,7 @@ function selectStage(index) {
   byId('stage-title').textContent = stage.name;
   byId('stage-level').textContent = stage.level;
   const url = new URL(window.location.href);
-  if (stage.expert) url.searchParams.set('stage', stage.id);
+  if (stage.expert) url.searchParams.set('stage', stage.slug);
   else url.searchParams.delete('stage');
   if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
   stageButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
@@ -250,4 +250,4 @@ resultAction.addEventListener('click', () => {
 });
 
 const requestedStage = new URLSearchParams(window.location.search).get('stage');
-selectStage(Math.max(0, STAGES.findIndex(entry => entry.expert && entry.id === requestedStage)));
+selectStage(Math.max(0, STAGES.findIndex(entry => entry.expert && entry.slug === requestedStage)));
