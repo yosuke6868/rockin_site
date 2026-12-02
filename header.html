@@ -122,8 +122,11 @@ html[data-theme="wa"] body:not(:has(#main)) :is(.panel,.word){border-style:doubl
 html[data-theme="letter"] body:not(:has(#main)) .word{border-style:dashed}
 html[data-theme="comic"] body:not(:has(#main)) :is(h1,h2,.word-title){font-weight:900}
 @media(max-width:480px){body:has(.game-title) .stats{padding:2px 4px}body:not(:has(#main)) :is(.panel,.word,dialog,.metric){box-shadow:2px 3px 0 var(--line)}}
+
+#siteHeader .site-nav{min-width:0}#siteHeader .site-links{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}#siteHeader .site-links a{flex-shrink:0}
+@media(min-width:801px){#siteHeader .site-nav{gap:14px}#siteHeader .site-links a{padding-inline:8px}}
 </style>
-<header id="siteHeader"><nav class="site-nav" aria-label="メインナビゲーション"><a class="site-brand" href="/" aria-label="Mentor Desk ホーム">Mentor Desk</a><div class="site-links"><a href="/">ホーム</a><a href="/coaching">育成記録</a><a href="/game">ゲーム</a><a href="/lexicon">語録図鑑</a></div><button type="button" id="themeButton">テーマ変更</button></nav></header>
+<header id="siteHeader"><nav class="site-nav" aria-label="メインナビゲーション"><a class="site-brand" href="/" aria-label="Mentor Desk ホーム">Mentor Desk</a><div class="site-links"><a href="/">ホーム</a><a href="/coaching">育成記録</a><a href="/game">ゲーム</a><a href="/lexicon">語録図鑑</a><a href="/lab">反射ラボ</a><a href="/travel">旅先ルーレット</a></div><button type="button" id="themeButton">テーマ変更</button></nav></header>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -148,7 +151,7 @@ for(const link of document.querySelectorAll('#siteHeader .site-links a')){
  if(link.getAttribute('href')===path)link.setAttribute('aria-current','page');
 }
 // Horizontal page gestures never compete with game controls or editable content.
-const pages=['/','/coaching','/game','/lexicon'];
+const pages=['/','/coaching','/game','/lexicon','/lab','/travel'];
 let gesture=null;
 const blocked=()=>document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select,[contenteditable="true"]');
 document.addEventListener('touchstart',e=>{
