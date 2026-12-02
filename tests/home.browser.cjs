@@ -830,6 +830,8 @@ test('crab expert is selectable on a 320px screen, rejects wrong-way currents, a
   await withPage({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' },
     async (page, go) => {
       await go('/crab');
+      await page.evaluate(() => localStorage.setItem('mentor-desk-crab-best-v1', JSON.stringify({ abyss: 45 })));
+      await page.reload();
       const expert = page.getByRole('button', { name: /鬼むずチャレンジ/ });
       const board = page.locator('#crab-board');
       const arrows = { u: 'ArrowUp', r: 'ArrowRight', d: 'ArrowDown', l: 'ArrowLeft' };
@@ -849,31 +851,34 @@ test('crab expert is selectable on a 320px screen, rejects wrong-way currents, a
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
       assert.equal(await page.locator('#crab-undo').isVisible(), false);
       assert.equal(await page.locator('#crab-distance-row').isVisible(), false);
-      assert.equal(await value('target'), '45');
+      assert.equal(await value('target'), '49');
       assert.equal(await value('left'), '42');
+      assert.equal(await value('best'), '—');
 
-      await page.locator('[data-move="up"]').tap();
-      await page.locator('[data-cell="81"]').tap();
+      for (let i = 0; i < 3; i++) await page.locator('[data-move="right"]').tap();
+      await page.locator('[data-cell="6"]').tap();
       assert.match(await value('status'), /一方通行/);
-      assert.equal(await value('left'), '41');
-      assert.equal(await value('score'), '5');
-      await play('du'.repeat(20) + 'd');
+      assert.equal(await value('left'), '39');
+      assert.equal(await value('score'), '8');
+      await play('lll' + 'rl'.repeat(18));
       assert.equal(await page.locator('#result-kind').textContent(), 'HIGH TIDE');
       assert.equal(await value('best'), '—');
       await page.locator('#result-action').tap();
       assert.equal(await value('left'), '42');
       assert.equal(await expert.getAttribute('aria-pressed'), 'true');
 
-      await play('uuuuurruurrrrrrudrruurruuuullllrrrlllddlll');
+      await play('lurrrrddllllulluurrrlrruullllllddllddddrrd');
       assert.equal(await page.locator('#result-kind').textContent(), 'PERFECT ROUTE');
-      assert.equal(await value('score'), '45');
+      assert.equal(await value('score'), '49');
       assert.equal(await value('left'), '0');
-      assert.equal(await value('best'), '45');
+      assert.equal(await value('best'), '49');
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mentor-desk-crab-best-v1'))),
+        { abyss: 45, 'abyss-crossroads': 49 });
       await page.reload();
       await page.waitForSelector('.crab-cell[data-crab="true"]');
       assert.equal(await expert.getAttribute('aria-pressed'), 'true');
       assert.equal(await value('left'), '42');
-      assert.equal(await value('best'), '45');
+      assert.equal(await value('best'), '49');
 
       await page.getByRole('button', { name: /第1ステージ/ }).tap();
       assert.equal(new URL(page.url()).searchParams.has('stage'), false);
