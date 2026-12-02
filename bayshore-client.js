@@ -4,10 +4,11 @@ const $=id=>document.getElementById(id),cv=$('dash'),g=cv.getContext('2d');
 const W=1100,H=610,CX=550,CY=251,F=735,EYE=1.69,NEAR=2.5;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-let run=makeDrive(),paused=reduce,dirty=true,raf=0,idle=0,onscreen=true,last=0,lastPaint=0,lastTick=-1,viewWidth=W,resultSent=false;
+let run=makeDrive(),paused=reduce,dirty=true,raf=0,idle=0,onscreen=true,last=0,lastPaint=0,lastTick=-1,viewWidth=W,resultSent=false,effectT=0;
+const EFFECT_LENGTH=4.7;
 const random=seeded(70512),pick=a=>a[Math.floor(random()*a.length)];
 const sky=document.createElement('canvas');sky.width=W;sky.height=H;
-const colors={warm:'#ffca85',tail:'#ff6466',ice:'#84c9ff',teal:'#64f3e4',white:'#eff8ff',violet:'#b28dff'};
+const colors={warm:'#ffca85',tail:'#ff6466',ice:'#84c9ff',teal:'#64f3e4',white:'#eff8ff',violet:'#b28dff',fire:'#ff8e39',soot:'#41384b'};
 const glows=Object.fromEntries(Object.entries(colors).map(([k,c])=>{
  const a=document.createElement('canvas');a.width=90;a.height=90;const b=a.getContext('2d'),q=b.createRadialGradient(45,45,0,45,45,45);
  q.addColorStop(0,c+'ef');q.addColorStop(.16,c+'a1');q.addColorStop(.48,c+'32');q.addColorStop(1,c+'00');
@@ -332,10 +333,54 @@ function cockpit(){
  g.restore();
  for(const x of [106,127,148,974,995,1015])oval(x,529,3.6,3,x===127?'#9bd5d0':'#4b6177');
 }
+const shrapnel=(()=>{
+ const rnd=seeded(131332);
+ return Array.from({length:54},()=>({a:rnd()*Math.PI*2,v:58+rnd()*245,l:.35+rnd()*.95,k:rnd()}));
+})();
+function impact(){
+ const c=run.crash;if(!c)return;
+ const t=reduce?1.25:effectT,[x,y]=P(at+Math.max(8,Math.abs(c.offset)+6),c.x,1.55);
+ const pop=clamp(c.impact/18,.86,1.48),base=1.08*pop;
+ g.save();
+ glow(x,y+29,84*base,40*base,'tail',.43);
+ // A single flare grows and fades. The rest is steady flame and drifting smoke.
+ if(t<.86){
+  const p=Math.min(1,t/.23),q=(1-p*.26)*(1-t/.90);
+  g.globalCompositeOperation='screen';
+  glow(x,y-13,(34+p*139)*base,(28+p*97)*base,'fire',q);
+  glow(x,y-9,(17+p*78)*base,(13+p*49)*base,'warm',q*.91);
+  glow(x,y-5,(9+p*27)*base,(6+p*23)*base,'white',Math.max(0,q*.74));
+  g.globalCompositeOperation='source-over';
+ }
+ for(let j=0;j<15;j++){
+  const z=(t+j*.24)%3.65,a=clamp(z/.4,0,1)*(1-z/4.1),l=(j%4-1.45)*13;
+  const u=x+l+Math.sin(z*1.74+j*.64)*(11+z*6),v=y-15-z*(31+j%3*2.8);
+  glow(u,v,(25+z*13)*base,(17+z*12)*base,'soot',a*.89);
+ }
+ if(!reduce&&t<1.5){
+  for(const p of shrapnel){
+   if(t>p.l)continue;
+   const u=x+Math.cos(p.a)*p.v*t*base,v=y-16-Math.sin(p.a)*p.v*t*.76+113*t*t;
+   const a=1-t/p.l;g.globalAlpha=a;
+   line([u,v],[u-Math.cos(p.a)*p.v*.047,v+Math.sin(p.a)*p.v*.039],p.k>.56?'#fff1c3':'#ff9f58',p.k>.86?2.9:1.45);
+  }
+  g.globalAlpha=1;
+ }
+ for(let j=0;j<9;j++){
+  const u=x+(j-4)*12*base+Math.sin(j*2+t*6)*5;
+  const h=(24+((j*19)%36)+Math.sin(j*4+t*7)*7)*base;
+  const rise=clamp(t/.26,.25,1),fade=1-Math.max(0,t-2.1)*.14;
+  glow(u,y-5-h*.34,h*.42,h*.94*rise,'fire',.79*fade);
+  glow(u,y+4-h*.10,h*.20,h*.51*rise,'warm',.81*fade);
+ }
+ g.restore();
+}
 function render(){
  if(!cv.width)return;
  const sx=cv.width/viewWidth,sy=cv.height/H;
  g.setTransform(sx,0,0,sy,-(W-viewWidth)*sx/2,0);
+ const shake=run.crash&&!reduce?Math.max(0,1-effectT/.66):0;
+ g.translate(Math.sin(effectT*64)*13*shake,Math.cos(effectT*47)*7*shake);
  at=run.pos;x0=roadCurve(at);y0=roadHeight(at);
  slope=(roadCurve(at+1)-roadCurve(at-1))/2;
  const grade=(roadHeight(at+2)-roadHeight(at-2))/4;
@@ -346,7 +391,7 @@ function render(){
   const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#343342');bg.addColorStop(.6,'#424256');bg.addColorStop(1,'#253749');
   g.fillStyle=bg;g.fillRect(0,0,W,H);
  }else g.drawImage(sky,0,base-CY*.95-17);
- roadView();cockpit();
+ roadView();impact();cockpit();
 }
 
 const map=new Map(),keys=new Set(),pulses={};
@@ -356,9 +401,26 @@ const input=k=>keys.has(k)||[...map.values()].includes(k)||(pulses[k]||0)>pNow()
 function n(id,s){const e=$(id);if(e.textContent!==String(s))e.textContent=s}
 function flag(id,on,label){$(id).setAttribute('aria-pressed',String(on));n(id,label)}
 function clear(){map.clear();keys.clear();for(const k in pulses)delete pulses[k];last=0;update(true)}
+const nativeTouch='ontouchstart' in window||navigator.maxTouchPoints>0;
 for(const k of ['gas','brake']){
  const b=$(k);
- b.addEventListener('pointerdown',e=>{if(paused||run.done||e.button!==0)return;e.preventDefault();map.set(e.pointerId,k);try{b.setPointerCapture(e.pointerId)}catch{}update(true)});
+ const cancelTouch=e=>{if(e.cancelable)e.preventDefault()};
+ // iOS may open the text selection callout even when pointerdown is cancelled.
+ b.addEventListener('touchstart',e=>{
+  cancelTouch(e);if(paused||run.done)return;
+  for(const t of e.changedTouches)map.set('touch:'+t.identifier,k);
+  update(true);
+ },{passive:false});
+ b.addEventListener('touchmove',cancelTouch,{passive:false});
+ const releaseTouches=e=>{
+  cancelTouch(e);let changed=false;
+  for(const t of e.changedTouches)changed=map.delete('touch:'+t.identifier)||changed;
+  if(changed)update(true);
+ };
+ b.addEventListener('touchend',releaseTouches,{passive:false});
+ b.addEventListener('touchcancel',releaseTouches,{passive:false});
+ b.addEventListener('selectstart',e=>e.preventDefault());
+ b.addEventListener('pointerdown',e=>{if(paused||run.done||e.button!==0||(nativeTouch&&e.pointerType==='touch'))return;e.preventDefault();map.set(e.pointerId,k);try{b.setPointerCapture(e.pointerId)}catch{}update(true)});
  b.addEventListener('lostpointercapture',e=>{if(map.delete(e.pointerId))update(true)});
  b.addEventListener('contextmenu',e=>e.preventDefault());
  b.addEventListener('click',e=>{if(e.detail===0&&!paused&&!run.done){pulses[k]=pNow()+240;update(true)}});
@@ -382,7 +444,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(keys.delete(e.code==='ArrowUp'?'gas':e.code==='ArrowDown'?'brake':''))update(true)});
 $('pause').addEventListener('click',()=>{if(run.done)return;paused=!paused;clear();dirty=true;wake()});
 function reset(){
- run=makeDrive($('spawn').value);paused=reduce;lastTick=-1;resultSent=false;
+ run=makeDrive($('spawn').value);paused=reduce;lastTick=-1;resultSent=false;effectT=0;
  $('result').hidden=true;clear();dirty=true;wake();
 }
 $('spawn').addEventListener('change',reset);$('reset').addEventListener('click',reset);
@@ -421,12 +483,13 @@ function update(force=false){
  $('gas').disabled=paused||run.done;$('brake').disabled=paused||run.done;
  $('gas').dataset.active=String(input('gas')&&!paused);$('brake').dataset.active=String(input('brake')&&!paused);
  [...$('laneDots').children].forEach((e,i)=>e.classList.toggle('lit',i===run.lane));
- const warning=paused?'一時停止中':run.done?'ドライブ終了':run.feedback&&run.t-run.lastFeedback<2.7?run.feedback:gap<13?'車間が詰まっています':'';
- $('notice').hidden=!warning;n('notice',warning);
+ const warning=paused?'一時停止中':run.crash?'衝突 · 走行終了':run.done?'ドライブ終了':run.feedback&&run.t-run.lastFeedback<2.7?run.feedback:gap<13?'車間が詰まっています':'';
+ $('notice').hidden=!warning;$('notice').dataset.crash=String(!!run.crash);n('notice',warning);
  const progress=$('progress');progress.setAttribute('aria-valuenow',String(Math.round(run.pos)));progress.firstElementChild.style.width=run.pos/END*100+'%';
- if(run.done&&!resultSent){
+ if(run.done&&!resultSent&&(!run.crash||effectT>=3.35||reduce)){
   resultSent=true;$('result').hidden=false;
-  n('summary',((END-run.start)/1000).toFixed(1)+' km · '+clock(run.t)+' · 車線変更 '+run.moves+'回 · 接触判定 '+run.touches+'回');
+  n('resultTitle',run.crash?'衝突で走行終了':'湾岸ドライブ完走');
+  n('summary',((run.pos-run.start)/1000).toFixed(1)+' km · '+clock(run.t)+' · 車線変更 '+run.moves+'回 · 接触判定 '+run.touches+'回');
   $('result').focus({preventScroll:true});$('result').scrollIntoView({block:'nearest'});
  }
  soundFrame();
@@ -435,14 +498,17 @@ function fit(){
  const b=cv.getBoundingClientRect(),q=Math.min(devicePixelRatio||1,1.58);if(!b.width||!b.height)return;
  viewWidth=Math.min(W,H*b.width/b.height);cv.width=Math.min(1690,Math.round(b.width*q));cv.height=Math.min(980,Math.round(b.height*q));dirty=true;wake();
 }
+function moving(){return !paused&&(!run.done||run.crash&&!reduce&&effectT<EFFECT_LENGTH)}
 function wake(){
  if(raf||idle||document.hidden)return;
- if(onscreen&&(dirty||!paused&&!run.done))raf=requestAnimationFrame(frame);
- else if(!onscreen&&!paused&&!run.done)idle=setTimeout(()=>{idle=0;frame(pNow())},200);
+ if(onscreen&&(dirty||moving()))raf=requestAnimationFrame(frame);
+ else if(!onscreen&&moving())idle=setTimeout(()=>{idle=0;frame(pNow())},200);
 }
 function frame(now){
  raf=0;if(document.hidden)return;
- if(!paused&&!run.done){advance(run,last?Math.min(.8,(now-last)/1000):1/60,{gas:input('gas'),brake:input('brake')});dirty=true}
+ const dt=last?Math.min(.8,(now-last)/1000):1/60;
+ if(!paused&&!run.done){advance(run,dt,{gas:input('gas'),brake:input('brake')});dirty=true}
+ if(run.crash&&!reduce&&effectT<EFFECT_LENGTH){effectT=Math.min(EFFECT_LENGTH,effectT+dt);dirty=true}
  last=now;update();if(onscreen&&dirty&&(now-lastPaint>34||paused||run.done)){render();dirty=false;lastPaint=now}wake();
 }
 if('ResizeObserver' in window)new ResizeObserver(fit).observe(cv);else window.addEventListener('resize',fit);

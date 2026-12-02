@@ -17,13 +17,13 @@ h1{font-size:clamp(1.45rem,4vw,2.45rem);line-height:1.15;letter-spacing:-.045em}
 .wind{position:relative;aspect-ratio:1100/610;background:#101a2c;isolation:isolate}
 #dash{display:block;width:100%;height:100%}
 .road-status,.notice{position:absolute;top:8px;border:1px solid #a0d9d98c;border-radius:6px;background:#0d1b2deb;padding:3px 7px;font-size:.77rem;font-weight:800;pointer-events:none}
-.road-status{left:8px}.notice{right:8px;color:#ffe4ab;border-color:#dbb877}
+.road-status{left:8px}.notice{right:8px;color:#ffe4ab;border-color:#dbb877}.notice[data-crash=true]{color:#fff0d6;background:#582322;border-color:#ff927b}
 .wind noscript{position:absolute;top:50%;left:24%;background:var(--surface)}
 .gauges{display:grid;grid-template-columns:.9fr 1fr 1.15fr .95fr;gap:1px;background:#34506a}.gauges div{background:#122239;min-width:0;padding:5px 9px}
 .gauges dt{font-size:.71rem;color:var(--muted)}.gauges dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}.gauges strong{font-size:clamp(1.08rem,3vw,1.65rem);line-height:1.12}
 .gauges small{color:#abc8d3;font-size:.64rem;margin-left:2px}.gauges strong[data-warn=true]{color:#ffd09f}
 .deck{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:6px 8px}.lanes,.pedals{display:flex;align-items:center;gap:4px}
-.lanes button{width:46px;font-size:1rem}.pedals button{min-height:47px;touch-action:none;-webkit-touch-callout:none;user-select:none}
+.lanes button{width:46px;font-size:1rem}.pedals,.pedals button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.pedals button{min-height:47px;touch-action:none;-webkit-tap-highlight-color:transparent}
 .gas{background:#9fe9d8;color:#123243;border-color:#b0ffee}.gas:is(:hover,[data-active=true]){background:#c1fff0;color:#11333e}
 .brake[data-active=true]{background:#864d56;border-color:#ffc4be}
 #laneDots{display:flex;gap:3px;padding:0 2px}#laneDots i{width:4px;height:12px;border-radius:3px;background:#5b7188}#laneDots i.lit{background:#b1ffea;box-shadow:0 0 7px #73ead1}
