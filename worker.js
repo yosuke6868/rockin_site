@@ -21,6 +21,7 @@ import shibuya from './shibuya.html';
 import shibuyaCSS from './shibuya.css';
 import shibuyaJS from './shibuya-client.js';
 import shibuyaSim from './shibuya-sim.mjs';
+import shibuyaDiorama from './shibuya-diorama.mjs';
 import savanna from './savanna.html';
 import savannaCSS from './savanna.css';
 import savannaJS from './savanna-client.js';
@@ -104,7 +105,7 @@ export default {
     if (['/shibuya','/shibuya/','/shibuya.html'].includes(url.pathname) && request.method==='GET') {
       return new Response(shibuya.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }
-    const shibuyaAssets={'/shibuya.css':[shibuyaCSS,'text/css'],'/shibuya.js':[shibuyaJS,'text/javascript'],'/shibuya-sim.mjs':[shibuyaSim,'text/javascript']};
+    const shibuyaAssets={'/shibuya.css':[shibuyaCSS,'text/css'],'/shibuya.js':[shibuyaJS,'text/javascript'],'/shibuya-sim.mjs':[shibuyaSim,'text/javascript'],'/shibuya-diorama.mjs':[shibuyaDiorama,'text/javascript']};
     if(Object.hasOwn(shibuyaAssets,url.pathname) && request.method==='GET'){
       const [asset,type]=shibuyaAssets[url.pathname];
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});

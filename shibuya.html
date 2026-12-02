@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1727">
 <title>渋谷スクランブル | Mentor Desk</title>
-<meta name="description" content="渋谷スクランブル交差点をモチーフにした、眺めて遊べる小さな仮想の街。">
+<meta name="description" content="渋谷スクランブル交差点をモチーフに、ビルや車、人の往来を立体的に描いた小さな街のジオラマ。">
 <link rel="stylesheet" href="/shibuya.css"><link rel="stylesheet" href="/experience.css">
 </head>
 <body>
 <!-- SHARED_HEADER -->
 <main id="shibuyaApp" class="experience experience--observe">
   <header class="experience-heading">
- <div class="experience-identity"><p class="eyebrow">A LITTLE CITY, ALWAYS IN MOTION</p><h1>渋谷スクランブル</h1><p class="experience-subtitle">交差点観察シミュレーション</p></div>
+ <div class="experience-identity"><p class="eyebrow">A LITTLE CITY, ALWAYS IN MOTION</p><h1>渋谷スクランブル</h1><p class="experience-subtitle">街を眺めるミニチュア交差点</p></div>
  <a class="experience-switch animal-switch" href="/aquarium">動物変更</a>
 </header>
   <section class="city-stage experience-stage observation-stage" aria-label="交差点の観察">
@@ -21,10 +21,11 @@
       <div class="observation-actions"><button type="button" id="speed" aria-label="再生速度を変更">1×</button><button type="button" id="pause" aria-pressed="false">一時停止</button><button type="button" id="watch" data-watch-enter aria-pressed="false">鑑賞</button></div>
     </div>
     <div class="city-view experience-view observation-view">
-      <canvas id="street" width="1080" height="740" aria-label="大型ビジョンと高層ビルに囲まれた渋谷の交差点。信号に合わせて人と車が行き交います。"></canvas>
-      <div class="observation-camera" aria-hidden="true"><span></span><div><strong>SHIBUYA</strong><small>交差点の観察窓</small></div></div>
+      <canvas id="street" width="1320" height="880" aria-label="大型ビジョンと高層ビルに囲まれた渋谷の交差点。信号に合わせて人と車が行き交います。"></canvas>
+      <div class="observation-camera" aria-hidden="true"><span></span><div><strong>SHIBUYA</strong><small>交差点ジオラマ</small></div></div>
       <div id="eventBanner" class="event-banner" hidden aria-hidden="true"><span>街のできごと</span><strong id="eventName"></strong></div>
       <div id="personDetail" class="observation-sighting" hidden><div><strong id="personName"></strong><small id="personState"></small></div><button type="button" id="unfollow" aria-label="観察中の人物の表示を閉じる">×</button></div>
+      <button type="button" id="detailView" aria-pressed="false">寄りで見る</button>
       <button type="button" class="observation-exit" data-watch-exit hidden>鑑賞を終了</button>
       <noscript><p class="no-script">街を眺めるにはJavaScriptを有効にしてください。</p></noscript>
     </div>
@@ -41,10 +42,12 @@
       <div class="panel-head"><div><p class="eyebrow">CROSSING NOTES</p><h2 id="statsTitle">街の流れ</h2></div><button id="follow" type="button">ひとりを観察</button></div>
       <dl class="stats"><div><dt>横断した人</dt><dd><strong id="walked">0</strong> 人</dd></div><div><dt>通過した車</dt><dd><strong id="vehicles">0</strong> 台</dd></div><div><dt>信号待ち</dt><dd><strong id="waiting">—</strong> 人</dd></div></dl>
       <p class="small">人をタップすると、どこへ歩いていくか追えます。</p>
+      <button id="followTourist" type="button">観光客を観察</button>
       <div class="density"><label for="density">人通り</label><select id="density"><option value=".55">おだやか</option><option value="1" selected>ふだん</option><option value="1.8">にぎやか</option></select></div>
     </section>
     <section class="city-panel" aria-labelledby="eventTitle">
       <div class="panel-head"><div><p class="eyebrow">HAPPENINGS</p><h2 id="eventTitle">街のできごと</h2></div><button type="button" id="eventNext">ひとつ起こす</button></div>
+      <div class="density"><label for="eventChoice">イベント</label><select id="eventChoice"><option value="">おまかせ</option></select></div>
       <p class="small" id="eventHint">いつもどおりの交差点。しばらく眺めると何かが起きます。</p>
       <ol id="eventLog" aria-live="polite" aria-relevant="additions"></ol>
     </section>

@@ -1,12 +1,10 @@
 # 渋谷スクランブル
 
-`/shibuya` is a fictional interpretation of the crossing. It is rendered with Canvas and runs independently in each visitor's browser. It uses no live feeds, assets, personal information, storage, or third-party services. The fixed city theme, main navigation and aquarium cross-links are separate from the site's global theme selector.
+`/shibuya` is a fictional, self-contained miniature of Shibuya Crossing. It uses no live reports, browser storage, third-party assets, or API calls. The [QFRONT and Q’s EYE](https://www.gotokyo.org/jp/spot/366/index.html), MAGNET, and the Hachiko exit are visual references, not a faithful map.
 
-- A layered skyline frames four animated billboard faces. QFRONT/Q’s EYE, MAGNET and the Hachiko exit are visual references, not a faithful map.
-- Pedestrians use six marked routes. The scene opens with 144 pedestrians waiting and 40 vehicles distributed across eight lanes. People enter only during the walking phase and clear before vehicles are released.
-- The 55-second signal loop includes a 6-second pedestrian clearance, separate north–south and east–west vehicle phases, amber, and all-red transitions.
-- Five events change the scene: rain and umbrellas, a rooftop light show, a rush from the station, a street musician, and wind. The first event begins 27–48 simulation seconds in; later events wait 28–55 seconds after the current one ends. The history is local to the running page.
-- The viewer supports three lighting modes, 1×/2×, pause, watch mode, adjustable crowd density, and following a pedestrian. The reduced-motion preference starts the scene paused. A hidden tab pauses simulation and rendering, and a scrolled-away canvas is not repainted.
+- The Canvas renderer projects a physical model base, sidewalks, façade and roof details, street fixtures, and theater lighting. The street is baked per lighting mode. Pedestrian poses and vehicle models use bounded sprite caches; their movement still comes from the simulation. The main view and fullscreen mode both have a close-up. A tourist observation button selects camera or luggage-carrying visitors.
+- Pedestrians use six marked routes. The scene opens with 144 pedestrians waiting and 40 vehicles distributed across eight lanes. The 55-second signal cycle includes pedestrian clearance, amber, and all-red transitions.
+- Seven events appear automatically, or can be selected from the notes during playback. In the contact collision event, an outgoing approach is closed to new traffic and an ambulance arrives beside the model wreck. In the earthquake event, the model shakes briefly, signals go all-red, and people, vehicles, and the signal clock pause before resuming. Reduced motion suppresses the visual shake and starts the viewer paused.
+- The viewer still supports day, dusk and night lighting, 1×/2×, pause, watch mode, adjustable crowd density, and following a pedestrian. A hidden tab pauses simulation and rendering, and a scrolled-away canvas is not repainted.
 
-Run `node --test tests/shibuya.test.mjs` for deterministic checks of signal transitions, queues, safe clearing, event timing, and event rotation. Verify packaging with `wrangler deploy --dry-run`; the client and simulator source are deliberately imported as Text and served with JavaScript MIME types. No bindings or migrations are added.
-
+Run `node --test tests/shibuya.test.mjs` for deterministic checks. The browser cases in `tests/home.browser.cjs` cover lighting, close-up, tourist observation, accident response, and earthquake recovery. Verify Worker packaging with `wrangler deploy --dry-run`. No bindings or migrations are added.

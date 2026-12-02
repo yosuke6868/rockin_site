@@ -19,9 +19,11 @@ export const EVENTS = [
   {id:'screen', name:'街頭ビジョンの特別上映', detail:'街頭ビジョンで、渋谷の夜景を彩る光のショーが始まりました。', duration:15},
   {id:'rush', name:'駅から人の波', detail:'電車が着いたみたい。角の歩道が急ににぎわいます。', duration:17},
   {id:'music', name:'角の小さなライブ', detail:'広場の片隅で、ギターの音に何人かが立ち止まりました。', duration:19},
+  {id:'crash', name:'交差点先で接触事故', detail:'軽い接触事故で一車線が規制中。赤色灯をつけた救急車が現場に向かっています。', duration:19},
+  {id:'quake', name:'街を揺らす地震', detail:'揺れを受け、信号は全方向赤。人と車はいったん止まり、信号の途中から再開します。', duration:9},
   {id:'wind', name:'ビル風', detail:'落ち葉が舞って、足もとを横切りました。', duration:13},
 ];
-export const PERSONS = ['帰り道の学生','買い物帰りの人','駅に向かう人','夜の散歩をする人','友だちと待ち合わせする人','仕事帰りの人','カメラを持った人','街を見に来た人'];
+export const PERSONS = ['帰り道の学生','買い物帰りの人','駅に向かう人','夜の散歩をする人','友だちと待ち合わせする人','仕事帰りの人','観光客（カメラ）','観光客（旅行バッグ）'];
 const COATS=['#efada7','#b3dbcb','#7baed8','#e5d9b6','#f39db1','#9aa4e7','#eee7d3','#58bdad','#e4af81','#7896ba','#526582','#d3a2e7','#435e7a','#eb8990','#f2c75e','#455271'];
 const CARS=['#a6c7dd','#f5dba4','#8798b8','#dc978d','#a8dad2','#e3e1d8','#74809c','#faf0d9'];
 export const LANES=[
@@ -30,6 +32,9 @@ export const LANES=[
 ];
 const WAIT=-164, CLEAR=164;
 export const MAX_PEDESTRIANS=380;
+export const INCIDENT_POSITION=290;
+// Outer, outgoing lanes. Any queue created by the incident starts beyond the crossing.
+const INCIDENT_LANES=[4,0,7,3];
 const SEED_CROWD_PER_ROUTE=12;
 const MAX_QUEUE=22;
 const lerp=(a,b,p)=>a+(b-a)*p;
@@ -44,7 +49,7 @@ export function seeded(seed) {
 
 export function createCity(random=Math.random){
   const range=(a,b)=>lerp(a,b,random()), choose=xs=>xs[Math.floor(random()*xs.length)];
-  const city={time:0,humans:[],cars:[],walked:0,vehicles:0,density:1,event:null,history:[],phase:phaseAt(0),eventIndex:Math.floor(random()*EVENTS.length)};
+  const city={time:0,signalTime:0,humans:[],cars:[],walked:0,vehicles:0,density:1,event:null,history:[],phase:phaseAt(0),eventIndex:Math.floor(random()*EVENTS.length)};
   let uid=0,humanIn=0,cityCarIn=0,eventAt=range(27,48);
   const pairs=Array.from({length:12},(_,i)=>[i>>1,!!(i%2)]);
   const lastEnter=Array(12).fill(0);
@@ -81,10 +86,18 @@ export function createCity(random=Math.random){
   }
   for(const pair of pairs)for(let i=0;i<SEED_CROWD_PER_ROUTE;i++)spawnHuman(true,pair);
   for(let i=0;i<LANES.length;i++)for(let row=0;row<5;row++)spawnCar(i,-175-row*63-Math.floor(range(0,6)));
-  city.trigger=()=>{
+  function incidentLane(){
+    // Choose a clear section so the staged crash never overlaps a moving vehicle.
+    return INCIDENT_LANES.find(lane=>!city.cars.some(c=>c.lane===lane&&c.position>WAIT&&c.position<INCIDENT_POSITION+36));
+  }
+  city.trigger=id=>{
     if(city.event)return city.event;
-    const e=EVENTS[city.eventIndex++%EVENTS.length];
-    city.event={...e,start:city.time,end:city.time+e.duration};
+    const wanted=id?EVENTS.find(event=>event.id===id):EVENTS[city.eventIndex++%EVENTS.length];
+    if(!wanted)return null;
+    const lane=wanted.id==='crash'?incidentLane():undefined;
+    if(wanted.id==='crash'&&lane===undefined)return null;
+    city.event={...wanted,start:city.time,end:city.time+wanted.duration,...(lane===undefined?{}:{lane,position:INCIDENT_POSITION})};
+    if(wanted.id==='quake')city.phase={id:'quake',label:'地震・全方向 赤',detail:'安全確認のため、人も車も停止中。',left:wanted.duration};
     city.history.unshift(city.event);
     city.history=city.history.slice(0,5);
     eventAt=city.event.end+range(28,55);
@@ -94,11 +107,23 @@ export function createCity(random=Math.random){
     if(!Number.isFinite(dt)||dt<=0)return;
     // A short step keeps motion and signal boundaries consistent at any UI speed.
     if(dt>.051){while(dt>.05){city.step(.05);dt-=.05}if(dt>0)city.step(dt);return}
+    const quakeEnd=city.event?.id==='quake'?city.event.end:0;
+    const before=city.time;
     city.time+=dt;
-    city.phase=phaseAt(city.time);
-    const {id,left}=city.phase;
     if(city.event&&city.time>=city.event.end)city.event=null;
-    if(!city.event&&city.time>=eventAt)city.trigger();
+    if(!city.event&&city.time>=eventAt){
+      if(!city.trigger())eventAt=city.time+2;
+    }
+    if(city.event?.id==='quake'){
+      city.phase={id:'quake',label:'地震・全方向 赤',detail:'安全確認のため、人も車も停止中。',left:city.event.end-city.time};
+      return;
+    }
+    const advance=quakeEnd>before?Math.max(0,city.time-quakeEnd):dt;
+    if(!advance)return;
+    dt=advance;
+    city.signalTime+=dt;
+    city.phase=phaseAt(city.signalTime);
+    const {id,left}=city.phase;
     if(city.time>=humanIn){
       const surge=city.event?.id==='rush';
       if(city.humans.length<MAX_PEDESTRIANS){
@@ -120,7 +145,8 @@ export function createCity(random=Math.random){
     for(let lane=0;lane<LANES.length;lane++){
       const row=city.cars.filter(c=>c.lane===lane).sort((a,b)=>b.position-a.position);
       row.forEach((c,i)=>{
-        const green=id===LANES[lane].axis&&left>2.1;
+        const blocked=city.event?.id==='crash'&&city.event.lane===lane;
+        const green=id===LANES[lane].axis&&left>2.1&&!blocked;
         const obstacle=i?row[i-1].position-58:Infinity;
         let limit=Math.min(obstacle,c.committed||green?Infinity:WAIT);
         const throttle=Math.max(0,Math.min(c.target,(limit-c.position)*3.5));

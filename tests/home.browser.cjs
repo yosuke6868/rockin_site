@@ -825,3 +825,52 @@ test('crab maze follows the shared theme without resetting the current run', asy
     assert.equal(await theme(), 'halloween');
   });
 });
+
+
+test('Shibuya renders all light modes, lets you inspect a tourist, and stages an ambulance arrival',async()=>{
+ await withPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'},async(page,go)=>{
+  await go('/shibuya');
+  const cv=page.locator('#street');
+  const picture=()=>cv.evaluate(c=>c.toDataURL());
+  const night=await picture();
+  assert.ok(night.length>12000);
+  await page.locator('[data-light-choice=dusk]').tap();
+  const dusk=await picture();
+  assert.notEqual(dusk,night);
+  await page.locator('[data-light-choice=day]').tap();
+  const day=await picture();
+  assert.notEqual(day,dusk);
+  await page.locator('#detailView').tap();
+  assert.equal(await page.locator('#detailView').getAttribute('aria-pressed'),'true');
+  assert.notEqual(await picture(),day);
+  await page.locator('#followTourist').tap();
+  assert.match(await page.locator('#personName').textContent(),/^観光客/);
+  await page.locator('#watch').tap();
+  assert.equal(await page.locator('#detailView').isVisible(),true);
+  await page.locator('[data-watch-exit]').tap();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+  await page.locator('#eventChoice').selectOption('crash');
+  await page.locator('#speed').tap();
+  await page.locator('#pause').tap();
+  await page.locator('#eventNext').tap();
+  await page.waitForFunction(()=>document.getElementById('eventHint').textContent.includes('救急車が到着'));
+  assert.match(await page.locator('#eventLog').textContent(),/接触事故/);
+  await page.locator('#pause').tap();
+ });
+});
+
+test('Shibuya quake shows an all-red signal and resumes the same cycle',async()=>{
+ await withPage({viewport:{width:1024,height:820},reducedMotion:'reduce'},async(page,go)=>{
+  await go('/shibuya');
+  await page.locator('#eventChoice').selectOption('quake');
+  await page.locator('#speed').click();
+  await page.locator('#pause').click();
+  await page.locator('#eventNext').click();
+  assert.match(await page.locator('#phaseName').textContent(),/地震・全方向 赤/);
+  assert.equal(await page.locator('#phaseDot').getAttribute('data-tint'),'red');
+  assert.equal(await page.locator('#walked').textContent(),'0');
+  await page.waitForFunction(()=>document.getElementById('phaseName').textContent==='歩行者 青');
+  await page.locator('#pause').click();
+  assert.ok(Number(await page.locator('#seconds').textContent())>=12);
+ });
+});

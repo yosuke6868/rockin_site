@@ -23,7 +23,7 @@ h1 span{display:inline-block;font-size:clamp(.84rem,2.1vw,1.25rem);font-weight:6
 .city-stage,.city-panel{border:1px solid var(--line);background:#102337;border-radius:15px;overflow:hidden}
 .city-stage{box-shadow:0 6px 26px #020c1590}
 
-.city-view{isolation:isolate;position:relative;overflow:hidden;background:#151b37;aspect-ratio:1080 / 740}
+.city-view{isolation:isolate;position:relative;overflow:hidden;background:#151b37;aspect-ratio:3 / 2}
 #street{display:block;touch-action:manipulation}
 .event-banner{position:absolute;background:#081726e8;border:1px solid #8ed7dd74;border-radius:8px;color:#f4fcff}
 
@@ -63,3 +63,8 @@ h1 span{display:inline-block;font-size:clamp(.84rem,2.1vw,1.25rem);font-weight:6
 
 .city-panel h2{text-wrap:balance}
 .city-panel .city-stats{font-variant-numeric:tabular-nums}
+
+#eventChoice{min-width:0;max-width:100%}
+#detailView{position:absolute;inset:auto 8px 8px auto;z-index:3;min-height:44px;background:#0b1b2ae8;color:var(--ink)}
+.observation-watching .observation-view>#detailView:not([hidden]){display:inline-flex!important;align-items:center;inset-block-end:max(12px,env(safe-area-inset-bottom))}
+#followTourist{margin-block-start:6px}
