@@ -8,7 +8,7 @@ const { join } = require('node:path');
 const base = new URL(process.env.SITE_URL || 'http://127.0.0.1:8788');
 const destinations = [
   '/bayshore', '/flight', '/train', '/shibuya', '/aquarium', '/savanna',
-  '/game', '/lab', '/travel', '/fortune', '/lexicon', '/cutie', '/coaching',
+  '/game', '/lab', '/travel', '/fortune', '/cutie',
 ];
 const themeOrder = ['american', 'wa', 'mario', 'mac', 'christmas', 'halloween', 'toy', 'comic', 'letter', 'american'];
 const fixedThemes = {
@@ -19,7 +19,6 @@ const shelves = {
   vehicles: ['/bayshore'],
   animals: ['/aquarium'],
   'small-plays': ['/game', '/lab', '/travel', '/fortune'],
-  community: ['/coaching', '/lexicon'],
   annex: ['/cutie'],
 };
 let browser;
@@ -66,7 +65,7 @@ test('home keeps the original design and one starting card per experience group'
         return style.borderTopWidth === '0px' && style.backgroundColor === 'rgba(0, 0, 0, 0)';
       }), true);
       const tabs = await page.locator('.site-categories .site-tab').all();
-      assert.deepEqual(await page.locator('.site-categories .site-tab').allTextContents(), ['シミュレータ', '観察', '暇つぶし', '界隈部屋', '別館']);
+      assert.deepEqual(await page.locator('.site-categories .site-tab').allTextContents(), ['シミュレータ', '観察', '暇つぶし', '別館']);
       const boxes = await Promise.all(tabs.map(tab => tab.boundingBox()));
       assert.ok(boxes.every((box, index) => box.x >= 0 && box.x + box.width <= width && box.height >= 44
         && Math.abs(box.y - boxes[0].y) < 1 && (!index || box.x > boxes[index - 1].x)), `navigation at ${width}px`);
@@ -91,7 +90,7 @@ test('home keeps the original design and one starting card per experience group'
         links => links.map(link => link.getAttribute('href'))
       );
       assert.deepEqual(actual, Object.values(shelves).flat());
-      assert.equal(await page.locator('#community-title').textContent(), '界隈部屋');
+      assert.equal(await page.locator('#community, #communityMenu, a[href="/coaching"], a[href="/lexicon"]').count(), 0);
       assert.equal(await page.locator('.closing, .closing-links').count(), 0);
       assert.equal(await page.getByText('少し遊んで、ひとつ気づく。', { exact: false }).count(), 0);
       assert.equal(await page.locator('main .project-visual svg').count(), actual.length - 3);
@@ -148,17 +147,14 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
   await withPage({ viewport: { width: 320, height: 667 }, reducedMotion: 'reduce' }, async (page, go) => {
     await go('/');
     const leisure = page.locator('#leisureMenu');
-    const community = page.locator('#communityMenu');
     const annex = page.locator('#annexMenu');
     const summary = leisure.locator('summary');
     const leisureLinks = leisure.locator('a');
-    const communityLinks = community.locator('a');
     const annexLinks = annex.locator('a');
     assert.equal(await leisureLinks.first().isVisible(), false);
     assert.equal(await annexLinks.first().isVisible(), false);
     const routes = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
     assert.deepEqual(await routes(leisureLinks), ['/game', '/lab', '/travel', '/fortune']);
-    assert.deepEqual(await routes(communityLinks), ['/coaching', '/lexicon']);
     assert.deepEqual(await routes(annexLinks), ['/cutie']);
     async function assertVertical(links) {
       const boxes = await Promise.all((await links.all()).map(item => item.boundingBox()));
@@ -182,19 +178,11 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
     assert.equal(await leisureLinks.first().isVisible(), false);
     assert.equal(await summary.evaluate(node => document.activeElement === node), true);
     await summary.click();
-    await community.locator('summary').click();
-    assert.equal(await leisureLinks.first().isVisible(), false);
-    await assertVertical(communityLinks);
     await annex.locator('summary').click();
-    assert.equal(await communityLinks.first().isVisible(), false);
+    assert.equal(await leisureLinks.first().isVisible(), false);
     await assertVertical(annexLinks);
     await page.mouse.click(15, 150);
     assert.equal(await annexLinks.first().isVisible(), false);
-    await community.locator('summary').click();
-    await community.locator('a[href="/lexicon"]').click();
-    await page.waitForURL('**/lexicon');
-    assert.equal(await community.locator('a[aria-current=page]').getAttribute('href'), '/lexicon');
-    assert.equal(await communityLinks.first().isVisible(), false);
     await summary.click();
     await leisure.locator('a[href="/travel"]').click();
     await page.waitForURL('**/travel');
@@ -213,9 +201,6 @@ test('all category dropdowns still navigate with JavaScript disabled', async () 
     await page.locator('#leisureMenu summary').click();
     await page.locator('#leisureMenu a[href="/fortune"]').click();
     await page.waitForURL('**/fortune');
-    await page.locator('#communityMenu summary').click();
-    await page.locator('#communityMenu a[href="/coaching"]').click();
-    await page.waitForURL('**/coaching');
     await page.locator('#annexMenu summary').click();
     await page.locator('#annexMenu a[href="/cutie"]').click();
     await page.waitForURL('**/cutie');
@@ -473,13 +458,13 @@ test('mobile touch holds the accelerator without selecting text or swiping away'
   });
 });
 
-test('the mobile shell fits all fourteen pages and primary controls at 320–430px', async () => {
+test('the mobile shell fits all twelve public pages and primary controls at 320–430px', async () => {
   for (const width of [320, 375, 430]) {
     await withPage({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, async (page, go) => {
       for (const [route, control] of [
         ['/', '.hero-actions .cta'], ['/game', '[data-dir="0,1"]'], ['/lab', '#start'],
-        ['/travel', '#spin'], ['/fortune', '#draw'], ['/coaching', '#add'],
-        ['/lexicon', '#random'], ['/cutie', '.fan-tabs a:first-child'],
+        ['/travel', '#spin'], ['/fortune', '#draw'],
+        ['/cutie', '.fan-tabs a:first-child'],
         ...destinations.slice(0, 6).map(route => [route, '.experience-switch']),
       ]) {
         await go(route);
@@ -493,7 +478,7 @@ test('the mobile shell fits all fourteen pages and primary controls at 320–430
   }
 });
 
-test('small tools and the word archive retain their interactions after layout changes', async () => {
+test('small tools retain their interactions after layout changes', async () => {
   await withPage({ viewport: { width: 375, height: 667 }, isMobile: true, reducedMotion: 'reduce' }, async (page, go) => {
     await go('/lab');
     await page.locator('[data-mode="color"]').click();
@@ -516,13 +501,6 @@ test('small tools and the word archive retain their interactions after layout ch
     await page.locator('#fortuneGrade').waitFor();
     assert.match(await page.locator('#fortuneGrade').textContent(), /吉/);
     assert.equal(await page.locator('#luckGrid .luck').count(), 3);
-    await go('/lexicon');
-    await page.locator('#search').fill('ふす');
-    assert.ok(await page.locator('#words .word').count() < 17);
-    await page.getByRole('button', { name: 'ふすの解説を読む', exact: true }).click();
-    assert.equal(await page.locator('#detailTitle').textContent(), 'ふす');
-    await page.locator('#close').click();
-    assert.equal(await page.locator('#detail').isVisible(), false);
   });
 });
 
@@ -543,18 +521,8 @@ test('desktop controls are beside the drone board and viewing mode uses the full
   });
 });
 
-test('the coaching edit sheet and both voting lists still work in isolated storage', async () => {
+test('both voting lists still work in isolated storage', async () => {
   await withPage({ viewport: { width: 320, height: 667 }, isMobile: true, reducedMotion: 'reduce' }, async (page, go) => {
-    await go('/coaching');
-    await page.locator('#add').click();
-    await page.locator('#editor [name="title"]').fill('画面の確認');
-    await page.locator('#editor [name="goal"]').fill('見出しと操作が読める状態にする');
-    await page.getByRole('button', { name: '保存', exact: true }).click();
-    assert.equal(await page.locator('#tasks h3').textContent(), '画面の確認');
-    await page.locator('#tasks select').selectOption('進行中');
-    await page.reload();
-    assert.equal(await page.locator('#tasks select').inputValue(), '進行中');
-
     await go('/cutie');
     for (const [kind, chart] of [['members', '#membersChart'], ['songs', '#songsChart']]) {
       const vote = page.locator('[data-vote-kind="' + kind + '"][data-vote-id="0"]');
@@ -564,5 +532,26 @@ test('the coaching edit sheet and both voting lists still work in isolated stora
         document.querySelector(chart + ' .chart-label strong').textContent !== initial && !document.querySelector('#voteStatus').textContent.includes('送信中'),
       { chart, initial });
     }
+  });
+});
+
+test('delisted pages and the board API are unreachable, including aliases', async () => {
+  await withPage({ viewport: { width: 375, height: 667 } }, async (page, go) => {
+    for (const route of ['/', ...destinations]) {
+      const response = await page.request.get(new URL(route, base).href);
+      assert.equal(response.status(), 200, route);
+      assert.doesNotMatch(await response.text(), /href="\/(coaching|lexicon)(?=["/.?#])|id="communityMenu"|data-sync-enabled/, route);
+    }
+    for (const route of [
+      '/coaching', '/coaching/', '/coaching.html', '/lexicon', '/lexicon/', '/lexicon.html',
+      '/api/board', '/api/board/contents/mentor-desk-v1.json',
+    ]) {
+      const url = new URL(route, base).href;
+      assert.equal((await page.request.get(url, { maxRedirects: 0 })).status(), 404, 'GET ' + route);
+      assert.equal((await page.request.head(url, { maxRedirects: 0 })).status(), 404, 'HEAD ' + route);
+    }
+    const endpoint = new URL('/api/board/contents/mentor-desk-v1.json', base).href;
+    const write = await page.request.put(endpoint, { data: {}, headers: { Origin: base.origin } });
+    assert.equal(write.status(), 404);
   });
 });
