@@ -6,6 +6,7 @@
   --muted: #46666a;
   --lime: #9f342d;
   --line: #c5b69c;
+  --button-ink: #fff7e6;
   --sea: #123d51;
   --foam: #95dfc9;
   --gold: #ffd476;
@@ -24,19 +25,22 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
   border: 1px solid #d97759; border-radius: 33% 45% 40% 46%; background: #ffd9a3;
   box-shadow: 3px 4px 0 #d6a66c; transform: rotate(-9deg); }
 .crab-badge svg { width: 54px; height: 54px; transform: rotate(9deg); }
-.crab-eyebrow { color: #9b3934; font-size: .75rem; letter-spacing: .13em; font-weight: 850; margin: 0; }
+.crab-eyebrow { color: var(--lime); font-size: .75rem; letter-spacing: .13em; font-weight: 850; margin: 0; }
 .crab-heading h1 { margin: 1px 0 3px; font-size: clamp(1.5rem, 4.2vw, 3rem); letter-spacing: -.045em; line-height: 1.16; }
 .crab-lead { font-size: 1rem; margin: 5px 0 0; color: var(--muted); line-height: 1.45; }
 .stage-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 13px; }
 .stage-chip { display: flex; justify-content: center; align-items: center; gap: 8px; min-width: 0; min-height: 46px;
-  padding: 4px; background: #fff7e6; color: var(--ink); border: 1px solid #b6bca3; border-radius: 10px;
+  padding: 4px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px;
   line-height: 1.2; font-family: inherit; font-size: .875rem; font-weight: 750; cursor: pointer; }
-.stage-chip span { color: #9b3934; font-size: .75rem; font-variant-numeric: tabular-nums; }
-.stage-chip[aria-pressed="true"] { background: #235565; border-color: #235565; color: #fff7e6; }
-.stage-chip[aria-pressed="true"] span { color: #ffd476; }
+.stage-chip span { color: var(--lime); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.stage-chip[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--button-ink); }
+.stage-chip[aria-pressed="true"] span { color: inherit; }
 .crab-layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(245px, 1fr); gap: 16px; align-items: start; }
-.crab-play { min-width: 0; padding: 15px; background: var(--sea); color: #fff7e6; border: 1px solid #082c43;
+/* Keep maze tile colors fixed so they convey the same things in every theme. */
+.crab-play { position: relative; min-width: 0; padding: 15px; background: var(--sea); color: #fff7e6; border: 1px solid #082c43;
   border-radius: var(--crab-radius); box-shadow: 0 8px 0 #24716d24, inset 0 1px #ffffff37; }
+.crab-play::before { content: ""; position: absolute; inset: 0 14px auto; height: 2px;
+  background: var(--theme-edge, var(--foam)); border-radius: 2px; pointer-events: none; }
 .play-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
 .play-heading .crab-eyebrow { color: var(--foam); }
 .play-heading h2 { font-size: clamp(1.1rem, 3vw, 1.65rem); margin: 1px 0 0; letter-spacing: -.035em; }
@@ -78,7 +82,7 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
 .crab-status[data-warning="true"] { color: #ffde8c; }
 .crab-result[hidden] { display: none; }
 .crab-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0;
-  padding: 10px 12px; border: 1px solid #b8d2ab; border-radius: 11px; background: #fff2cc; color: var(--ink); }
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink); }
 .crab-result h3 { font-size: 1.15rem; margin: 1px 0 4px; }
 .crab-result p:not(.crab-eyebrow) { font-size: .875rem; line-height: 1.4; margin: 0; }
 .play-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
@@ -87,7 +91,7 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
   border-radius: 8px; color: #fff7e6; font: 750 .875rem/1.2 system-ui, sans-serif; cursor: pointer;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
 .crab-button { padding: 0 9px; white-space: nowrap; }
-.crab-button--primary { background: #a23730; border-color: #a23730; }
+.crab-button--primary { background: var(--lime); border-color: var(--lime); color: var(--button-ink); }
 .move-pad button { width: clamp(39px, 9vw, 52px); display: grid; place-items: center; padding: 0; }
 .move-pad button svg { width: 24px; height: 24px; }
 .move-pad [data-move="left"] svg { rotate: -90deg; }
@@ -96,17 +100,17 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
 .crab-main :is(button:not(:disabled)):hover { filter: brightness(1.1); }
 .crab-main :is(button:not(:disabled)):active { transform: translateY(1px); }
 .crab-main button:disabled { cursor: default; opacity: .42; }
-.crab-main :is(button, summary, [tabindex]):focus-visible { outline: 3px solid #ac3f32; outline-offset: 2px; }
+.crab-main :is(button, summary, [tabindex]):focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
 .crab-play :is(button, [tabindex]):focus-visible { outline-color: #ffd476; }
-.crab-result button:focus-visible { outline-color: #173a40; }
+.crab-result button:focus-visible { outline-color: var(--ink); }
 .crab-side { display: grid; gap: 12px; }
-.crab-scoreboard, .crab-help { padding: 12px 14px; background: var(--surface); border: 1px solid #bbbda4;
-  border-radius: var(--crab-radius); box-shadow: 0 5px #24716d14; }
+.crab-scoreboard, .crab-help { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--crab-radius); box-shadow: var(--theme-shadow, 0 5px #24716d14); }
 .crab-score { display: flex; justify-content: space-between; align-items: center; gap: 6px;
   padding: 5px 0; font-size: .96rem; font-weight: 750; }
 .crab-score div { display: flex; align-items: center; gap: 8px; }
 .crab-score svg, .crab-help svg { width: 28px; height: 28px; flex: none; }
-.crab-score svg { color: #9c382e; }
+.crab-score svg { color: var(--lime); }
 .crab-score:nth-child(2) svg { color: #287584; }
 .crab-score > span { white-space: nowrap; }
 .crab-score strong { font-size: 1.75rem; line-height: 1; letter-spacing: -.06em; }
@@ -116,7 +120,7 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
   background: #247b76; transition: width .14s ease; }
 .crab-meter[data-warning="true"]::after { background: #b05032; }
 .crab-stat { display: flex; justify-content: space-between; gap: 4px; color: var(--muted); font-size: .88rem;
-  padding: 7px 0 4px; border-top: 1px solid #d5c7ac; }
+  padding: 7px 0 4px; border-top: 1px solid var(--line); }
 .crab-stat b { color: var(--ink); }
 .crab-help { font-size: .875rem; line-height: 1.5; }
 .crab-help summary { cursor: pointer; font-size: 1rem; font-weight: 800; }

@@ -13,7 +13,7 @@ const destinations = [
 const themeOrder = ['american', 'wa', 'mario', 'mac', 'christmas', 'halloween', 'toy', 'comic', 'letter', 'american'];
 const fixedThemes = {
   '/bayshore': 'bayshore', '/flight': 'flight', '/train': 'rail', '/shibuya': 'city',
-  '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink', '/crab': 'crab',
+  '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink',
 };
 const shelves = {
   vehicles: ['/bayshore'],
@@ -780,5 +780,34 @@ test('crab maze pushes and undoes the rock, can reach a perfect route, and can r
     await page.locator('#crab-undo').click();
     assert.equal(await page.locator('#crab-result').isVisible(), false);
     assert.equal(await page.locator('#crab-left').textContent(), '1');
+  });
+});
+
+test('crab maze follows the shared theme without resetting the current run', async () => {
+  await withPage({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, async (page, go) => {
+    await go('/crab');
+    const button = page.locator('#themeButton');
+    const theme = () => page.locator('html').getAttribute('data-theme');
+    const color = selector => page.locator(selector).evaluate(node => getComputedStyle(node).backgroundColor);
+    await page.waitForSelector('.crab-cell[data-crab="true"]');
+    assert.equal(await button.isVisible(), true);
+    assert.equal(await theme(), 'american');
+    const light = await color('.crab-scoreboard');
+    const sand = await color('[data-cell="1"]');
+    await page.locator('[data-move="down"]').tap();
+    for (const id of themeOrder.slice(1, 6)) {
+      await button.tap();
+      assert.equal(await theme(), id);
+      assert.equal(await page.locator('[data-crab="true"]').getAttribute('data-cell'), '11');
+      assert.equal(await page.locator('#crab-left').textContent(), '27');
+      assert.equal(await color('[data-cell="1"]'), sand);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    }
+    assert.equal(await theme(), 'halloween');
+    assert.notEqual(await color('.crab-scoreboard'), light);
+    await page.reload();
+    assert.equal(await theme(), 'halloween');
+    await go('/game');
+    assert.equal(await theme(), 'halloween');
   });
 });
