@@ -70,6 +70,12 @@ test('home keeps the original design and one starting card per experience group'
       const boxes = await Promise.all(tabs.map(tab => tab.boundingBox()));
       assert.ok(boxes.every((box, index) => box.x >= 0 && box.x + box.width <= width && box.height >= 44
         && Math.abs(box.y - boxes[0].y) < 1 && (!index || box.x > boxes[index - 1].x)), `navigation at ${width}px`);
+      const headerSize = await page.locator('#siteHeader').boundingBox();
+      assert.ok(headerSize.height <= (width <= 680 ? 90 : 56), `header height at ${width}px`);
+      assert.deepEqual(await page.locator('.hero-actions a').evaluateAll(links => links.map(link => link.hash)),
+        ['#philosophy', '#projects']);
+      const actionBoxes = await Promise.all((await page.locator('.hero-actions a').all()).map(link => link.boundingBox()));
+      assert.ok(actionBoxes[0].x < actionBoxes[1].x && Math.abs(actionBoxes[0].y - actionBoxes[1].y) < 16);
       assert.equal(await page.locator('#introTitle').textContent(), '遊び心から、次の可能性を。');
       for (const selector of ['.artwork svg', '#philosophy', '#values']) {
         assert.equal(await page.locator(selector).isVisible(), true, selector);
@@ -88,10 +94,15 @@ test('home keeps the original design and one starting card per experience group'
       assert.equal(await page.locator('#community-title').textContent(), '界隈部屋');
       assert.equal(await page.locator('.closing, .closing-links').count(), 0);
       assert.equal(await page.getByText('少し遊んで、ひとつ気づく。', { exact: false }).count(), 0);
-      assert.equal(await page.locator('main .project-visual svg').count(), actual.length - 2);
+      assert.equal(await page.locator('main .project-visual svg').count(), actual.length - 3);
       assert.deepEqual(await page.locator('main .project-visual--preview img').evaluateAll(images =>
         images.map(img => [img.closest('a').getAttribute('href'), img.getAttribute('src')])
       ), [['/bayshore', '/home-media/bayshore.webp'], ['/aquarium', '/home-media/aquarium.webp']]);
+      const photo = page.locator('#annex a[href="/cutie"] .project-visual--photo img');
+      assert.equal(await photo.count(), 1);
+      assert.match(await photo.getAttribute('src'), /^https:\/\/asobisystem\.com\/.+cutiestreet.+\.jpg$/);
+      assert.equal(await photo.getAttribute('loading'), 'lazy');
+      assert.match(await page.locator('#annex .photo-credit').textContent(), /ASOBISYSTEM/);
       assert.equal(await page.locator('main canvas, script[src]').count(), 0);
       assert.ok(requests.every(path => !path.startsWith('/api/')), 'home made an API request');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
@@ -159,6 +170,12 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
     await summary.focus();
     await page.keyboard.press('Enter');
     await assertVertical(leisureLinks);
+    assert.equal(await summary.evaluate(tab => {
+      const fill = getComputedStyle(tab);
+      const marker = getComputedStyle(tab, '::before');
+      return fill.backgroundColor === 'rgba(0, 0, 0, 0)' && fill.borderTopWidth === '0px'
+        && marker.opacity === '1' && marker.height === '2px';
+    }), true);
     await page.keyboard.press('Tab');
     assert.equal(await leisureLinks.first().evaluate(link => document.activeElement === link), true);
     await page.keyboard.press('Escape');

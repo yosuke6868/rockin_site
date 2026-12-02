@@ -138,6 +138,10 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 }
 .projects .project .project-visual--preview{aspect-ratio:16/9;padding:5px}
 .project-visual--preview img{position:relative;z-index:1;display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;border-radius:4px;background:var(--card)}
+.projects .project .project-visual--photo{aspect-ratio:3/2;background:#ffe8f1;color:#87294d}
+.project-visual--photo .photo-fallback{grid-area:1/1;font:800 .88rem/1 system-ui,sans-serif;letter-spacing:.1em}
+.project-visual--photo img{grid-area:1/1;position:relative;display:block;width:100%;height:100%;min-height:0;object-fit:cover}
+.project-info .photo-credit{margin-top:-6px;margin-bottom:10px;font-size:11px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -152,7 +156,7 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <p class="eyebrow">A SMALL LAB FOR BIG CURIOSITY</p>
 <h1 id="introTitle"><span>遊び心から、</span><span>次の<em>可能性</em>を。</span></h1>
 <p class="intro-text">「ちょっと面白そう」を、そのままにしない。<br>作って、試して、また育てる。<br>ここは、小さな挑戦が動き出す実験ラボ。</p>
-<div class="hero-actions"><a class="cta" href="#projects">プロジェクトを見る</a><a class="text-link" href="#philosophy">私たちの理念</a></div>
+<div class="hero-actions"><a class="text-link" href="#philosophy">私たちの理念</a><a class="cta" href="#projects">プロジェクトを見る</a></div>
 </div>
 <figure class="artwork" aria-label="小さなアイデアが広がっていく様子を表した、テーマで変わる立体イラスト">
 <svg viewBox="0 0 600 600" role="img" aria-labelledby="artTitle"><title id="artTitle">好奇心のかたち</title>
@@ -222,7 +226,7 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <section class="project-shelf" id="annex" tabindex="-1" aria-labelledby="annex-title">
 <div class="shelf-heading"><h3 id="annex-title">別館</h3></div>
 <div class="projects-grid">
-<a class="project reveal" href="/cutie"><div class="project-heading"><span class="project-tag">推す</span><h4>きゅーすとファンルーム</h4></div><div class="project-visual" style="background:#ffe0ed;color:#c62167"><svg viewBox="0 0 480 280" aria-hidden="true"><path d="M240 225 115 115C45 35 175 4 240 85c65-81 195-50 125 30Z" fill="#f09bc0" stroke="#c62167" stroke-width="5"/><text x="240" y="140" text-anchor="middle" fill="#7e1543" font-family="sans-serif" font-size="36" font-weight="900">CUTIE</text><text x="240" y="177" text-anchor="middle" fill="#7e1543" font-family="sans-serif" font-size="25" font-weight="800">STREET</text></svg></div><div class="project-info"><p>メンバー紹介とお気に入りの曲。ピンクのファンルームで、きゅーすとをもっと好きになる。</p><span class="project-action">ファンルームを開く</span></div></a>
+<a class="project reveal" href="/cutie"><div class="project-heading"><span class="project-tag">推す</span><h4>きゅーすとファンルーム</h4></div><div class="project-visual project-visual--photo"><span class="photo-fallback" aria-hidden="true">CUTIE STREET</span><img src="https://asobisystem.com/wp-content/uploads/2024/07/cutiestreet2026_mainthum-1024x687.jpg" width="1024" height="687" alt="CUTIE STREETのメンバー8人の集合写真" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div><div class="project-info"><p>メンバー紹介とお気に入りの曲。ピンクのファンルームで、きゅーすとをもっと好きになる。</p><span class="photo-credit">写真：ASOBISYSTEM 公式プロフィール</span><span class="project-action">ファンルームを開く</span></div></a>
 </div>
 </section>
 </div>
