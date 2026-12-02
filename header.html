@@ -126,7 +126,7 @@ html[data-theme="comic"] body:not(:has(#main)) :is(h1,h2,.word-title){font-weigh
 #siteHeader .site-nav{min-width:0}#siteHeader .site-links{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}#siteHeader .site-links a{flex-shrink:0}
 @media(min-width:801px){#siteHeader .site-nav{gap:14px}#siteHeader .site-links a{padding-inline:8px}}
 </style>
-<header id="siteHeader"><nav class="site-nav" aria-label="メインナビゲーション"><a class="site-brand" href="/" aria-label="Mentor Desk ホーム">Mentor Desk</a><div class="site-links"><a href="/">ホーム</a><a href="/coaching">育成記録</a><a href="/game">ゲーム</a><a href="/lexicon">語録図鑑</a><a href="/lab">反射ラボ</a><a href="/travel">旅先ルーレット</a><a href="/fortune">天佑紳助</a><a href="/cutie">きゅーすと</a><a href="/aquarium">水族館</a></div><button type="button" id="themeButton">テーマ変更</button></nav></header>
+<header id="siteHeader"><nav class="site-nav" aria-label="メインナビゲーション"><a class="site-brand" href="/" aria-label="Mentor Desk ホーム">Mentor Desk</a><div class="site-links"><a href="/">ホーム</a><a href="/coaching">育成記録</a><a href="/game">ゲーム</a><a href="/lexicon">語録図鑑</a><a href="/lab">反射ラボ</a><a href="/travel">旅先ルーレット</a><a href="/fortune">天佑紳助</a><a href="/cutie">きゅーすと</a><a href="/aquarium">水族館</a><a href="/shibuya">渋谷交差点</a></div><button type="button" id="themeButton">テーマ変更</button></nav></header>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -153,14 +153,14 @@ for(const link of document.querySelectorAll('#siteHeader .site-links a')){
  if(link.getAttribute('href')===path)link.setAttribute('aria-current','page');
 }
 // Horizontal page gestures never compete with game controls or editable content.
-const pages=['/','/coaching','/game','/lexicon','/lab','/travel','/fortune','/cutie','/aquarium'];
+const pages=['/','/coaching','/game','/lexicon','/lab','/travel','/fortune','/cutie','/aquarium','/shibuya'];
 let gesture=null;
 const blocked=()=>document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,select,[contenteditable="true"]');
 document.addEventListener('touchstart',e=>{
  gesture=null;
  if(e.touches.length!==1||blocked())return;
  const target=e.target;
- if(target.closest('button,a,input,textarea,select,summary,dialog,[contenteditable],.board,.game-controls,#aquariumApp'))return;
+ if(target.closest('button,a,input,textarea,select,summary,dialog,[contenteditable],.board,.game-controls,#aquariumApp,#shibuyaApp'))return;
  const point=e.touches[0];
  // Leave the native browser back/forward gesture at the screen edges intact.
  if(point.clientX<28||point.clientX>innerWidth-28)return;
