@@ -15,6 +15,10 @@ import shibuya from './shibuya.html';
 import shibuyaCSS from './shibuya.css';
 import shibuyaJS from './shibuya-client.js';
 import shibuyaSim from './shibuya-sim.mjs';
+import savanna from './savanna.html';
+import savannaCSS from './savanna.css';
+import savannaJS from './savanna-client.js';
+import savannaSim from './savanna-sim.mjs';
 import aquarium from './aquarium.html';
 import aquariumCSS from './aquarium.css';
 import aquariumJS from './aquarium-client.js';
@@ -152,6 +156,14 @@ export default {
     const shibuyaAssets={'/shibuya.css':[shibuyaCSS,'text/css'],'/shibuya.js':[shibuyaJS,'text/javascript'],'/shibuya-sim.mjs':[shibuyaSim,'text/javascript']};
     if(Object.hasOwn(shibuyaAssets,url.pathname) && request.method==='GET'){
       const [asset,type]=shibuyaAssets[url.pathname];
+      return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    }
+    if (['/savanna','/savanna/','/savanna.html'].includes(url.pathname) && request.method==='GET') {
+      return new Response(savanna.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+    }
+    const savannaAssets={'/savanna.css':[savannaCSS,'text/css'],'/savanna.js':[savannaJS,'text/javascript'],'/savanna-sim.mjs':[savannaSim,'text/javascript']};
+    if (Object.hasOwn(savannaAssets,url.pathname) && request.method==='GET') {
+      const [asset,type]=savannaAssets[url.pathname];
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
     if (['/aquarium','/aquarium/','/aquarium.html'].includes(url.pathname) && request.method==='GET') {

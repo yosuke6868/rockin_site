@@ -7,13 +7,13 @@ const { join } = require('node:path');
 
 const base = new URL(process.env.SITE_URL || 'http://127.0.0.1:8788');
 const destinations = [
-  '/bayshore', '/flight', '/train', '/shibuya', '/aquarium',
+  '/bayshore', '/flight', '/train', '/shibuya', '/aquarium', '/savanna',
   '/game', '/lab', '/travel', '/fortune', '/lexicon', '/cutie', '/coaching',
 ];
 const themeOrder = ['american', 'wa', 'mario', 'mac', 'christmas', 'halloween', 'toy', 'comic', 'letter', 'american'];
 const fixedThemes = {
   '/bayshore': 'bayshore', '/flight': 'flight', '/train': 'rail', '/shibuya': 'city',
-  '/aquarium': 'ocean', '/cutie': 'pink',
+  '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink',
 };
 const shelves = {
   vehicles: ['/bayshore'],
@@ -272,7 +272,7 @@ test('a single vehicle switch cycles from car to train to plane and back', async
   });
 });
 
-test('a single animal switch alternates the two observation pages and stays out of viewing mode', async () => {
+test('a single animal switch cycles all observation pages and stays out of viewing mode', async () => {
   await withPage({ viewport: { width: 375, height: 667 } }, async (page, go) => {
     await go('/');
     await page.locator('#animals a[href="/aquarium"]').click();
@@ -285,10 +285,16 @@ test('a single animal switch alternates the two observation pages and stays out 
     await page.keyboard.press('Escape');
     await change.click();
     await page.waitForURL('**/shibuya');
-    assert.equal(await change.getAttribute('href'), '/aquarium');
+    assert.equal(await change.getAttribute('href'), '/savanna');
     await page.locator('#watch').click();
     assert.equal(await change.isVisible(), false);
     await page.locator('#watch').click();
+    await change.click();
+    await page.waitForURL('**/savanna');
+    assert.equal(await change.getAttribute('href'), '/aquarium');
+    await page.locator('#savannaWatch').click();
+    assert.equal(await change.isVisible(), false);
+    await page.keyboard.press('Escape');
     await change.click();
     await page.waitForURL('**/aquarium');
   });
@@ -299,7 +305,7 @@ test('each experience family shares heading, switch, frame, and toolbar geometry
     await withPage({ viewport: { width, height: 820 }, reducedMotion: 'reduce' }, async (page, go) => {
       for (const [family, paths] of [
         ['sim', ['/bayshore', '/train', '/flight']],
-        ['observe', ['/aquarium', '/shibuya']],
+        ['observe', ['/aquarium', '/shibuya', '/savanna']],
       ]) {
         let first;
         for (const route of paths) {
@@ -332,6 +338,34 @@ test('each experience family shares heading, switch, frame, and toolbar geometry
       }
     });
   }
+});
+
+test('savanna supports time of day, pause and selecting individual animals', async () => {
+  await withPage({ viewport: { width: 375, height: 700 }, reducedMotion: 'reduce' }, async (page, go) => {
+    await go('/savanna');
+    const snapshot = () => page.locator('#savannaCanvas').evaluate(canvas => canvas.toDataURL());
+    assert.equal(await page.locator('#savannaPause').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#savannaCount').textContent(), '12');
+    assert.equal(await page.locator('#savannaSpecies button').count(), 4);
+    assert.equal(await page.locator('#observationTab').getAttribute('data-category-active'), '');
+    const sunset = await snapshot();
+    await page.getByRole('button', { name: '夜', exact: true }).click();
+    assert.equal(await page.locator('html').getAttribute('data-light'), 'night');
+    assert.notEqual(await snapshot(), sunset);
+    await page.locator('#savannaSpecies [data-kind="zebra"]').click();
+    const zebra = await page.locator('#sightingName').textContent();
+    assert.match(zebra, /^シマウマ/);
+    await page.locator('#savannaSpecies [data-kind="zebra"]').click();
+    assert.notEqual(await page.locator('#sightingName').textContent(), zebra);
+    await page.getByRole('button', { name: '動物の選択を解除' }).click();
+    assert.equal(await page.locator('#sighting').isVisible(), false);
+    await page.getByRole('button', { name: '再生', exact: true }).click();
+    await page.waitForFunction(old => document.querySelector('#savannaCanvas').toDataURL()!==old, await snapshot());
+    await page.getByRole('button', { name: '一時停止', exact: true }).click();
+    const still = await snapshot();
+    await page.waitForTimeout(150);
+    assert.equal(await snapshot(), still);
+  });
 });
 
 test('the drone board is playable without a tutorial and help opens only when requested', async () => {

@@ -1,0 +1,43 @@
+html[data-theme=savanna]{color-scheme:dark;--bg:#211a17;--surface:#30241d;--card:#463125;--line:#80604a;--ink:#fff4e2;--muted:#dec3a7;--lime:#f4bb79}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#483023 0%,var(--bg) 70%);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+body::before,body::after,[hidden]{display:none!important}
+#siteHeader{background:#281e19}
+a{color:var(--lime);text-underline-offset:4px}
+h1,h2,p{margin:0}
+button{font:700 .82rem/1.2 system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;cursor:pointer;touch-action:manipulation;padding:6px 11px;min-height:44px}
+:where(a,button):focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+button:hover{border-color:var(--lime)}
+button[aria-pressed=true]{color:#2d1d13;background:#f0be83;border-color:#ffd39b}
+.savanna-stage,.savanna-guide{border:1px solid var(--line);background:var(--surface);overflow:hidden}
+.savanna-stage{box-shadow:0 12px 34px #110d0b80}
+.light-options,.view-options{display:flex;align-items:center;gap:5px}
+.savanna-view{isolation:isolate;position:relative;overflow:hidden;background:#4e3528;touch-action:manipulation}
+#savannaCanvas{display:block;width:100%;height:100%;cursor:crosshair}
+.savanna-marker,.savanna-sighting{position:absolute;z-index:1;color:#fff4de;background:#201715e5;border:1px solid #f0ca8c85;border-radius:7px;display:flex;align-items:center;gap:8px}
+.savanna-marker{top:8px;left:8px;padding:5px 8px;pointer-events:none}
+.savanna-marker>span{height:6px;width:6px;border-radius:50%;background:#edbe7e;box-shadow:0 0 9px #ffcc7a}
+:is(.savanna-marker,.savanna-sighting) strong,:is(.savanna-marker,.savanna-sighting) small{display:block}
+.savanna-marker strong{font-size:.67rem;letter-spacing:.11em}
+.savanna-marker small,.savanna-sighting small{color:#ebd2b7;font-size:.70rem}
+.savanna-sighting{left:8px;bottom:8px;padding:4px 4px 4px 8px}
+.savanna-sighting strong{font-size:.82rem}
+.savanna-sighting button{min-width:36px;min-height:36px;padding:0;font-size:1rem}
+.savanna-noscript{position:absolute;inset:45% 10% auto;padding:10px;background:var(--surface)}
+.savanna-status{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;color:var(--muted);font-size:.76rem}
+.savanna-status span{color:var(--lime);white-space:nowrap}
+.savanna-guide{margin-top:10px;padding:12px;border-radius:12px}
+.savanna-guide .eyebrow{color:var(--lime);font-size:.67rem;font-weight:800;letter-spacing:.14em}
+.savanna-guide h2{font-size:1.12rem}
+.savanna-species{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.savanna-species button{text-align:left;height:100%;display:grid;align-content:start;gap:3px;padding:8px 9px}
+.savanna-species strong{font-size:.9rem}
+.savanna-species b{font-size:.56rem;letter-spacing:.08em}
+.savanna-species small{font-weight:550;font-size:.72rem;line-height:1.42}
+#savannaApp.watching :is(.experience-heading,.savanna-guide,.savanna-status,.experience-footer){display:none}
+@media(max-width:650px){
+ .savanna-toolbar button{padding-inline:6px;font-size:.73rem}
+ .light-options,.view-options{gap:3px}
+ .savanna-species{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .savanna-status{padding:7px 8px}
+}
