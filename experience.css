@@ -88,3 +88,44 @@ body.observation-view-only #siteHeader{display:none!important}
  .observation-options,.observation-actions{flex-wrap:nowrap}
  .observation-toolbar button{padding-inline:3px;font-size:.70rem}
 }
+
+/* Frame hierarchy is identical within each family; instrument layouts remain page-owned. */
+.experience{--experience-gutter:calc(2 * var(--desk-gutter));--experience-width:var(--desk-wide);--experience-radius:14px;padding-block:clamp(14px,2.25vw,30px) 24px}
+.experience--observe{--experience-width:960px}
+.experience-heading{gap:10px 14px;margin-bottom:clamp(10px,1.7vw,17px)}
+.experience-heading .eyebrow{font-size:.7rem;letter-spacing:.11em}
+.experience-heading h1{margin:4px 0 3px;font-size:clamp(1.22rem,4.7vw,2.4rem);letter-spacing:-.045em}
+.experience-heading .experience-subtitle{font-size:.83rem;line-height:1.45}
+.experience-switch{font-size:.83rem;border-radius:9px;padding-inline:12px;background:color-mix(in srgb,var(--surface) 93%,var(--lime))}
+.experience-switch:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.experience-stage{
+ border-radius:var(--experience-radius);box-shadow:0 12px 32px #0003;
+}
+.experience-stage .experience-toolbar{background:color-mix(in srgb,var(--surface) 96%,var(--lime))}
+.experience-stage .experience-toolbar :is(button,select),.experience-stage .experience-controls button{border-radius:7px}
+.experience-stage .experience-controls button{min-height:44px}
+.experience-stage .experience-readouts{font-variant-numeric:tabular-nums}
+.experience--sim .experience-stage .experience-readouts > div{padding-block:7px}
+.experience .experience-footer{font-size:.8rem;padding-top:12px}
+.observation-camera,.observation-sighting{border-color:color-mix(in srgb,var(--lime) 24%,transparent);border-radius:8px}
+.observation-camera{padding:6px 9px}
+.observation-camera strong{font-size:.72rem}
+.observation-status{padding-inline:12px}
+.observation-status-copy strong,.observation-status-count{font-size:.875rem}
+.observation-status-copy small{font-size:.75rem}
+.observation-notes{margin-block-start:12px;border-radius:var(--experience-radius)}
+.observation-notes-heading{padding:11px 12px}
+.observation-notes-heading .eyebrow{font-size:.72rem;line-height:1.4}
+.observation-notes-body{padding:11px 12px}
+@media(min-width:901px){
+ .experience--sim .experience-stage .experience-view{height:clamp(350px,53svh,550px);aspect-ratio:auto}
+ .experience--observe:not(.observation-watching) .experience-stage .experience-view{height:clamp(390px,57svh,590px);aspect-ratio:auto}
+}
+@media(max-width:650px){
+ .experience{--experience-gutter:calc(2 * var(--desk-gutter));padding-block:12px 18px}
+ .experience-heading{gap:7px}
+ .experience-heading .eyebrow{font-size:.65rem;letter-spacing:.09em}
+ .experience-heading .experience-subtitle{font-size:.75rem}
+ .experience-switch{font-size:.75rem;padding-inline:8px}
+ .observation-status{padding-inline:10px}
+}

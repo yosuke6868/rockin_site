@@ -6,22 +6,39 @@
 main{max-width:760px;margin:auto;padding:10px 16px max(10px,env(safe-area-inset-bottom));height:calc(100svh - var(--header-height,96px));min-height:470px;display:flex;flex-direction:column;gap:8px}.game-title{display:flex;align-items:center;justify-content:space-between;gap:12px}.game-title h1{font-size:20px;margin:0}.game-title button{font-size:14px;padding:6px 12px}.stats{display:flex;justify-content:space-between;gap:6px;font-size:14px;font-variant-numeric:tabular-nums}.stats span{white-space:nowrap}.objective{margin:0;color:var(--muted);font-size:14px}.arena{flex:1;min-height:190px;display:flex;justify-content:center;align-items:center;overflow:visible}.board{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:4px;width:var(--board-size,280px);height:var(--board-size,280px);max-width:480px;max-height:480px;padding:7px;background:var(--surface);border:1px solid var(--line);border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}.cell{min-height:0;min-width:0;padding:0;font-size:clamp(16px,3.6vw,23px);border-radius:5px;display:grid;place-items:center}.cell:disabled{opacity:1}.cell.unknown{background:repeating-linear-gradient(135deg,var(--bg) 0 6px,var(--surface) 6px 8px);border-color:var(--line)}.cell.near{border:2px solid var(--ink)}.cell.wall{background:var(--muted);color:var(--bg)}.cell.hazard{background:#a52d3d;color:#fff}.cell.exit{border:2px solid #d9a540}.board .cell.player{position:relative;background:#082c50;color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px #087bff,inset 0 0 0 2px #082c50;z-index:1}.cell.player::after{content:"";position:absolute;inset:3px;border:1px solid #71c5ff;border-radius:2px;pointer-events:none}.drone-icon{width:68%;height:68%;display:block;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 #message{font-size:14px;line-height:1.4;min-height:2.8em;margin:0;display:flex;align-items:center}#next{background:var(--lime);color:var(--button-ink);width:100%}.game-controls{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid var(--line);padding-top:8px}.actions{display:grid;gap:6px}.actions button{font-size:14px}.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,44px);gap:4px}.pad button{font-size:25px;padding:0;line-height:1}.pad .up{grid-column:2}.pad .left{grid-column:1}.pad button:active{background:var(--lime);color:var(--button-ink)}.rules-hint{color:var(--muted);font-size:12px;margin:0}dialog{width:min(430px,calc(100vw - 24px));max-height:calc(100svh - 24px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px}dialog::backdrop{background:#030b13ba;backdrop-filter:blur(4px)}dialog h2{margin:0 0 8px;font-size:23px}dialog p{margin:8px 0}dialog ol{padding-left:22px;margin:16px 0}dialog li{margin:10px 0}dialog details{font-size:14px;margin-top:12px}dialog summary{cursor:pointer}.rule-legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;padding:12px 0;border-block:1px solid var(--line)}.dialog-actions{display:flex;gap:8px;margin-top:16px}.dialog-actions button{flex:1}#closeRules{background:var(--lime);color:var(--button-ink)}#best{font-size:13px;color:var(--muted)}html[data-theme="mario"] .board,html[data-theme="mario"] .cell{border-radius:2px}
 @media(max-width:360px){dialog{padding:16px}dialog h2{font-size:20px}dialog ol{margin:10px 0}dialog li{margin:6px 0}.rule-legend{gap:5px;font-size:13px}main{padding-inline:10px;gap:6px}.stats{font-size:13px}.game-title h1{font-size:19px}.pad{grid-template-columns:repeat(3,44px)}.objective{font-size:13px}}
+.drone-page{--desk-page-width:920px;max-width:none;padding:12px 0;gap:8px}
+.drone-page .game-title{margin:0;align-items:end}
+.drone-page .game-title h1{font-size:clamp(1.35rem,4vw,2.45rem)}
+.drone-page .stats{gap:0;padding:0!important;border:1px solid var(--line);border-radius:8px;justify-content:initial}
+.drone-page .stats span{flex:1;min-width:0;padding:7px 3px;text-align:center}
+.drone-page .stats span+span{border-inline-start:1px solid var(--line)}
+.drone-page .arena{min-width:0}
+.drone-page .board{gap:3px;padding:5px}
+.drone-page .board .cell.unknown{background:color-mix(in srgb,var(--bg) 65%,var(--surface));border-color:color-mix(in srgb,var(--line) 65%,transparent)}
+.drone-page .board .cell.near{border-color:var(--ink)}
+.drone-console{min-width:0}
+.drone-console #message{min-height:2.25em;padding:3px 0;font-weight:650}
+.drone-console .game-controls{padding:8px 0 6px}
+.drone-console .rules-hint{text-wrap:pretty}
+@media(min-width:761px){
+ .drone-page{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);gap:10px 20px;height:clamp(555px,calc(100svh - var(--header-height,55px)),740px);padding-block:20px}
+ .drone-page .game-title,.drone-page .stats{grid-column:1/-1}
+ .drone-page .arena{grid-column:1;grid-row:3/5;padding:6px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
+ .drone-page .objective{align-self:end;padding:4px}
+ .drone-console{grid-column:2;grid-row:4;align-self:start;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+}
+@media(max-width:360px){.drone-page .stats{font-size:.75rem}.drone-page .desk-label{display:none}}
 </style>
 <!-- SHARED_HEADER -->
-<style>
-/* Keep the shared navigation, with a compact game-only rhythm. */
-#siteHeader{position:relative}#siteHeader .site-nav{min-height:52px;padding-block:4px}#siteHeader .site-brand{font-size:18px}
-@media(max-width:640px){#siteHeader .site-nav{gap:0 8px;padding:4px 12px 0}#siteHeader .site-links{gap:18px}#siteHeader .site-links a{min-height:32px;padding-block:4px}#siteHeader #themeButton{min-height:36px;padding:6px 10px}}
-</style>
-<main>
-<div class="game-title"><h1>探索ドローン</h1><button id="showRules">遊び方</button></div>
+<main class="desk-page drone-page">
+<div class="game-title desk-masthead"><div><p class="desk-label">DRONE CONTROL</p><h1>探索ドローン</h1></div><button id="showRules">遊び方</button></div>
 <div class="stats" aria-label="探索状況"><span id="stage"></span><span id="battery"></span><span id="loot"></span><span id="score"></span></div>
 <p class="objective">鍵1個と◆3個を集めて、右下の▣へ。</p>
 <div class="arena"><div id="board" class="board" role="group" aria-label="探索マップ"></div></div>
-<div id="message" role="status" aria-live="polite"></div>
+<div class="drone-console"><div id="message" role="status" aria-live="polite"></div>
 <button id="next" hidden>次の区画へ</button>
 <div class="game-controls"><div class="actions"><button id="scan">スキャン −3</button><button id="restart">やり直す</button></div><div class="pad" role="group" aria-label="移動操作"><button class="up" data-dir="0,-1" aria-label="上へ">↑</button><button class="left" data-dir="-1,0" aria-label="左へ">←</button><button data-dir="0,1" aria-label="下へ">↓</button><button data-dir="1,0" aria-label="右へ">→</button></div></div>
-<p class="rules-hint">方向ボタン・隣マスのタップ・スワイプで移動</p>
+<p class="rules-hint">方向ボタン・隣マスのタップ・スワイプで移動</p></div>
 </main>
 <dialog id="rules" aria-labelledby="rulesTitle"><h2 id="rulesTitle" tabindex="-1" autofocus>探索ドローンの遊び方</h2><p>電力が尽きる前に、アイテムを集めて脱出！</p><ol><li><strong>方向ボタンで1マスずつ移動。</strong><br>青い二重枠のドローンがあなた。</li><li><strong>鍵1個とデータ◆3個を回収。</strong><br>右下の出口▣を目指そう。</li><li><strong>5区画から帰還すればクリア。</strong><br>移動は電力−1。残量を見ながらルートを選ぼう。</li></ol><details><summary>マスの意味・スキャン・得点</summary><div class="rule-legend"><span>◆ データ：＋100点</span><span>⚿ 鍵：出口に必要</span><span>⚡ 充電：＋8</span><span>▲ 危険：追加−4</span><span>▦ 壁：通れない</span><span>▣ 出口：右下</span></div><p>スキャンは電力−3で周囲2マス先まで確認。充電は1回限り、危険は入るたび消費します。</p><p>PCは矢印キー・WASDで移動。帰還時の残量×10点がボーナス。</p><p id="best"></p></details><div class="dialog-actions"><button id="closeRules">探索に戻る</button></div></dialog>
 <dialog id="confirm" aria-labelledby="restartTitle"><h2 id="restartTitle">最初からやり直す？</h2><p>現在の探索とスコアがリセットされます。</p><div class="dialog-actions"><button id="cancel">続ける</button><button id="confirmRestart">やり直す</button></div></dialog>
@@ -107,8 +124,10 @@ $('closeRules').onclick=()=>$('rules').close();
 const arena=document.querySelector('.arena');
 function fitGame(){
  document.documentElement.style.setProperty('--header-height',document.getElementById('siteHeader').getBoundingClientRect().height+'px');
- const box=arena.getBoundingClientRect();
- $('board').style.setProperty('--board-size',Math.floor(Math.min(box.width,box.height,480))+'px');
+ const style=getComputedStyle(arena);
+ const w=arena.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+ const h=arena.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+ $('board').style.setProperty('--board-size',Math.floor(Math.min(w,h,480))+'px');
 }
 if('ResizeObserver' in window){const observer=new ResizeObserver(fitGame);observer.observe(arena);observer.observe(document.getElementById('siteHeader'));}
 window.addEventListener('resize',fitGame);fitGame();

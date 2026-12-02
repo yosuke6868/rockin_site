@@ -110,7 +110,7 @@ html[data-theme="letter"]{--home-motif:url("data:image/svg+xml,%3Csvg%20xmlns%3D
 
 /* One viewport-fixed backdrop avoids mobile background-attachment limitations. */
 body{isolation:isolate;--home-motif-size:240px 90px}
-.home-backdrop{position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bg);background-image:linear-gradient(color-mix(in srgb,var(--bg) 80%,transparent),color-mix(in srgb,var(--bg) 80%,transparent)),var(--home-motif);background-size:auto,var(--home-motif-size);background-position:0 0;background-repeat:repeat}
+.home-backdrop{position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:var(--bg);background-image:linear-gradient(color-mix(in srgb,var(--bg) 91%,transparent),color-mix(in srgb,var(--bg) 91%,transparent)),var(--home-motif);background-size:auto,var(--home-motif-size);background-position:0 0;background-repeat:repeat}
 .intro::before,.intro::after,.mission::after,.projects::before{display:none}
 .values{background-image:none}
 .mission{background-color:color-mix(in srgb,var(--paper) 88%,transparent)}
@@ -142,6 +142,39 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 .project-visual--photo .photo-fallback{grid-area:1/1;font:800 .88rem/1 system-ui,sans-serif;letter-spacing:.1em}
 .project-visual--photo img{grid-area:1/1;position:relative;display:block;width:100%;height:100%;min-height:0;object-fit:cover}
 .project-info .photo-credit{margin-top:-6px;margin-bottom:10px;font-size:11px;color:var(--muted)}
+/* Editorial front page: let the artwork and the entry tiles set the rhythm. */
+.shell{width:min(calc(100% - 2 * var(--desk-gutter)),var(--desk-wide))}
+.intro-grid{min-height:clamp(488px,69svh,660px);gap:clamp(4px,2vw,30px)}
+.intro-copy .eyebrow{margin-bottom:clamp(13px,3vw,25px)}
+.intro-text{max-width:30em;text-wrap:pretty}
+.hero-actions .cta{box-shadow:none}
+.hero-actions .cta:hover{box-shadow:0 5px 14px color-mix(in srgb,var(--lime) 18%,transparent)}
+.hero-bottom{border-top:1px solid var(--line)}
+.mission,.values,.projects{padding-block:clamp(46px,7vw,88px)}
+.section-top{margin-bottom:clamp(22px,3vw,36px)}
+.value-row{padding-block:clamp(14px,2.6vw,26px)}
+.projects .project{border-color:var(--line);border-radius:12px}
+.projects .project:is(:hover,:focus-visible){border-color:var(--lime)}
+.projects .project:focus-visible{outline:2px solid var(--lime);outline-offset:4px}
+.projects .project .project-visual::before{opacity:.28}
+.projects .project .project-visual--preview{padding:0}
+.project-visual--preview img{border-radius:0}
+.project-heading,.projects .project-info{padding-inline:clamp(13px,2vw,20px)}
+.project-heading .project-tag{padding:0;margin-bottom:5px;background:none;color:var(--lime);font-weight:750}
+.projects .project h4{font-size:clamp(1.13rem,2.4vw,1.4rem);text-wrap:balance}
+.projects .project-info p{text-wrap:pretty}
+.projects .related-rooms .project-visual{aspect-ratio:2.15}
+.project-visual--photo img{object-position:center 41%}
+@media(max-width:600px){
+ .intro-grid{min-height:0;gap:4px;padding-block:31px 7px}
+ .intro-copy .eyebrow{font-size:.7rem}
+ .intro-text{font-size:.9375rem;margin-block:16px 20px}
+ .artwork{width:min(78%,310px);margin-block:0 -5px}
+ .intro h1{line-height:1.22}
+}
+@media(min-width:520px) and (max-width:800px){
+ .projects .projects-grid--leisure,.projects #community .projects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>

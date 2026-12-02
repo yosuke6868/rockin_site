@@ -28,3 +28,6 @@ button[aria-pressed=true]{color:#2d1d13;background:#f0be83;border-color:#ffd39b}
  .savanna-species{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 }
+
+.savanna-species button{text-align:start}
+.savanna-species :is(strong,small){display:block}
