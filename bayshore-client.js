@@ -1,4 +1,4 @@
-import {SECTIONS,END,TUNNEL,BRIDGE,section,roadCurve,roadHeight,seeded,makeDrive,laneChange,lead,advance} from '/bayshore-sim.mjs';
+import {END,TUNNEL,BRIDGE,FORK,route,startsFor,section,terrainAt,chooseRoute,roadCurve,roadHeight,seeded,makeDrive,laneChange,lead,advance} from '/bayshore-sim.mjs';
 
 const $=id=>document.getElementById(id),cv=$('dash'),g=cv.getContext('2d');
 const W=1100,H=610,CX=550,CY=251,F=735,EYE=1.69,NEAR=2.5;
@@ -45,7 +45,7 @@ for(let p=26;p<END+660;p+=37){
 const signs=[
  [73,'B','湾岸線','大井・空港方面'],[623,'B','空港中央','湾岸トンネル方面'],[1310,'B','湾岸トンネル','この先 トンネル'],
  [1838,'B','湾岸トンネル','出口 1.1 km'],[2685,'B','トンネル出口','臨海副都心方面'],
- [3170,'B','臨海副都心','台場・有明方面'],[3980,'B','臨海ジャンクション','湾岸線 東行き'],
+ [3170,'B','臨海副都心','台場・有明方面'],[3980,'B','臨海ジャンクション','左 C1都心環状　右 湾岸線'],
  [4840,'B','海上の橋','湾岸のビューポイント'],[5680,'B','湾岸線','港湾地区・東行き'],
  [6840,'B','コンテナ埠頭','東側の港湾地区'],[8350,'B','湾岸線','ビューポイントまで 0.7 km'],[8960,'B','湾岸ビューポイント','ドライブ終点'],
 ];
@@ -67,12 +67,53 @@ for(let s=107;s<END+550;s+=24+random()*27){
 for(const [p,x] of [[109,-31],[312,43],[424,-55],[601,58],[755,-38],[1080,69],[7010,-39],[7190,50],[7420,-62],[7775,62],[8110,-46],[8630,54]])add(p,x,'crane',{face:x<0?1:-1});
 for(const [s,o,h,w] of [[4860,-128,37,22],[5070,159,26,28],[5370,-173,62,27],[5580,224,41,28],[5970,-185,64,32],[6180,220,42,44],[6260,-129,36,38],[6500,172,51,38]])add(s,o,'quay',{height:h,width:w});
 scenery.sort((a,b)=>b.pos-a.pos);
+const sceneryByPath={bay:scenery,inner:scenery.filter(o=>o.pos<FORK)};
+{
+ const objects=sceneryByPath.inner,rnd=seeded(147065);
+ const stage=route('inner');
+ const put=(pos,x,type,extra={})=>objects.push({pos,x,type,...extra});
+ for(let p=FORK+27;p<stage.end+600;p+=31){
+  const z=terrainAt(p,'inner');
+  if(z==='tunnel'){
+   put(p,-3.55,'ceiling');put(p,2.7,'ceiling');
+   if(Math.floor(p/31)%4===0)put(p,6.6,'tunnelMark');
+  }else{
+   put(p,-7.55,'lamp',{tint:z==='loop'?'ice':'violet'});
+   put(p+12,16.7,'lamp',{tint:z==='loop'?'teal':'warm'});
+  }
+ }
+ for(const [pos,title,sub] of [
+  [4750,'都心連絡ランプ','高架・都心環状方面'],[5820,'ビル街入口','都心環状ルート'],[7300,'都心アンダーパス','この先 トンネル'],
+  [8120,'都心アンダーパス','環状ビュー方面'],[8880,'都心環状','高架区間へ'],[9540,'ナイトデッキ','タワーと都心の夜景'],
+  [11080,'都心環状','展望区間まで 1.1 km'],[12170,'都心ナイトデッキ','ドライブ終点'],
+ ])put(pos,0,'sign',{num:'C1',title,sub});
+ for(const pos of [5230,5910,6440,6860,7260,9360,10210,10740,11340])put(pos,0,'overpass',{level:pos===6440||pos===6860?6:0});
+ for(const boundary of stage.sections.filter(z=>z.kind==='tunnel')){
+  put(boundary.from,0,'portal');put(boundary.to,0,'portal',{exit:true});
+ }
+ const blocks=['#294766','#323758','#344363','#504160','#4a566f','#374775'];
+ for(let d=FORK+42;d<stage.end+470;d+=27+rnd()*36){
+  const z=terrainAt(d,'inner');if(z==='tunnel')continue;
+  for(const sign of [-1,1]){
+   const near=sign*(z==='canyon'?25+rnd()*19:40+rnd()*35)+(sign>0?10:0);
+   const mid=sign*(64+rnd()*112);
+   put(d,near,'box',{width:12+rnd()*16,height:15+rnd()*(z==='canyon'?52:33),depth:13+rnd()*16,coat:blocks[(rnd()*blocks.length)|0],salt:(rnd()*100)|0});
+   put(d+8,mid,'box',{width:17+rnd()*35,height:33+rnd()*78,depth:14+rnd()*36,coat:blocks[(rnd()*blocks.length)|0],salt:(rnd()*97)|0});
+  }
+ }
+ put(10070,67,'cityTower');put(10780,-50,'cityTower');
+ objects.sort((a,b)=>b.pos-a.pos);
+}
+const activeRoute=()=>route(run.path);
+const laneSection=d=>section(d,run.path);
+const curve=d=>roadCurve(d,run.path);
+const height=d=>roadHeight(d,run.path);
 
 let at=0,x0=0,base=0,slope=0,y0=0,bank=0;
 const projection=new Map();
 function P(d,x,y=0){
  let p=projection.get(d);
- if(!p){const z=Math.max(NEAR,d-at),k=F/z;p=[CX+(roadCurve(d)-x0-slope*z-run.x)*k,base+(EYE+y0-roadHeight(d))*k,k];projection.set(d,p)}
+ if(!p){const z=Math.max(NEAR,d-at),k=F/z;p=[CX+(curve(d)-x0-slope*z-run.x)*k,base+(EYE+y0-height(d))*k,k];projection.set(d,p)}
  return [p[0]+x*p[2],p[1]-y*p[2]+x*bank*p[2]];
 }
 function poly(pts,c,edge,w=1){
@@ -91,9 +132,17 @@ function lit(d,x,y,col,factor=1){
  glow(u,v,scale*4.6,scale*3.75,col,.78);
  oval(u,v,scale,Math.max(.65,scale*.47),colors[col]);
 }
-const midcols={dock:['#242a36','#1e2938'],city:['#272e40','#222e43'],east:['#252c3a','#202c3b']};
+const midcols={dock:['#242a36','#1e2938'],city:['#272e40','#222e43'],east:['#252c3a','#202c3b'],ramp:['#252b42','#323f56'],canyon:['#211f37','#32344d'],loop:['#252b3e','#343e5c']};
+function alternateRamp(a,b,d){
+ if(d<FORK+95||d>FORK+840)return;
+ const other=run.path==='bay'?'inner':'bay';
+ const project=(l,x,y)=>P(l,x+roadCurve(l,other)-curve(l),y+roadHeight(l,other)-height(l));
+ poly([project(a,-4.2,0),project(a,4.2,0),project(b,4.2,0),project(b,-4.2,0)],'#2b3650');
+ for(const x of [-3.95,3.95])poly([project(a,x-.09,.05),project(a,x+.09,.05),project(b,x+.09,.05),project(b,x-.09,.05)],'#87a6b5');
+ if(Math.floor(d/12)%2===0)line(project(a,0,.05),project(b,0,.05),'#b6cbd5');
+}
 function road(a,b,d){
- const {id}=section(d),tunnel=id==='tunnel',bridge=id==='bridge';
+ const id=terrainAt(d,run.path),tunnel=id==='tunnel',bridge=id==='bridge';
  const asphalt=tunnel?'#333340':bridge?'#2a3445':'#2a303f';
  if(tunnel){
   strip(a,b,-7.15,7.15,6.7,'#292c3a');
@@ -102,7 +151,7 @@ function road(a,b,d){
   face(a,b,-7.13,3.45,3.54,'#77768b');face(a,b,7.13,3.45,3.54,'#727085');
   if(Math.floor(d/11)%3===0){face(a,b,-7.1,5.8,6.3,'#575165');face(a,b,7.1,5.8,6.3,'#5a5366')}
  }else if(bridge){
-  const sa=-roadHeight(a)-.5,sb=-roadHeight(b)-.5;
+  const sa=-height(a)-.5,sb=-height(b)-.5;
   poly([P(a,-510,sa),P(a,510,sa),P(b,510,sb),P(b,-510,sb)],'#102d42');
   if(Math.floor(d/11)%3===0){
    for(const x of [-77,-39,48,92]){const u=Math.sin(d*.051+run.t*2.1+x)*9;poly([P(a,x+u,sa),P(a,x+u+13,sa),P(b,x+u+13,sb),P(b,x+u,sb)],'#26516675')}
@@ -113,6 +162,7 @@ function road(a,b,d){
   strip(a,b,-100,-7,-.1,c2);strip(a,b,17,135,-.1,c2);
   if(Math.floor(d/16)%3===0){strip(a,b,-58,-15,-.08,'#293344');strip(a,b,21,76,-.08,'#303746')}
  }
+ alternateRamp(a,b,d);
  strip(a,b,-6.7,6.68,0,asphalt);
  strip(a,b,-6.65,-5.50,.018,tunnel?'#45444f':'#323c4e');strip(a,b,5.5,6.65,.018,'#384253');
  for(let lane of [-3.55,0,3.55]){
@@ -200,7 +250,7 @@ function sceneryShape(o){
   return;
  }
  if(type==='sign'){
-  const overhead=d>=TUNNEL.from&&d<TUNNEL.to,high=overhead?5.85:7.55,w=9.75;
+  const overhead=terrainAt(d,run.path)==='tunnel',high=overhead?5.85:7.55,w=9.75;
   if(!overhead)for(const sx of [-6.95,6.56])line(P(d,sx),P(d,sx,high+.55),'#617991',clamp(172/z,.65,5.7));
   line(P(d,-7.1,high+.63),P(d,7.1,high+.63),'#7b91a5',clamp(170/z,.65,5));
   panel(d,-w*.5,w*.5,high-2.15,high,'#164941','#9ee1c0');
@@ -208,7 +258,7 @@ function sceneryShape(o){
   if(size>=3.4){
    const t=P(d,-w*.44+.92,high-1.2);
    g.fillStyle='#deefe1';g.fillRect(a,b-size*.43,Math.max(3,t[0]-a),size*1.03);
-   txt('B',a+Math.max(3,t[0]-a)*.52,b+size*.04,size*.89,'#214e43',900);
+   txt(o.num,a+Math.max(3,t[0]-a)*.52,b+size*.04,size*(o.num==='C1'?.64:.89),'#214e43',900);
    txt(o.title,cx,cy,size,'#e7fff1',875);
    const [p,q]=P(d,.23,high-1.51);txt(o.sub,p,q,size*.68,'#c1e6d7',700);
   }
@@ -216,10 +266,21 @@ function sceneryShape(o){
   return;
  }
  if(type==='overpass'){
-  panel(d,-40,42,5.8,7.86,'#3f4a63','#69788e');
-  panel(d,-41,42,7.86,8.71,'#283e58','#5b7389');
-  for(const k of [-8.8,7.35,21])panel(d,k-.48,k+.48,0,6.25,'#42506a');
-  for(let k=-29;k<34;k+=5.8)lit(d,k,7.78,'ice',.72);
+  const l=o.level||0;
+  panel(d,-40,42,5.8+l,7.86+l,'#3f4a63','#69788e');
+  panel(d,-41,42,7.86+l,8.71+l,'#283e58','#5b7389');
+  for(const k of [-8.8,7.35,21])panel(d,k-.48,k+.48,0,6.25+l,'#42506a');
+  for(let k=-29;k<34;k+=5.8)lit(d,k,7.78+l,l?'violet':'ice',.72);
+  return;
+ }
+ if(type==='cityTower'){
+  for(const k of [-1,1])line(P(d,x+k*7),P(d,x+k*.45,116),'#d99679',clamp(420/z,.8,4.3));
+  for(let h=9;h<110;h+=9){
+   const w=7*(1-h/118);
+   line(P(d,x-w,h),P(d,x+w,h),h%27?'#f8a663':'#ffe1b4',clamp(275/z,.7,2.6));
+   if(h%27===0)lit(d,x,h,'warm',1.5);
+  }
+  lit(d,x,116,'tail',1.8);
   return;
  }
  if(type==='portal'){
@@ -262,7 +323,7 @@ function sceneryShape(o){
  }
  if(type==='box'||type==='cargo'||type==='quay'){
   const h=o.height,w=o.width,dep=o.depth??w;
-  const y=type==='quay'?-roadHeight(d)-1.2:-.87,z2=d+dep,edge=x+(x<0?w*.5:-w*.5),colour=o.coat||'#3d526b',salt=o.salt||Math.trunc(d);
+  const y=type==='quay'?-height(d)-1.2:-.87,z2=d+dep,edge=x+(x<0?w*.5:-w*.5),colour=o.coat||'#3d526b',salt=o.salt||Math.trunc(d);
   panel(d,x-w*.5,x+w*.5,y,y+h,colour);
   face(d,z2,edge,y,y+h,'#233a52');
   strip(d,z2,x-w*.5,x+w*.5,y+h,'#43546a');
@@ -284,11 +345,11 @@ function sceneryShape(o){
  }
 }
 function roadView(){
- const near=at+NEAR,far=at+1060,points=[near,far];
+ const near=at+NEAR,far=at+1060,points=[near,far],scenery=sceneryByPath[run.path];
  for(let p=Math.ceil(near/3)*3;p<far;p+=p-at<112?3:p-at<440?6:11)points.push(p);
- for(const s of SECTIONS.slice(1))if(s.from>near&&s.from<far)points.push(s.from);
+ for(const s of activeRoute().sections.slice(1))if(s.from>near&&s.from<far)points.push(s.from);
  points.sort((a,b)=>b-a);
- const mobile=run.cars.filter(c=>c.pos>near&&c.pos<far&&(!c.oncoming||section(c.pos).id!=='tunnel')).sort((a,b)=>b.pos-a.pos);
+ const mobile=run.cars.filter(c=>c.pos>near&&c.pos<far&&(!c.oncoming||terrainAt(c.pos,run.path)!=='tunnel')).sort((a,b)=>b.pos-a.pos);
  let i=0,j=0;
  while(i<scenery.length&&scenery[i].pos>far)i++;
  for(let k=0;k<points.length-1;k++){
@@ -316,13 +377,13 @@ function cockpit(){
  line([140,476],[689,476],'#87d7cb61',1.25);line([831,466],[963,481],'#7aa9ba75',1.35);
  const t=run.speed*3.6;
  panel2(238,500,290,81,'#0a2230','#4c7385');
- txt('BAYSHORE  /  NIGHT DRIVE',383,521,14,'#a6e5dd',835);
+ txt(run.path==='bay'?'BAYSHORE  /  NIGHT DRIVE':'INNER LOOP  /  NIGHT DRIVE',383,521,14,'#a6e5dd',835);
  line([262,543],[505,543],'#33596a',2.3);
- line([262,543],[262+243*Math.min(1,run.pos/END),543],'#9df6d5',2.3);
- txt(section(run.pos).name,384,562,14,'#dfedfc',770);
+ line([262,543],[262+243*Math.min(1,run.pos/activeRoute().end),543],'#9df6d5',2.3);
+ txt(laneSection(run.pos).name,384,562,14,'#dfedfc',770);
  panel2(567,485,229,106,'#101e31','#65928f');
  txt('SPEED',615,504,10,'#97bbcc',860);
- txt(String(Math.round(t)),656,545,43,t>section(run.pos).limit+1?'#ffb58f':'#e9fff7',940);
+ txt(String(Math.round(t)),656,545,43,t>laneSection(run.pos).limit+1?'#ffb58f':'#e9fff7',940);
  txt('km/h',727,548,13,'#b7e1dd',740);
  for(let j=0;j<18;j++){
   const x=589+j*10;line([x,572],[x,577],j/17*115<t?'#9ff7df':'#304b62',1.65);
@@ -381,13 +442,13 @@ function render(){
  g.setTransform(sx,0,0,sy,-(W-viewWidth)*sx/2,0);
  const shake=run.crash&&!reduce?Math.max(0,1-effectT/.66):0;
  g.translate(Math.sin(effectT*64)*13*shake,Math.cos(effectT*47)*7*shake);
- at=run.pos;x0=roadCurve(at);y0=roadHeight(at);
- slope=(roadCurve(at+1)-roadCurve(at-1))/2;
- const grade=(roadHeight(at+2)-roadHeight(at-2))/4;
+ at=run.pos;x0=curve(at);y0=height(at);
+ slope=(curve(at+1)-curve(at-1))/2;
+ const grade=(height(at+2)-height(at-2))/4;
  const sway=reduce?0:Math.sin(at*.225)*Math.min(1.5,run.speed*.055);
  base=CY+F*grade+sway;bank=reduce?0:clamp((run.lane*3.55-3.55-run.x)*.010,-.032,.032);
  projection.clear();
- if(section(at).id==='tunnel'){
+ if(terrainAt(at,run.path)==='tunnel'){
   const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#343342');bg.addColorStop(.6,'#424256');bg.addColorStop(1,'#253749');
   g.fillStyle=bg;g.fillRect(0,0,W,H);
  }else g.drawImage(sky,0,base-CY*.95-17);
@@ -443,8 +504,18 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{if(keys.delete(e.code==='ArrowUp'?'gas':e.code==='ArrowDown'?'brake':''))update(true)});
 $('pause').addEventListener('click',()=>{if(run.done)return;paused=!paused;clear();dirty=true;wake()});
+function syncStarts(){
+ const current=$('spawn').value;
+ const sites=startsFor($('course').value);
+ $('spawn').replaceChildren(...sites.map(x=>new Option(x.name,x.id)));
+ $('spawn').value=sites.some(x=>x.id===current)?current:'junction';
+}
+$('course').addEventListener('change',()=>{
+ if(!chooseRoute(run,$('course').value)){$('course').value=run.path;return}
+ syncStarts();dirty=true;update(true);wake();
+});
 function reset(){
- run=makeDrive($('spawn').value);paused=reduce;lastTick=-1;resultSent=false;effectT=0;
+ run=makeDrive($('spawn').value,undefined,$('course').value);paused=reduce;lastTick=-1;resultSent=false;effectT=0;
  $('result').hidden=true;clear();dirty=true;wake();
 }
 $('spawn').addEventListener('change',reset);$('reset').addEventListener('click',reset);
@@ -474,10 +545,18 @@ function soundFrame(){
 function clock(s){const r=Math.round(s);return Math.floor(r/60)+'分'+String(r%60).padStart(2,'0')+'秒'}
 function update(force=false){
  const tick=Math.floor(run.t*10);if(!force&&tick===lastTick&&(!run.done||resultSent))return;lastTick=tick;
- const zone=section(run.pos),ahead=lead(run),gap=ahead?ahead.pos-run.pos:Infinity,v=Math.round(run.speed*3.6);
+ const course=activeRoute(),zone=laneSection(run.pos),ahead=lead(run),gap=ahead?ahead.pos-run.pos:Infinity,v=Math.round(run.speed*3.6);
  n('speed',v);$('speed').dataset.warn=String(v>zone.limit);
- n('limit',zone.limit);n('gap',gap>999?'—':Math.round(gap));n('left',((END-run.pos)/1000).toFixed(2));
- n('roadStatus','B　'+zone.name);n('brief',zone.brief);
+ n('limit',zone.limit);n('gap',gap>999?'—':Math.round(gap));n('left',((course.end-run.pos)/1000).toFixed(2));
+ n('roadStatus',course.code+'　'+zone.name);n('brief',zone.brief);
+ const beforeFork=run.pos<FORK&&!run.done;
+ $('course').disabled=!beforeFork;
+ n('routeHint',beforeFork?'臨海JCTまで '+((FORK-run.pos)/1000).toFixed(1)+' km · 分岐先を選べます':course.course+' · 出発区間で再選択');
+ const map=$('routeMap');map.dataset.route=run.path;
+ const x=run.pos<FORK?36+run.pos/FORK*196:232+(run.pos-FORK)/(course.end-FORK)*335;
+ const y=run.pos<FORK?59:59+(run.path==='inner'?-33:33)*clamp((x-232)/90,0,1);
+ $('routePin').setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+')');
+ n('routeReadout',course.course+' · '+(run.pos/1000).toFixed(1)+' / '+(course.end/1000).toFixed(1)+' km');
  flag('cruise',run.cruise,run.cruise?'巡航 ON':'巡航 OFF');flag('pause',paused,paused?'再開':'一時停止');flag('sound',!muted,muted?'音 OFF':'音 ON');
  $('laneLeft').disabled=run.lane===0||paused||run.done;$('laneRight').disabled=run.lane===2||paused||run.done;
  $('gas').disabled=paused||run.done;$('brake').disabled=paused||run.done;
@@ -485,10 +564,10 @@ function update(force=false){
  [...$('laneDots').children].forEach((e,i)=>e.classList.toggle('lit',i===run.lane));
  const warning=paused?'一時停止中':run.crash?'衝突 · 走行終了':run.done?'ドライブ終了':run.feedback&&run.t-run.lastFeedback<2.7?run.feedback:gap<13?'車間が詰まっています':'';
  $('notice').hidden=!warning;$('notice').dataset.crash=String(!!run.crash);n('notice',warning);
- const progress=$('progress');progress.setAttribute('aria-valuenow',String(Math.round(run.pos)));progress.firstElementChild.style.width=run.pos/END*100+'%';
+ const progress=$('progress');progress.setAttribute('aria-valuemax',String(course.end));progress.setAttribute('aria-valuenow',String(Math.round(run.pos)));progress.firstElementChild.style.width=run.pos/activeRoute().end*100+'%';
  if(run.done&&!resultSent&&(!run.crash||effectT>=3.35||reduce)){
   resultSent=true;$('result').hidden=false;
-  n('resultTitle',run.crash?'衝突で走行終了':'湾岸ドライブ完走');
+  n('resultTitle',run.crash?'衝突で走行終了':course.course+' 完走');
   n('summary',((run.pos-run.start)/1000).toFixed(1)+' km · '+clock(run.t)+' · 車線変更 '+run.moves+'回 · 接触判定 '+run.touches+'回');
   $('result').focus({preventScroll:true});$('result').scrollIntoView({block:'nearest'});
  }

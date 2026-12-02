@@ -1,5 +1,5 @@
 import {D,RW,KT,FT,angle,clamp,localizer,approachActive,start,advance} from '/flight-sim.mjs';
-import {WORLD,TOURS,LAND,DISTRICTS,LANDMARKS,BRIDGES,HARBOURS,TIDES,landAt,generateWorld} from '/flight-world.mjs';
+import {WORLD,TOURS,LAND,WATERWAYS,DISTRICTS,LANDMARKS,BRIDGES,HARBOURS,TIDES,landAt,generateWorld,tourTarget} from '/flight-world.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('windshield'),g=canvas.getContext('2d');
 const W=1100,H=620,CX=550,CY=251,NEAR=12,FOCAL=806,MAX=39500;
@@ -162,6 +162,7 @@ function backdrop(){
  rect(-53000,-48000,53000,65000,-1,'#0a2332');
  wavePlane();seaReflections();
  for(const {p,tone} of LAND)polygon(p.map(([x,z])=>[x,0,z]),tone);
+ for(const p of WATERWAYS)polygon(p.map(([x,z])=>[x,.1,z]),'#0b2334');
 }
 function stripRoad(a,b,w,c){
  const k=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
@@ -314,6 +315,21 @@ function structure(t){
   volume(x,z,w,h*.93,w*.66,'#526066','#344654','#7d7b7c');
   volume(x,z,w*.61,h,w*.44,'#aba294','#6c6865','#e6bf9c',h*.78);
   for(let y=20;y<h*.88;y+=12)segment([x-w*.45,y,z-w*.33],[x+w*.45,y,z-w*.33],y%4?'#ffce8c':'#ffead0',1.4);
+ }else if(kind==='stacks'){
+  volume(x,z,w*1.55,h*.22,w*.76,'#443d45','#313748','#525267');
+  for(const [off,reach] of [[-.37,1],[.04,.84],[.40,.66]]){
+   const px=x+off*w;
+   volume(px,z,w*.12,h*reach,w*.11,'#666174','#383d51','#b99081',h*.16);
+   for(let y=h*.25;y<h*reach;y+=31)segment([px-w*.066,y,z-14],[px+w*.066,y,z-14],'#ffc38b',1.8);
+   light(px,h*reach,z,'#ff9a74',1.7,true);
+  }
+  for(let i=-4;i<=4;i++)light(x+i*w*.15,h*.22,z-w*.39,'#ffc57e',1.2,true);
+ }else if(kind==='beacon'){
+  volume(x,z,w*1.9,12,w*1.2,'#536574','#2b4458','#4c6573');
+  volume(x,z,w*.45,h*.86,w*.52,'#7c989b','#4b6675','#9cc3b7',12);
+  volume(x,z,w*.72,h,w*.68,'#b4e2d4','#5d7b89','#c0ede5',h*.81);
+  segment([x-w*.45,h*.88,z-w*.34],[x+w*.45,h*.88,z-w*.34],c,3.3);
+  light(x,h*.93,z,c,2.9,true);
  }else if(kind==='wheel'){
   const r=h*.40,hub=h*.56,ph=plane.t*.082;
   segment([x-w*.3,2,z],[x,hub,z],'#e7a3bb',2);
@@ -506,27 +522,58 @@ function render(){
 }
 
 const atlasCanvas=$('atlasMap'),mapCtx=atlasCanvas.getContext('2d');
-const baseMap=document.createElement('canvas');baseMap.width=744;baseMap.height=435;
-const mX=x=>372+x*389/(WORLD.maxZ-WORLD.minZ);
-const mY=z=>22+(WORLD.maxZ-z)/(WORLD.maxZ-WORLD.minZ)*389;
+const baseMap=document.createElement('canvas');baseMap.width=560;baseMap.height=435;
+const mapScale=Math.min(665/(WORLD.maxX-WORLD.minX),389/(WORLD.maxZ-WORLD.minZ));
+const mX=x=>280+(x-(WORLD.minX+WORLD.maxX)*.5)*mapScale;
+const mY=z=>217.5+((WORLD.minZ+WORLD.maxZ)*.5-z)*mapScale;
+function mapPath(ctx,p){
+ ctx.beginPath();p.forEach(([x,z],i)=>i?ctx.lineTo(mX(x),mY(z)):ctx.moveTo(mX(x),mY(z)));
+}
 {
  const b=baseMap.getContext('2d');
  const grad=b.createLinearGradient(0,0,0,435);grad.addColorStop(0,'#122b44');grad.addColorStop(1,'#091e31');
- b.fillStyle=grad;b.fillRect(0,0,744,435);
+ b.fillStyle=grad;b.fillRect(0,0,560,435);
  for(const {p} of LAND){
-  b.beginPath();p.forEach(([x,z],i)=>i?b.lineTo(mX(x),mY(z)):b.moveTo(mX(x),mY(z)));b.closePath();b.fillStyle='#2c4859';b.fill();b.strokeStyle='#7395a5';b.stroke();
+  mapPath(b,p);b.closePath();b.fillStyle='#2c4859';b.fill();b.strokeStyle='#6a889b';b.stroke();
  }
- b.font='750 12px system-ui,sans-serif';b.textAlign='center';b.fillStyle='#d7e5ed';
- for(const m of [{x:1550,z:7600,label:'都心'},{x:-5900,z:13700,label:'新宿'},{x:5500,z:2350,label:'臨海副都心'},{x:-13900,z:-7800,label:'横浜'},{x:20700,z:8100,label:'千葉'},{x:7050,z:-4600,label:'東京湾'}])b.fillText(m.label,mX(m.x),mY(m.z));
- b.strokeStyle='#aefee4';b.lineWidth=3;b.beginPath();b.moveTo(mX(0),mY(RW.near));b.lineTo(mX(0),mY(RW.far));b.stroke();
- b.fillStyle='#c4e8e3';b.fillText('湾岸 36',mX(0)-35,mY(400));b.fillText('北 ↑',571,23);
+ for(const p of WATERWAYS){mapPath(b,p);b.closePath();b.fillStyle='#15394d';b.fill()}
+ b.strokeStyle='#b4e3f426';b.lineWidth=1;b.setLineDash([3,5]);
+ for(let x=WORLD.minX;x<=WORLD.maxX;x+=10000){mapPath(b,[[x,WORLD.minZ],[x,WORLD.maxZ]]);b.stroke()}
+ for(let z=-30000;z<=WORLD.maxZ;z+=10000){mapPath(b,[[WORLD.minX,z],[WORLD.maxX,z]]);b.stroke()}
+ b.setLineDash([]);
+ for(const {a,b:end,c} of BRIDGES){mapPath(b,[a,end]);b.strokeStyle=c;b.lineWidth=2;b.stroke()}
+ for(const {x,z,c} of LANDMARKS){b.fillStyle=c;b.fillRect(mX(x)-2,mY(z)-2,4,4)}
+ b.font='750 18px system-ui,sans-serif';b.textAlign='center';b.textBaseline='middle';
+ const labelOffset={center:[-22,-17],waterfront:[24,-15],south:[-12,-15],strait:[18,-11]};
+ for(const t of TOURS){
+  const x=mX(t.x),y=mY(t.z);b.beginPath();b.arc(x,y,2.4,0,2*Math.PI);b.fillStyle='#9fdcca';b.fill();
+  const [dx,dy]=labelOffset[t.id]??[0,-14];
+  if(dx){b.strokeStyle='#89acbc';b.lineWidth=1;b.beginPath();b.moveTo(x,y);b.lineTo(x+dx*.62,y+dy*.58);b.stroke()}
+  b.strokeStyle='#102937';b.lineWidth=4;b.strokeText(t.tag,x+dx,y+dy);b.fillStyle='#d7e8ee';b.fillText(t.tag,x+dx,y+dy);
+ }
+ b.strokeStyle='#ffd29f';b.lineWidth=3;mapPath(b,[[0,RW.near],[0,RW.far]]);b.stroke();
+ b.fillStyle='#c4e8e3';b.fillText('湾岸 36',229,mY(-1100));b.fillText('北 ↑',507,38);
+ b.strokeStyle='#b0c4d5';b.lineWidth=1.25;b.beginPath();b.moveTo(456,386);b.lineTo(456+10000*mapScale,386);b.stroke();
+ b.font='650 13px system-ui,sans-serif';b.fillText('10 km',456+5000*mapScale,401);
 }
-let lastMap=-1;
+let lastMap=-1,track=[],lastTrack=-1;
 function updateMap(force=false){
+ const slot=Math.floor(plane.t/1.5);
+ if(slot!==lastTrack){lastTrack=slot;track.push([plane.x,plane.z]);if(track.length>76)track.shift()}
  if($('atlasPanel').hidden)return;
  const tick=Math.floor(plane.t*3);
  if(!force&&tick===lastMap)return;
  lastMap=tick;mapCtx.drawImage(baseMap,0,0);
+ const t=plane.mode==='night'?tourTarget(plane.tour):{x:0,z:RW.aim,name:'湾岸空港 36'};
+ const from=[plane.x,plane.z],dist=Math.hypot(t.x-plane.x,t.z-plane.z);
+ n('atlasStatus',t.name+'まで '+(dist/1000).toFixed(1)+' km');
+ mapPath(mapCtx,[...track,from]);mapCtx.strokeStyle='#6fd7f5';mapCtx.lineWidth=1.65;mapCtx.stroke();
+ if(!plane.result){
+  const v=plane.speed*24;
+  mapCtx.setLineDash([4,5]);mapPath(mapCtx,[from,[plane.x+Math.sin(plane.heading)*v,plane.z+Math.cos(plane.heading)*v]]);
+  mapCtx.strokeStyle='#bcffe1';mapCtx.stroke();mapCtx.setLineDash([]);
+ }
+ mapCtx.beginPath();mapCtx.arc(mX(t.x),mY(t.z),6,0,Math.PI*2);mapCtx.strokeStyle='#ffd29f';mapCtx.lineWidth=1.5;mapCtx.stroke();
  mapCtx.save();mapCtx.translate(mX(plane.x),mY(plane.z));mapCtx.rotate(plane.heading);
  mapCtx.beginPath();mapCtx.moveTo(0,-11);mapCtx.lineTo(-7,9);mapCtx.lineTo(0,5);mapCtx.lineTo(7,9);mapCtx.closePath();
  mapCtx.shadowColor='#7efcef';mapCtx.shadowBlur=12;mapCtx.fillStyle='#b8ffe9';mapCtx.fill();mapCtx.restore();
@@ -537,7 +584,7 @@ $('atlasToggle').addEventListener('click',()=>{
 });
 $('tour').addEventListener('change',()=>startMode('night'));
 const brief={
- night:'矢印を長押しして旋回・上昇・下降。姿勢補助を切ると、機首と傾きへの入力がより直接的になります。',
+ night:'夜景遊覧は約380 ktからスタート。矢印を長押しして旋回・上昇・下降。姿勢補助を切ると、機首と傾きへの入力がより直接的になります。',
  takeoff:'推力を上げて滑走を始めます。速度が十分になったら機首上げ（▲）。浮いたらギアを上げて上昇できます。',
  landing:'進入支援ONで速度と降下を補助します。自分で降ろすならOFFにして、滑走路に正対し、ギアとフラップを確認。接地後は推力を下げてブレーキ。'
 };
@@ -577,7 +624,7 @@ $('throttle').addEventListener('input',e=>thrust(Number(e.target.value)/100));
 $('assist').addEventListener('click',()=>{plane.assist=!plane.assist;update(true)});
 $('approach').addEventListener('click',()=>{plane.approach=!plane.approach;update(true)});
 function startMode(mode){
- plane=start(mode,$('tour').value);lastMap=-1;paused=reduced;resultSent=null;lastDraw=0;dirty=true;lastUi=-1;
+ plane=start(mode,$('tour').value);track=[];lastTrack=-1;lastMap=-1;paused=reduced;resultSent=null;lastDraw=0;dirty=true;lastUi=-1;
  $('report').hidden=true;clearInput();wake();
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>startMode(b.dataset.mode)));

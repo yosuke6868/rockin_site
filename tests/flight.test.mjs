@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {start,advance,RW,D,localizer,gradeTouch} from '../flight-sim.mjs';
+import {start,advance,RW,D,localizer,gradeTouch,KT} from '../flight-sim.mjs';
 function run(f,duration,control=()=>({})){
  for(let i=0;i<duration*30&&!f.result;i++)advance(f,1/30,control(f));
  return f;
@@ -36,4 +36,16 @@ test('a runway touchdown without deployed gear does not count',()=>{
  assert.equal(f.result?.kind,'miss');
  assert.match(f.result.reason,/脚/);
  assert.equal(gradeTouch({x:0,z:RW.aim,sink:1,bank:0,heading:0,speed:65}).rank,'S');
+});
+
+test('tour speed covers over 5.6 km in 30 s without changing runway-mode starts',()=>{
+ const f=start('night'),x=f.x,z=f.z;
+ assert.ok(f.speed*KT>=375 && f.speed*KT<390);
+ run(f,30);
+ assert.ok(Math.hypot(f.x-x,f.z-z)>5600);
+ assert.equal(f.result,null);assert.equal(f.stall,false);
+ const before=f.speed;f.gear=true;advance(f,.03);
+ assert.ok(f.speed<before && f.speed>before-1,'drag slows the aircraft without snapping speeds');
+ assert.equal(start('takeoff').speed,0);
+ assert.equal(start('landing').speed,70);
 });

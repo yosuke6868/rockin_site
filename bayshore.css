@@ -36,3 +36,27 @@ footer{color:var(--muted);font-size:.78rem}
  .gauges div{padding:4px 4px}.gauges dt{font-size:.61rem}.gauges small{font-size:.56rem}
  .deck{padding:5px 4px}.deck button{min-height:44px;padding-inline:4px;font-size:.71rem}.lanes button{width:32px}.pedals button{min-height:47px}.notes{grid-template-columns:1fr}
 }
+
+.drive-pickers{display:flex;flex-wrap:wrap;gap:4px 10px;min-width:0}
+.drive-pickers .spawn select{max-width:100%;text-overflow:ellipsis}
+.drive-pickers select:disabled{opacity:.76}
+.route-panel{margin-top:8px}
+.route-top{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.route-top #routeReadout{font-variant-numeric:tabular-nums;color:var(--ink)}
+#routeMap{display:block;width:100%;height:auto;max-height:142px;margin-top:5px;background:#0a1f30;border:1px solid var(--line);border-radius:8px}
+#routeMap path{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#routeMap .route-common{stroke:#7cacc1}
+#routeMap :is(.route-inner,.route-bay){stroke:#486681;stroke-dasharray:5 7}
+#routeMap[data-route=inner] .route-inner{stroke:#c4aaff;stroke-dasharray:none}
+#routeMap[data-route=bay] .route-bay{stroke:#88f1d7;stroke-dasharray:none}
+.route-stops{fill:#dceef8}
+.route-labels{fill:#d3e6ee;font:bold 17px system-ui,sans-serif}
+#routePin circle:first-child{fill:#102032;stroke:#d7ffe9;stroke-width:2.5}
+#routePin circle:last-child{fill:#8af6da}
+@media(max-width:650px){
+ .drive-pickers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;flex-basis:100%}
+ .drive-pickers .spawn{min-width:0}
+ .drive-pickers label{flex:none;padding-inline:1px}
+ .drive-pickers select{width:100%;font-size:.72rem}
+ .route-labels{font-size:20px}
+}
