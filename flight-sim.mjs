@@ -6,8 +6,9 @@ export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const angle=n=>Math.atan2(Math.sin(n),Math.cos(n));
 export const lerp=(a,b,t)=>a+(b-a)*t;
 const G=9.81;
+export const TOUR_FLIGHT={speed:194,thrust:.76,max:236,dragScale:108};
 const reset={
- night:{x:590,z:2000,y:850,speed:111,heading:18*D,thrust:.58,gear:false,flap:0,approach:false,ground:false},
+ night:{x:590,z:2000,y:850,speed:TOUR_FLIGHT.speed,heading:18*D,thrust:TOUR_FLIGHT.thrust,gear:false,flap:0,approach:false,ground:false},
  takeoff:{x:0,z:-816,y:0,speed:0,heading:0,thrust:0,gear:true,flap:1,approach:false,ground:true},
  landing:{x:46,z:-5160,y:248,speed:70,heading:-1*D,thrust:.43,gear:true,flap:2,approach:true,ground:false},
 };
@@ -42,9 +43,10 @@ export function advance(f,dt,input={}){
  const engine=ap&&!input.throttleManual?clamp(.41+(70-f.speed)*.047,.02,.94):f.thrust;
  if(ap&&!input.throttleManual)f.thrust=engine;
  const flap=f.flap,gear=f.gear;
+ const touring=f.mode==='night'&&!f.approach&&!gear&&!flap;
  const min=55-flap*5.8;
  const speed=f.speed;
- let targetBank=turn*(f.assist?36:57)*D;
+ let targetBank=turn*(f.assist?(touring?43:36):57)*D;
  const gamma=Math.atan2(f.vy,Math.max(28,speed));
  const liftScale=(speed/82)**2*(1+flap*.18)*Math.cos(f.bank);
  const base=Math.max(.30,liftScale);
@@ -67,7 +69,7 @@ export function advance(f,dt,input={}){
  targetPitch=clamp(targetPitch,-24*D,23*D);
  f.pitch=lerp(f.pitch,targetPitch,1-Math.exp(-dt*(f.ground?3.6:2.4)));
  f.bank=lerp(f.bank,f.ground?0:targetBank,1-Math.exp(-dt*2.7));
- const drag=(speed/93)**2*(1+flap*.32+(gear?.31:0))+.25;
+ const drag=(speed/(touring?TOUR_FLIGHT.dragScale:93))**2*(1+flap*.32+(gear?.31:0))+.25;
  if(f.ground){
   const stopping=f.wheels&&f.approach;
   if(stopping)f.thrust=0;
@@ -79,8 +81,10 @@ export function advance(f,dt,input={}){
    f.ground=false;f.y=1.0;f.vy=1.8;f.liftOff=true;f.phase='flight';
   }
  }else{
-  f.speed=clamp(speed+(engine*4.55-drag-G*Math.sin(gamma)-(brake?.16:0))*dt,22,149);
-  f.heading+=G*Math.tan(f.bank)/Math.max(32,f.speed)*dt;
+  // Leaving clean cruise slows the plane naturally, without an instantaneous speed drop.
+  const ceiling=touring?TOUR_FLIGHT.max:f.mode==='night'?Math.max(149,speed):149;
+  f.speed=clamp(speed+(engine*4.55-drag-G*Math.sin(gamma)-(brake?.16:0))*dt,22,ceiling);
+  f.heading+=G*Math.tan(f.bank)/Math.max(32,f.speed)*dt*(touring?1.23:1);
   const alpha=f.pitch-gamma;
   const stalled=f.speed<min||alpha>24*D;
   let lift=(f.speed/82)**2*(1+flap*.18)*clamp(.94+alpha*5.7,.10,2.25)*Math.cos(f.bank);

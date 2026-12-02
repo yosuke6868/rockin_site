@@ -555,3 +555,44 @@ test('delisted pages and the board API are unreachable, including aliases', asyn
     assert.equal(write.status(), 404);
   });
 });
+
+test('both driver branches have their own starts and readable route map on mobile',async()=>{
+ await withPage({viewport:{width:320,height:667},isMobile:true,hasTouch:true,reducedMotion:'reduce'},async(page,go)=>{
+  await go('/bayshore');
+  await page.locator('#spawn').selectOption('junction');
+  const progress=page.locator('#progress');
+  const before=await progress.getAttribute('aria-valuenow');
+  await page.locator('#course').selectOption('inner');
+  assert.equal(await progress.getAttribute('aria-valuenow'),before,'branch choice preserves distance');
+  assert.equal(await progress.getAttribute('aria-valuemax'),'12200');
+  assert.equal(await page.locator('#routeMap').getAttribute('data-route'),'inner');
+  await page.locator('#spawn').selectOption('canyon');
+  assert.equal(await page.locator('#course').isDisabled(),true);
+  assert.match(await page.locator('#roadStatus').textContent(),/C1.*高層ビル/);
+  await page.locator('#spawn').selectOption('junction');
+  await page.locator('#course').selectOption('bay');
+  await page.locator('#spawn').selectOption('bridge');
+  assert.match(await page.locator('#roadStatus').textContent(),/海上の橋/);
+  assert.equal(await progress.getAttribute('aria-valuemax'),'9000');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+ });
+});
+
+test('flight opens at the new tour speeds and the atlas follows the chosen area',async()=>{
+ await withPage({viewport:{width:375,height:667},isMobile:true,hasTouch:true,reducedMotion:'reduce'},async(page,go)=>{
+  await go('/flight');
+  assert.equal(await page.locator('#ias').textContent(),'377');
+  assert.equal(await page.locator('#tour option').count(),8);
+  await page.locator('#atlasToggle').click();
+  assert.equal(await page.locator('#atlasPanel').isVisible(),true);
+  assert.match(await page.locator('#atlasStatus').textContent(),/東京タワー.*km/);
+  await page.locator('#tour').selectOption('strait');
+  assert.match(await page.locator('#atlasStatus').textContent(),/湾口の白灯台.*km/);
+  await page.locator('[data-mode="landing"]').click();
+  assert.equal(await page.locator('#ias').textContent(),'136');
+  assert.match(await page.locator('#atlasStatus').textContent(),/湾岸空港/);
+  await page.locator('[data-mode="takeoff"]').click();
+  assert.equal(await page.locator('#ias').textContent(),'0');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
+ });
+});
