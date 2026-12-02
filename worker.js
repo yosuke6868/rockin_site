@@ -1,3 +1,7 @@
+import flight from './flight.html';
+import flightCSS from './flight.css';
+import flightJS from './flight-client.js';
+import flightSim from './flight-sim.mjs';
 import train from './train.html';
 import trainCSS from './train.css';
 import trainJS from './train-client.js';
@@ -97,6 +101,14 @@ function validBoard(content) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (['/flight','/flight/','/flight.html'].includes(url.pathname) && request.method==='GET') {
+      return new Response(flight.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
+    }
+    const flightAssets={'/flight.css':[flightCSS,'text/css'],'/flight.js':[flightJS,'text/javascript'],'/flight-sim.mjs':[flightSim,'text/javascript']};
+    if(Object.hasOwn(flightAssets,url.pathname) && request.method==='GET'){
+      const [asset,type]=flightAssets[url.pathname];
+      return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    }
     if (['/train','/train/','/train.html'].includes(url.pathname) && request.method==='GET') {
       return new Response(train.replace('<!-- SHARED_HEADER -->',sharedHeader),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
     }

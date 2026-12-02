@@ -18,7 +18,9 @@
         "**/shibuya-client.js",
         "**/shibuya-sim.mjs",
         "**/train-client.js",
-        "**/train-sim.mjs"
+        "**/train-sim.mjs",
+        "**/flight-client.js",
+        "**/flight-sim.mjs"
       ],
       "fallthrough": true
     }
