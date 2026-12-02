@@ -15,7 +15,12 @@ const fixedThemes = {
   '/bayshore': 'bayshore', '/flight': 'flight', '/train': 'rail', '/shibuya': 'city',
   '/aquarium': 'ocean', '/cutie': 'pink',
 };
-const media = ['bayshore', 'flight', 'train', 'shibuya', 'aquarium'];
+const shelves = {
+  vehicles: ['/bayshore'],
+  animals: ['/aquarium'],
+  'small-plays': ['/game', '/lab', '/travel', '/fortune'],
+  annex: ['/cutie', '/lexicon', '/coaching'],
+};
 let browser;
 
 before(async () => {
@@ -45,34 +50,41 @@ async function withPage(options, run) {
   }
 }
 
-test('home leads with the drive at phone and desktop widths, with one link per destination', async () => {
+test('home keeps the original design and one starting card per experience group', async () => {
   for (const width of [320, 375, 430, 768, 1440]) {
-    await withPage({ viewport: { width, height: width < 700 ? 667 : 900 }, isMobile: width < 700 }, async (page, go) => {
+    await withPage({ viewport: { width, height: width < 700 ? 667 : 900 }, isMobile: width < 700, reducedMotion: 'reduce' }, async (page, go) => {
       const requests = [];
       page.on('request', request => requests.push(new URL(request.url()).pathname));
       await go('/');
-      assert.equal(await page.title(), '寄り道｜ちょっと別の場所へ。');
+      assert.equal(await page.title(), 'Mentor Desk | 遊び心から、次の可能性を。');
+      assert.equal(await page.locator('.site-brand').textContent(), 'Mentor Desk');
+      assert.equal(await page.locator('#introTitle').textContent(), '遊び心から、次の可能性を。');
+      for (const selector of ['.artwork svg', '#philosophy', '#values', '.theme-postcard.postcard-american']) {
+        assert.equal(await page.locator(selector).isVisible(), true, selector);
+      }
+      for (const [id, hrefs] of Object.entries(shelves)) {
+        const links = await page.locator('#'+id+' a.project').evaluateAll(items => items.map(a => a.getAttribute('href')));
+        assert.deepEqual(links, hrefs, id);
+      }
+      assert.equal(await page.locator('#animals-title').textContent(), '動物コーナー');
+      assert.equal(await page.locator('#small-plays-title').textContent(), '暇つぶしコーナー');
+      assert.equal(await page.locator('a:is([href="/train"], [href="/flight"], [href="/shibuya"])').count(), 0);
       const actual = await page.locator('main a[href^="/"]:not([href^="/#"])').evaluateAll(
         links => links.map(link => link.getAttribute('href'))
       );
-      assert.deepEqual(actual, destinations);
-      assert.equal(await page.locator('.feature-cta').getAttribute('href'), '/bayshore');
+      assert.deepEqual(actual, Object.values(shelves).flat());
+      assert.equal(await page.locator('main .project-visual svg').count(), actual.length);
       assert.equal(await page.locator('main canvas, script[src]').count(), 0);
       assert.ok(requests.every(path => !path.startsWith('/api/')), 'home made an API request');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      const cta = await page.locator('.feature-cta').boundingBox();
-      const next = await page.locator('.feature-more').boundingBox();
-      assert.ok(cta.height >= 44 && cta.y + cta.height <= 667 && next.y + next.height <= 667, `${width}px`);
-      const hero = page.locator('.feature img');
-      await hero.evaluate(image => image.decode());
-      assert.equal(await hero.getAttribute('fetchpriority'), 'high');
-      assert.equal(await page.locator('main img[loading=lazy]').count(), 4);
-      assert.equal(await page.locator('.scene-frame').first().evaluate(frame =>
+      const cta = await page.locator('.hero-actions .cta').boundingBox();
+      assert.ok(cta.height >= 44 && cta.y + cta.height <= 667, `${width}px`);
+      assert.equal(await page.locator('.project-visual').first().evaluate(frame =>
         getComputedStyle(frame, '::before').position === 'fixed' && getComputedStyle(frame).clipPath !== 'none'
       ), true);
-      await page.locator('.feature-more').click();
-      await page.waitForURL('**/#experiences');
-      const section = await page.locator('#experiences').boundingBox();
+      await page.locator('.hero-actions .cta').click();
+      await page.waitForURL('**/#projects');
+      const section = await page.locator('#projects').boundingBox();
       const header = await page.locator('#siteHeader').boundingBox();
       assert.ok(section.y >= header.y + header.height - 1 && section.y < 200);
       if (process.env.HOME_SCREENSHOTS_DIR && [375, 1440].includes(width)) {
@@ -82,6 +94,20 @@ test('home leads with the drive at phone and desktop widths, with one link per d
       }
     });
   }
+});
+
+test('the original home motion can be stopped and remembered', async () => {
+  await withPage({ viewport: { width: 375, height: 667 }, reducedMotion: 'no-preference' }, async (page, go) => {
+    await go('/');
+    const button = page.locator('#motionToggle');
+    assert.equal(await button.getAttribute('aria-pressed'), 'false');
+    await button.click();
+    assert.equal(await page.locator('html').getAttribute('data-motion'), 'off');
+    await page.reload();
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    await button.click();
+    assert.equal(await page.locator('html').getAttribute('data-motion'), 'on');
+  });
 });
 
 test('the native disclosure works by keyboard and closes on navigation', async () => {
@@ -94,27 +120,23 @@ test('the native disclosure works by keyboard and closes on navigation', async (
     await page.keyboard.press('Enter');
     assert.equal(await links.first().isVisible(), true);
     assert.deepEqual(await links.evaluateAll(items => items.map(link => link.getAttribute('href'))),
-      ['/#experiences', '/#small-plays', '/cutie', '/coaching']);
+      ['/#experiences', '/#small-plays', '/#annex']);
     await page.keyboard.press('Tab');
     assert.equal(await links.first().evaluate(link => document.activeElement === link), true);
     await page.keyboard.press('Escape');
     assert.equal(await links.first().isVisible(), false);
     assert.equal(await summary.evaluate(node => document.activeElement === node), true);
     await summary.click();
-    await page.getByRole('link', { name: '小さな遊び', exact: true }).click();
+    await page.getByRole('link', { name: '暇つぶしコーナー', exact: true }).click();
     await page.waitForURL('**/#small-plays');
     assert.equal(await summary.evaluate(node => !node.parentElement.open), true);
     assert.equal(await page.locator('#small-plays').evaluate(node => document.activeElement === node), true);
     await summary.click();
-    await page.getByRole('link', { name: 'きゅーすと', exact: true }).click();
-    await page.waitForURL('**/cutie');
-    await summary.click();
-    assert.equal(await page.locator('#siteMenu a[aria-current=page]').getAttribute('href'), '/cutie');
-    await page.getByRole('link', { name: '育成記録', exact: true }).click();
-    await page.waitForURL('**/coaching');
-    await summary.click();
-    assert.equal(await page.locator('#siteMenu a[aria-current=page]').getAttribute('href'), '/coaching');
-    await page.getByRole('link', { name: '寄り道 ホーム' }).click();
+    await page.locator('#siteMenu a[href="/#annex"]').click();
+    await page.waitForURL('**/#annex');
+    await page.locator('#annex a[href="/lexicon"]').click();
+    await page.waitForURL('**/lexicon');
+    await page.getByRole('link', { name: 'Mentor Desk ホーム' }).click();
     await page.waitForURL(new URL('/', base).href);
   });
 });
@@ -151,24 +173,56 @@ test('original routes and aliases remain available and themes are preserved', as
   });
 });
 
-test('links and the menu remain usable with JavaScript off, and images are served as WebP', async () => {
-  await withPage({ javaScriptEnabled: false, viewport: { width: 375, height: 667 } }, async (page, go) => {
+test('home starts at the car and vehicle pages lead in the order car, train, plane', async () => {
+  await withPage({ javaScriptEnabled: false, viewport: { width: 320, height: 667 }, reducedMotion: 'reduce' }, async (page, go) => {
     await go('/');
     await page.locator('#siteMenu summary').click();
-    assert.equal(await page.getByRole('link', { name: 'きゅーすと', exact: true }).isVisible(), true);
     await page.getByRole('link', { name: '体験を見る', exact: true }).click();
     await page.waitForURL('**/#experiences');
-    await page.locator('main a[href="/train"]').click();
-    await page.waitForURL('**/train');
-    for (const name of media) {
-      const url = new URL('/home-media/' + name + '.webp', base).href;
-      const response = await page.request.get(url);
-      assert.equal(response.status(), 200);
-      assert.equal(response.headers()['content-type'], 'image/webp');
-      const bytes = await response.body();
-      assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
-      assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+    await page.locator('#siteMenu summary').click();
+    await page.locator('#vehicles a[href="/bayshore"]').click();
+    await page.waitForURL('**/bayshore');
+    const route = page.locator('.vehicle-route');
+    async function assertOrder(current) {
+      assert.deepEqual(await route.locator('.route-step').allTextContents(), ['車', '電車', '飛行機']);
+      assert.equal(await route.locator('[aria-current=page]').textContent(), current);
+      assert.equal(await route.locator('a[aria-current]').count(), 0);
+      const links = await route.locator('a').all();
+      for (const link of links) {
+        const box = await link.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.height >= 44);
+      }
     }
+    await assertOrder('車');
+    await route.locator('a[href="/train"]').click();
+    await page.waitForURL('**/train');
+    await assertOrder('電車');
+    await route.locator('a[href="/flight"]').click();
+    await page.waitForURL('**/flight');
+    await assertOrder('飛行機');
+    await route.locator('a[href="/bayshore"]').click();
+    await page.waitForURL('**/bayshore');
+  });
+});
+
+test('the animal section starts at the aquarium and both observation pages link back', async () => {
+  await withPage({ viewport: { width: 375, height: 667 } }, async (page, go) => {
+    await go('/');
+    await page.locator('#animals a[href="/aquarium"]').click();
+    await page.waitForURL('**/aquarium');
+    const route = page.getByRole('navigation', { name: '動物コーナー' });
+    assert.equal(await route.locator('[aria-current=page]').textContent(), '水族館');
+    await page.locator('#watch').click();
+    assert.equal(await route.isVisible(), false);
+    await page.keyboard.press('Escape');
+    await route.locator('a[href="/shibuya"]').click();
+    await page.waitForURL('**/shibuya');
+    assert.equal(await route.locator('[aria-current=page]').textContent(), '渋谷');
+    await page.locator('#watch').click();
+    assert.equal(await route.isVisible(), false);
+    await page.locator('#watch').click();
+    await route.locator('a[href="/aquarium"]').click();
+    await page.waitForURL('**/aquarium');
   });
 });
 
@@ -229,7 +283,7 @@ test('mobile touch holds the accelerator without selecting text or swiping away'
     assert.equal(new URL(page.url()).pathname, '/bayshore');
 
     await go('/');
-    const heading = await page.locator('#feature-title').boundingBox();
+    const heading = await page.locator('#introTitle').boundingBox();
     await touch('touchStart', 308, heading.y + 10);
     await touch('touchMove', 180, heading.y + 10);
     await touch('touchMove', 62, heading.y + 10);

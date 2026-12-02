@@ -9,6 +9,14 @@
 <!-- SHARED_HEADER -->
 <main id="trainApp">
 <header class="rail-head"><div><p class="eyebrow">SHIOMIDAI LINE · CAB SIMULATOR</p><h1>夕暮れの運転席 <span>潮見台線</span></h1></div><a href="/shibuya">渋谷スクランブル</a></header>
+<nav class="local-route vehicle-route" aria-label="乗り物の移動">
+ <span class="local-route-label" aria-hidden="true">乗り物</span>
+ <a class="route-step" href="/bayshore" aria-label="車 湾岸線ナイトドライブ">車</a>
+ <span class="route-arrow" aria-hidden="true">→</span>
+ <span class="route-step" aria-current="page">電車</span>
+ <span class="route-arrow" aria-hidden="true">→</span>
+ <a class="route-step" href="/flight" aria-label="飛行機 東京ナイトフライト">飛行機</a>
+</nav>
 <section class="sim" aria-label="電車の運転席">
   <div class="route-board"><div class="route-name"><span>各駅停車</span><strong>潮見台</strong><b aria-hidden="true">→</b><strong>夕凪</strong></div><div class="controls"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="restart" type="button">やり直す</button></div></div>
   <div class="view">
