@@ -14,7 +14,9 @@
       "type": "Text",
       "globs": [
         "**/*.css",
-        "**/aquarium-client.js"
+        "**/aquarium-client.js",
+        "**/shibuya-client.js",
+        "**/shibuya-sim.mjs"
       ],
       "fallthrough": true
     }

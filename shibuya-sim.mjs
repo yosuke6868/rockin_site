@@ -1,0 +1,125 @@
+export const PHASES = [
+  {id:'walk', duration:15, label:'歩行者 青', detail:'全方向から、人々が渡ります。'},
+  {id:'clear',duration:6,label:'歩行者 点滅',detail:'渡っている人を待ちます。新たには横断しません。'},
+  {id:'ns',duration:12,label:'南北の車 青',detail:'南北に車が流れます。'},
+  {id:'ns-amber',duration:3,label:'南北の車 黄',detail:'交差点に入った車だけが通過します。'},
+  {id:'ns-stop',duration:2,label:'全方向 赤',detail:'信号を切り替えるまでの短い静けさ。'},
+  {id:'ew',duration:12,label:'東西の車 青',detail:'東西に車が流れます。'},
+  {id:'ew-amber',duration:3,label:'東西の車 黄',detail:'交差点に入った車だけが通過します。'},
+  {id:'ew-stop',duration:2,label:'全方向 赤',detail:'まもなくみんなで渡ります。'},
+];
+export const CYCLE = PHASES.reduce((n,p)=>n+p.duration,0);
+export const CROSSINGS = [
+  [[-148,-111],[148,-111]], [[-148,111],[148,111]],
+  [[-116,-147],[-116,147]], [[116,-147],[116,147]],
+  [[-145,-145],[145,145]], [[145,-145],[-145,145]],
+];
+export const EVENTS = [
+  {id:'rain', name:'通り雨', detail:'ぽつぽつと雨。横断歩道に傘が咲きました。', duration:21},
+  {id:'screen', name:'街頭ビジョンの特別上映', detail:'ビルの画面に、さかなの海から光るクラゲが迷い込んだ。', duration:15},
+  {id:'rush', name:'駅から人の波', detail:'電車が着いたみたい。角の歩道が急ににぎわいます。', duration:17},
+  {id:'music', name:'角の小さなライブ', detail:'広場の片隅で、ギターの音に何人かが立ち止まりました。', duration:19},
+  {id:'wind', name:'ビル風', detail:'落ち葉が舞って、足もとを横切りました。', duration:13},
+];
+export const PERSONS = ['帰り道の学生','買い物帰りの人','駅に向かう人','夜の散歩をする人','友だちと待ち合わせする人','仕事帰りの人','カメラを持った人','街を見に来た人'];
+const COATS=['#efb8af','#b3dbcb','#7baed8','#e5d9b6','#e2869f','#8493c8','#e7edda','#58bdad','#d9a881','#6d88b2'];
+const CARS=['#a6c7dd','#f5dba4','#8798b8','#dc978d','#a8dad2','#e3e1d8'];
+export const LANES=[
+  {axis:'ns',dir:1,x:-70},{axis:'ns',dir:-1,x:70},
+  {axis:'ew',dir:1,y:69},{axis:'ew',dir:-1,y:-69},
+];
+const WAIT=-164, CLEAR=164;
+const lerp=(a,b,p)=>a+(b-a)*p;
+export function phaseAt(t){
+  let n=((t%CYCLE)+CYCLE)%CYCLE;
+  for(const phase of PHASES){if(n<phase.duration)return {...phase,left:phase.duration-n};n-=phase.duration}
+  return {...PHASES[0],left:PHASES[0].duration};
+}
+export function seeded(seed) {
+  return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+}
+
+export function createCity(random=Math.random){
+  const range=(a,b)=>lerp(a,b,random()), choose=xs=>xs[Math.floor(random()*xs.length)];
+  const city={time:0,humans:[],cars:[],walked:0,vehicles:0,density:1,event:null,history:[],phase:phaseAt(0),eventIndex:Math.floor(random()*EVENTS.length)};
+  let uid=0, humanIn=0, carIn=0, eventAt=range(27,48), lastEnter=0;
+  const pairs=Array.from({length:12},(_,i)=>[i>>1,!!(i%2)]);
+  function spawnHuman(immediate=false, preferred){
+    const [route,reverse]=preferred||choose(pairs), [a,b]=CROSSINGS[route],start=reverse?b:a,end=reverse?a:b;
+    const offset=range(-12,12), vx=end[0]-start[0],vy=end[1]-start[1],length=Math.hypot(vx,vy);
+    const dx=-vy/length*offset,dy=vx/length*offset;
+    const from=[start[0]+dx,start[1]+dy],to=[end[0]+dx,end[1]+dy];
+    const group=city.humans.filter(p=>p.route===route&&p.reverse===reverse&&p.state==='wait').length;
+    if(group>=6)return;
+    const corner=[Math.sign(start[0]),Math.sign(start[1])], tail=[Math.sign(end[0]), Math.sign(end[1])];
+    const entry=[corner[0]*(Math.abs(from[0])+range(30,90)),corner[1]*(Math.abs(from[1])+range(20,67))];
+    const exit=[tail[0]*(Math.abs(to[0])+range(28,74)),tail[1]*(Math.abs(to[1])+range(18,66))];
+    const p={id:++uid,route,reverse,from,to,entry,exit,x:entry[0],y:entry[1],speed:range(84,112),size:range(.85,1.12),sway:range(0,8),coat:choose(COATS),role:choose(PERSONS),state:immediate?'wait':'approach',progress:0,ready:city.time+range(0,.65),queue:group,umbrella:random()<.83};
+    if(immediate)[p.x,p.y]=halt(p);
+    city.humans.push(p);
+  }
+  function spawnCar(lane,position){
+    if(city.cars.some(c=>c.lane===lane&&Math.abs(c.position-position)<48))return;
+    city.cars.push({id:++uid,lane,position,speed:0,target:range(159,193),coat:choose(CARS),size:range(.9,1.15),committed:false});
+  }
+  function move(p,a,b,dt){
+    const dist=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1]));
+    p.progress=Math.min(1,p.progress+dt*p.speed/dist);
+    p.x=lerp(a[0],b[0],p.progress);p.y=lerp(a[1],b[1],p.progress);
+    return p.progress>=1;
+  }
+  function halt(p){
+    const [x,y]=p.from;return [Math.sign(x)*(Math.max(Math.abs(x),136)+4+p.queue*4),Math.sign(y)*(Math.max(Math.abs(y),136)+4+p.queue*4)];
+  }
+  for(const pair of pairs){spawnHuman(true,pair);spawnHuman(true,pair)}
+  for(let i=0;i<LANES.length;i++){spawnCar(i,-185);spawnCar(i,-251)}
+  city.trigger=()=>{
+    if(city.event)return city.event;
+    const e=EVENTS[city.eventIndex++%EVENTS.length];
+    city.event={...e,start:city.time,end:city.time+e.duration};
+    city.history.unshift(city.event);
+    city.history=city.history.slice(0,5);
+    eventAt=city.event.end+range(28,55);
+    return city.event;
+  };
+  city.step=dt=>{
+    if(!Number.isFinite(dt)||dt<=0)return;
+    // A short step keeps motion and signal boundaries consistent at any UI speed.
+    if(dt>.051){while(dt>.05){city.step(.05);dt-=.05}if(dt>0)city.step(dt);return}
+    city.time+=dt;
+    city.phase=phaseAt(city.time);
+    const {id,left}=city.phase;
+    if(city.event&&city.time>=city.event.end)city.event=null;
+    if(!city.event&&city.time>=eventAt)city.trigger();
+    if(city.time>=humanIn){
+      const surge=city.event?.id==='rush';
+      if(city.humans.length<117)spawnHuman(false);
+      humanIn=city.time+range(.27,.59)/(city.density*(surge?2.4:1));
+    }
+    if(city.time>=carIn){spawnCar(Math.floor(random()*4),-545);carIn=city.time+range(.6,1.5)}
+    for(const p of city.humans){
+      if(p.state==='approach'&&move(p,p.entry,halt(p),dt)){p.state='wait';p.progress=0;p.ready=city.time+range(.1,.4)}
+      else if(p.state==='wait'&&id==='walk'&&left>1.05&&city.time>=p.ready&&city.time-lastEnter>.065&&!(city.event?.id==='music'&&p.from[0]>0&&p.from[1]>0&&p.id%3===0)){
+        p.state='enter';p.progress=0;p.depart=[p.x,p.y];lastEnter=city.time;
+      }else if(p.state==='enter'&&move(p,p.depart,p.from,dt)){p.state='cross';p.progress=0}
+      else if(p.state==='cross'&&move(p,p.from,p.to,dt)){p.state='exit';p.progress=0;city.walked++}
+      else if(p.state==='exit'&&move(p,p.to,p.exit,dt)){p.state='gone'}
+    }
+    city.humans=city.humans.filter(p=>p.state!=='gone');
+    for(let lane=0;lane<LANES.length;lane++){
+      const row=city.cars.filter(c=>c.lane===lane).sort((a,b)=>b.position-a.position);
+      row.forEach((c,i)=>{
+        const green=id===LANES[lane].axis&&left>2.1;
+        const obstacle=i?row[i-1].position-47:Infinity;
+        let limit=Math.min(obstacle,c.committed||green?Infinity:WAIT);
+        const throttle=Math.max(0,Math.min(c.target,(limit-c.position)*3.5));
+        c.speed=Math.max(0,Math.min(c.speed+dt*213,throttle));
+        c.position=Math.min(Math.max(c.position,limit),c.position+c.speed*dt);
+        if(c.position>WAIT+.1)c.committed=true;
+        if(!c.cleared&&c.position>=CLEAR){c.cleared=true;city.vehicles++}
+      });
+    }
+    city.cars=city.cars.filter(c=>c.position<550);
+  };
+  return city;
+}
