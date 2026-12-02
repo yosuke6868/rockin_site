@@ -5,12 +5,7 @@
 <!-- SHARED_HEADER -->
 <main id="aquariumApp">
 <section class="aquarium-head"><div><p class="eyebrow">A LITTLE OCEAN, TOGETHER</p><h1>さかなの海<span>育てる、見つける、ただ眺める。</span></h1></div><div class="wallet"><span aria-hidden="true">◈</span> <strong id="coins">—</strong><span>シェル</span><button id="gift" title="毎日のギフト">本日のギフト</button></div></section>
-<nav class="local-route animal-route" aria-label="動物コーナー">
- <span class="local-route-label" aria-hidden="true">動物コーナー</span>
- <span class="route-step" aria-current="page">水族館</span>
- <span class="route-arrow" aria-hidden="true">↔</span>
- <a class="route-step" href="/shibuya" aria-label="渋谷 渋谷スクランブル">渋谷</a>
-</nav>
+<a class="experience-switch animal-switch" href="/shibuya">動物変更</a>
 <section class="ocean-shell" aria-label="水族館">
 <div class="tank-bar"><div class="segmented" role="group" aria-label="水槽の切り替え"><button data-tank="shared" aria-pressed="true">みんなの海</button><button data-tank="mine" aria-pressed="false">自分の水槽</button></div><div class="tank-tools"><button id="scene" aria-label="海の時間を切り替える">昼の海</button><button id="sound" aria-pressed="false">音 OFF</button><button id="watch">鑑賞</button></div></div>
 <div class="water" id="water"><canvas id="ocean" aria-label="魚が泳ぐ水槽。魚の選択は下の魚リストからも行えます。"></canvas><div class="water-heading"><span class="live-label" id="sync">接続中</span><h2 id="tankTitle">みんなの大水槽</h2><p id="tankSub">魚を迎えて、小さな海を育てよう。</p></div><div class="water-empty" id="empty" hidden><span>ここから、海がはじまる。</span><p>最初の魚をつくって<br>みんなの海に放してみよう。</p><button id="firstFish">魚をつくる</button></div><div id="fishLabel" hidden></div><button id="exitWatch" hidden>鑑賞を終了</button><div class="water-bottom"><span id="fishCount">— 匹</span><span>魚をタップして観察</span></div></div>

@@ -19,7 +19,8 @@ const shelves = {
   vehicles: ['/bayshore'],
   animals: ['/aquarium'],
   'small-plays': ['/game', '/lab', '/travel', '/fortune'],
-  annex: ['/cutie', '/lexicon', '/coaching'],
+  community: ['/coaching', '/lexicon'],
+  annex: ['/cutie'],
 };
 let browser;
 
@@ -58,14 +59,19 @@ test('home keeps the original design and one starting card per experience group'
       await go('/');
       assert.equal(await page.title(), 'Mentor Desk | 遊び心から、次の可能性を。');
       assert.equal(await page.locator('.site-name').textContent(), 'Mentor Desk');
-      assert.equal(await page.locator('.site-home').textContent(), 'ホーム');
+      assert.equal(await page.locator('#siteHeader a[href="/"]').allTextContents().then(items => items.join('')), 'Mentor Desk');
+      assert.equal(await page.locator('#siteHeader a[href="/"]').count(), 1);
+      assert.equal(await page.locator('#themeButton').evaluate(button => {
+        const style = getComputedStyle(button);
+        return style.borderTopWidth === '0px' && style.backgroundColor === 'rgba(0, 0, 0, 0)';
+      }), true);
       const tabs = await page.locator('.site-categories .site-tab').all();
-      assert.deepEqual(await page.locator('.site-categories .site-tab').allTextContents(), ['シミュレータ', '観察', '暇つぶし', '別館']);
+      assert.deepEqual(await page.locator('.site-categories .site-tab').allTextContents(), ['シミュレータ', '観察', '暇つぶし', '界隈部屋', '別館']);
       const boxes = await Promise.all(tabs.map(tab => tab.boundingBox()));
       assert.ok(boxes.every((box, index) => box.x >= 0 && box.x + box.width <= width && box.height >= 44
         && Math.abs(box.y - boxes[0].y) < 1 && (!index || box.x > boxes[index - 1].x)), `navigation at ${width}px`);
       assert.equal(await page.locator('#introTitle').textContent(), '遊び心から、次の可能性を。');
-      for (const selector of ['.artwork svg', '#philosophy', '#values', '.theme-postcard.postcard-american']) {
+      for (const selector of ['.artwork svg', '#philosophy', '#values']) {
         assert.equal(await page.locator(selector).isVisible(), true, selector);
       }
       for (const [id, hrefs] of Object.entries(shelves)) {
@@ -79,7 +85,13 @@ test('home keeps the original design and one starting card per experience group'
         links => links.map(link => link.getAttribute('href'))
       );
       assert.deepEqual(actual, Object.values(shelves).flat());
-      assert.equal(await page.locator('main .project-visual svg').count(), actual.length);
+      assert.equal(await page.locator('#community-title').textContent(), '界隈部屋');
+      assert.equal(await page.locator('.closing, .closing-links').count(), 0);
+      assert.equal(await page.getByText('少し遊んで、ひとつ気づく。', { exact: false }).count(), 0);
+      assert.equal(await page.locator('main .project-visual svg').count(), actual.length - 2);
+      assert.deepEqual(await page.locator('main .project-visual--preview img').evaluateAll(images =>
+        images.map(img => [img.closest('a').getAttribute('href'), img.getAttribute('src')])
+      ), [['/bayshore', '/home-media/bayshore.webp'], ['/aquarium', '/home-media/aquarium.webp']]);
       assert.equal(await page.locator('main canvas, script[src]').count(), 0);
       assert.ok(requests.every(path => !path.startsWith('/api/')), 'home made an API request');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
@@ -93,6 +105,11 @@ test('home keeps the original design and one starting card per experience group'
       const section = await page.locator('#projects').boundingBox();
       const header = await page.locator('#siteHeader').boundingBox();
       assert.ok(section.y >= header.y + header.height - 1 && section.y < 200);
+      for (const preview of await page.locator('main .project-visual--preview img').all()) {
+        await preview.scrollIntoViewIfNeeded();
+        await preview.evaluate(img => img.decode());
+        assert.ok(await preview.evaluate(img => img.naturalWidth > 0));
+      }
       if (process.env.HOME_SCREENSHOTS_DIR && [375, 1440].includes(width)) {
         await mkdir(process.env.HOME_SCREENSHOTS_DIR, { recursive: true });
         await page.evaluate(() => { window.scrollTo(0, 0); });
@@ -120,15 +137,18 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
   await withPage({ viewport: { width: 320, height: 667 }, reducedMotion: 'reduce' }, async (page, go) => {
     await go('/');
     const leisure = page.locator('#leisureMenu');
+    const community = page.locator('#communityMenu');
     const annex = page.locator('#annexMenu');
     const summary = leisure.locator('summary');
     const leisureLinks = leisure.locator('a');
+    const communityLinks = community.locator('a');
     const annexLinks = annex.locator('a');
     assert.equal(await leisureLinks.first().isVisible(), false);
     assert.equal(await annexLinks.first().isVisible(), false);
     const routes = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
     assert.deepEqual(await routes(leisureLinks), ['/game', '/lab', '/travel', '/fortune']);
-    assert.deepEqual(await routes(annexLinks), ['/cutie', '/lexicon', '/coaching']);
+    assert.deepEqual(await routes(communityLinks), ['/coaching', '/lexicon']);
+    assert.deepEqual(await routes(annexLinks), ['/cutie']);
     async function assertVertical(links) {
       const boxes = await Promise.all((await links.all()).map(item => item.boundingBox()));
       for (const [i, box] of boxes.entries()) {
@@ -145,16 +165,19 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
     assert.equal(await leisureLinks.first().isVisible(), false);
     assert.equal(await summary.evaluate(node => document.activeElement === node), true);
     await summary.click();
-    await annex.locator('summary').click();
+    await community.locator('summary').click();
     assert.equal(await leisureLinks.first().isVisible(), false);
+    await assertVertical(communityLinks);
+    await annex.locator('summary').click();
+    assert.equal(await communityLinks.first().isVisible(), false);
     await assertVertical(annexLinks);
     await page.mouse.click(15, 150);
     assert.equal(await annexLinks.first().isVisible(), false);
-    await annex.locator('summary').click();
-    await annex.locator('a[href="/lexicon"]').click();
+    await community.locator('summary').click();
+    await community.locator('a[href="/lexicon"]').click();
     await page.waitForURL('**/lexicon');
-    assert.equal(await annex.locator('a[aria-current=page]').getAttribute('href'), '/lexicon');
-    assert.equal(await annexLinks.first().isVisible(), false);
+    assert.equal(await community.locator('a[aria-current=page]').getAttribute('href'), '/lexicon');
+    assert.equal(await communityLinks.first().isVisible(), false);
     await summary.click();
     await leisure.locator('a[href="/travel"]').click();
     await page.waitForURL('**/travel');
@@ -167,15 +190,18 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
   });
 });
 
-test('both category dropdowns still navigate with JavaScript disabled', async () => {
+test('all category dropdowns still navigate with JavaScript disabled', async () => {
   await withPage({ javaScriptEnabled: false, viewport: { width: 375, height: 667 } }, async (page, go) => {
     await go('/');
     await page.locator('#leisureMenu summary').click();
     await page.locator('#leisureMenu a[href="/fortune"]').click();
     await page.waitForURL('**/fortune');
-    await page.locator('#annexMenu summary').click();
-    await page.locator('#annexMenu a[href="/coaching"]').click();
+    await page.locator('#communityMenu summary').click();
+    await page.locator('#communityMenu a[href="/coaching"]').click();
     await page.waitForURL('**/coaching');
+    await page.locator('#annexMenu summary').click();
+    await page.locator('#annexMenu a[href="/cutie"]').click();
+    await page.waitForURL('**/cutie');
   });
 });
 
@@ -211,52 +237,64 @@ test('original routes and aliases remain available and themes are preserved', as
   });
 });
 
-test('home starts at the car and vehicle pages lead in the order car, train, plane', async () => {
+test('a single vehicle switch cycles from car to train to plane and back', async () => {
   await withPage({ javaScriptEnabled: false, viewport: { width: 320, height: 667 }, reducedMotion: 'reduce' }, async (page, go) => {
     await go('/');
     await page.locator('#vehicles a[href="/bayshore"]').click();
     await page.waitForURL('**/bayshore');
-    const route = page.locator('.vehicle-route');
-    async function assertOrder(current) {
-      assert.deepEqual(await route.locator('.route-step').allTextContents(), ['車', '電車', '飛行機']);
-      assert.equal(await route.locator('[aria-current=page]').textContent(), current);
-      assert.equal(await route.locator('a[aria-current]').count(), 0);
-      const links = await route.locator('a').all();
-      for (const link of links) {
-        const box = await link.boundingBox();
-        assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.height >= 44);
-      }
+    const change = page.getByRole('link', { name: '乗り物変更', exact: true });
+    for (const path of ['/train', '/flight', '/bayshore']) {
+      assert.equal(await page.locator('main .experience-switch').count(), 1);
+      assert.equal(await page.locator('.vehicle-route, .route-arrow').count(), 0);
+      assert.equal(await change.getAttribute('href'), path);
+      const box = await change.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.height >= 44);
+      await change.click();
+      await page.waitForURL(new URL(path, base).href);
     }
-    await assertOrder('車');
-    await route.locator('a[href="/train"]').click();
-    await page.waitForURL('**/train');
-    await assertOrder('電車');
-    await route.locator('a[href="/flight"]').click();
-    await page.waitForURL('**/flight');
-    await assertOrder('飛行機');
-    await route.locator('a[href="/bayshore"]').click();
-    await page.waitForURL('**/bayshore');
   });
 });
 
-test('the animal section starts at the aquarium and both observation pages link back', async () => {
+test('a single animal switch alternates the two observation pages and stays out of viewing mode', async () => {
   await withPage({ viewport: { width: 375, height: 667 } }, async (page, go) => {
     await go('/');
     await page.locator('#animals a[href="/aquarium"]').click();
     await page.waitForURL('**/aquarium');
-    const route = page.getByRole('navigation', { name: '動物コーナー' });
-    assert.equal(await route.locator('[aria-current=page]').textContent(), '水族館');
+    const change = page.getByRole('link', { name: '動物変更', exact: true });
+    assert.equal(await change.getAttribute('href'), '/shibuya');
+    assert.equal(await page.locator('main .experience-switch').count(), 1);
     await page.locator('#watch').click();
-    assert.equal(await route.isVisible(), false);
+    assert.equal(await change.isVisible(), false);
     await page.keyboard.press('Escape');
-    await route.locator('a[href="/shibuya"]').click();
+    await change.click();
     await page.waitForURL('**/shibuya');
-    assert.equal(await route.locator('[aria-current=page]').textContent(), '渋谷');
+    assert.equal(await change.getAttribute('href'), '/aquarium');
     await page.locator('#watch').click();
-    assert.equal(await route.isVisible(), false);
+    assert.equal(await change.isVisible(), false);
     await page.locator('#watch').click();
-    await route.locator('a[href="/aquarium"]').click();
+    await change.click();
     await page.waitForURL('**/aquarium');
+  });
+});
+
+test('the drone board is playable without a tutorial and help opens only when requested', async () => {
+  await withPage({ viewport: { width: 375, height: 667 } }, async (page, go) => {
+    await page.addInitScript(() => { Math.random = () => 0.25; });
+    await go('/game');
+    const rules = page.locator('#rules');
+    const battery = page.locator('#battery');
+    assert.equal(await page.locator('dialog[open]').count(), 0);
+    assert.equal(await page.locator('#board .cell').count(), 49);
+    assert.equal(await battery.textContent(), '⚡ 26');
+    await page.getByRole('button', { name: '右へ', exact: true }).click();
+    assert.equal(await battery.textContent(), '⚡ 25');
+    await page.getByRole('button', { name: '遊び方', exact: true }).click();
+    assert.equal(await rules.isVisible(), true);
+    await page.getByRole('button', { name: '探索に戻る', exact: true }).click();
+    assert.equal(await rules.isVisible(), false);
+    assert.equal(await battery.textContent(), '⚡ 25');
+    await page.reload();
+    assert.equal(await rules.isVisible(), false);
   });
 });
 
