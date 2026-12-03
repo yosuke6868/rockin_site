@@ -1,3 +1,4 @@
+import religionNotFound from './annex-assets/religion/404.html';
 import bayshore from './bayshore.html';
 import bayshoreCSS from './bayshore.css';
 import bayshoreJS from './bayshore-client.js';
@@ -346,6 +347,12 @@ export default {
       if(!env.CUTIE_VOTES)return json({error:'Voting unavailable'},503);
       try {return await env.CUTIE_VOTES.get(env.CUTIE_VOTES.idFromName('cutie-public-v1')).fetch(request)}
       catch {return json({error:'Voting unavailable'},503)}
+    }
+    if (url.pathname.startsWith('/religion/') && ['GET','HEAD'].includes(request.method)) {
+      return new Response(request.method === 'HEAD' ? null : religionNotFound, {
+        status: 404,
+        headers: {'Content-Type':'text/html; charset=utf-8','X-Content-Type-Options':'nosniff'},
+      });
     }
     return json({},404);
   }
