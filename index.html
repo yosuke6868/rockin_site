@@ -174,6 +174,30 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 @media(min-width:520px) and (max-width:800px){
  .projects .projects-grid--leisure{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Play Studio showcase uses a fixed night palette, independent of the home theme. */
+.studio-announce{display:inline-flex;align-items:center;gap:7px;color:var(--lime);font-size:.83rem;font-weight:780;text-decoration:none;margin-top:11px}
+.studio-announce i,.studio-reel-head i{display:inline-block;width:6px;height:6px;background:currentColor;box-shadow:0 0 10px currentColor;border-radius:50%}
+.studio-announce:is(:hover,:focus-visible){text-decoration:underline}
+.home-studio{--preview-tone:#ffbe94;display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.24fr);gap:0;margin:0 0 clamp(18px,4vw,32px);min-height:263px;background:#142538;color:#eef5f5;overflow:hidden;border:1px solid #94bfcc5b;border-radius:13px;isolation:isolate}
+.studio-copy{padding:clamp(14px,3vw,30px);background:radial-gradient(ellipse at 10% 15%,#2d5463,#142638 81%)}
+.studio-reel-head{font-size:.7rem;color:#b3ebdc;font-weight:840;letter-spacing:.14em}
+.studio-copy h3{font-size:clamp(1.41rem,4vw,2.45rem);line-height:1.19;letter-spacing:-.045em;margin:5px 0 6px}
+.studio-copy>p:not(.studio-reel-head){color:#ccdde1;font-size:.88rem;line-height:1.5}
+.studio-copy>a{display:inline-flex;align-items:center;min-height:44px;padding:4px 10px;margin-top:10px;color:#142e34;background:#c5f1e2;border-radius:7px;font-size:.84rem;font-weight:860;text-decoration:none}
+.studio-copy>a:is(:hover,:focus-visible){background:#effff9;color:#154a46}
+.studio-links{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.studio-links a{display:inline-flex;align-items:center;min-height:40px;padding:3px 6px;border:1px solid #a4d6cf5f;border-radius:6px;color:#d6ecee;font-size:.71rem;font-weight:770;text-decoration:none}
+.studio-links a:is(:hover,:focus-visible){background:#427279;color:white}
+.studio-reel{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 75% 10%,#90677d,#29455c 63%,#233243)}
+.studio-reel canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.studio-reel::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#13293f98,transparent 44%);pointer-events:none}
+.studio-reel-overlay{position:absolute;z-index:1;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;align-items:end;gap:4px}
+.studio-reel-overlay>div:first-child{padding:4px 7px;background:#152838e8;border:1px solid #b9e5df6e;border-radius:5px;line-height:1.35}
+.studio-reel-overlay span,.studio-reel-overlay strong{display:block}.studio-reel-overlay span{color:var(--preview-tone);font-size:.7rem;font-weight:790}.studio-reel-overlay strong{font-size:.85rem}
+.studio-reel-controls{display:flex;gap:4px}
+.studio-reel-controls button{display:grid;place-items:center;min-width:38px;min-height:38px;color:#d4eeea;background:#18374ae0;border:1px solid #b4dfd68c;border-radius:6px;cursor:pointer;font:800 .75rem/1 system-ui,sans-serif}
+.studio-reel-controls button[aria-pressed=true]{background:var(--preview-tone);color:#192d3c}
+@media(max-width:610px){.home-studio{grid-template-columns:1fr}.studio-copy{padding:12px}.studio-reel{aspect-ratio:2.03}.studio-copy h3{font-size:1.6rem}.studio-reel-controls button{min-width:40px;min-height:40px}}
 </style>
 </head>
 <body>
@@ -189,6 +213,7 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <h1 id="introTitle"><span>遊び心から、</span><span>次の<em>可能性</em>を。</span></h1>
 <p class="intro-text">「ちょっと面白そう」を、そのままにしない。<br>作って、試して、また育てる。<br>ここは、小さな挑戦が動き出す実験ラボ。</p>
 <div class="hero-actions"><a class="text-link" href="#philosophy">私たちの理念</a><a class="cta" href="#projects">プロジェクトを見る</a></div>
+<a class="studio-announce" href="/simulators"><i aria-hidden="true"></i> 新着10本 · 街のプレイスタジオ</a>
 </div>
 <figure class="artwork" aria-label="小さなアイデアが広がっていく様子を表した、テーマで変わる立体イラスト">
 <svg viewBox="0 0 600 600" role="img" aria-labelledby="artTitle"><title id="artTitle">好奇心のかたち</title>
@@ -224,6 +249,11 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <article class="value-row reveal"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="22" cy="30" r="17"/><circle cx="38" cy="30" r="17"/><path d="M24 30h12m-6-6v12"/></g></svg><h3>成果も、失敗も共有する。</h3><p>できたことだけでなく、迷った道も残す。<br>ひとつの発見を、誰かの次の一歩にしよう。</p></article>
 </section>
 <section class="projects" id="projects" tabindex="-1" aria-labelledby="projectsTitle"><div class="shell"><div class="section-kicker reveal"><span class="eyebrow">OUR PROJECTS</span><span>ここで生まれたもの</span></div><div class="section-top reveal"><h2 id="projectsTitle">知るだけでなく、<br>触ってみよう。</h2><p>記録することも、遊ぶことも、ひとつの実験。<br>気になったプロジェクトから、どうぞ。</p></div>
+<section class="home-studio" id="homeStudio" aria-labelledby="homeStudioTitle">
+<div class="studio-copy"><p class="studio-reel-head"><i aria-hidden="true"></i> &nbsp; PLAY STUDIO · 新着10本</p><h3 id="homeStudioTitle">街のプレイスタジオ</h3><p>深夜バスに乗る。港のゲートを開ける。山の上で星を追う。街のあちこちに、遊べる仕事を増やしました。</p><a href="/simulators">体験を選ぶ</a>
+<nav class="studio-links" aria-label="新着の体験を分類で探す"><a href="/simulators#drive">シミュレータ</a><a href="/simulators#operate">管制室</a><a href="/simulators#play">ミニゲーム</a><a href="/simulators#study">観察・実験</a></nav></div>
+<div class="studio-reel"><canvas id="homePreview" width="780" height="420" aria-hidden="true"></canvas><div class="studio-reel-overlay"><div><span id="homePreviewCategory">管制室</span><strong id="homePreviewTitle">港のガントリークレーン</strong></div><div class="studio-reel-controls" aria-label="プレビュー選択"><button type="button" aria-label="港のクレーンのプレビュー" aria-pressed="true">01</button><button type="button" aria-label="熱気球のプレビュー" aria-pressed="false">02</button><button type="button" aria-label="天文台のプレビュー" aria-pressed="false">03</button></div></div></div>
+</section>
 <div class="project-shelf entry-shelves" id="experiences" tabindex="-1" role="group" aria-label="体験">
 <section class="project-shelf" id="vehicles" aria-labelledby="vehicles-title">
 <div class="shelf-heading"><h3 id="vehicles-title">乗り物コーナー</h3><p>首都高、電車、空と海から街を眺める。</p></div>
@@ -288,4 +318,5 @@ body{isolation:isolate;--home-motif-size:240px 90px}
  addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(update)},{passive:true});addEventListener('resize',update);motion();
 })();
 </script>
+<script type="module" src="/sim-lab-home.js"></script>
 </body></html>
