@@ -510,7 +510,8 @@ test('Worker and observation link serve the separate walk without replacing the 
  assert.match(html,/href="\/shibuya\/walk">一人称で歩く/);
  assert.match(html,/id="street"/);
  assert.match(worker,/url\.pathname==='\/shibuya\/walk'/);
- for(const p of ['world','mesh','render','software'])assert.ok(config.rules.some(r=>r.globs.includes('**/shibuya-walk-'+p+'.mjs')));
+ for(const p of ['input','world','mesh','render','software'])assert.ok(config.rules.some(r=>r.globs.includes('**/shibuya-walk-'+p+'.mjs')));
+ assert.match(worker,/'\/shibuya-walk-input\.mjs':\[walkInput/);
  assert.match(read('shibuya-walk.html'),/id="fullScreen"/);
  assert.match(read('shibuya-walk.html'),/href="\/shibuya\/walk.webmanifest"/);
  assert.match(worker,/start_url:'\/shibuya\/walk',scope:'\/shibuya\/',display:'standalone'/);

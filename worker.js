@@ -42,6 +42,7 @@ import shibuya from './shibuya.html';
 import walkPage from './shibuya-walk.html';
 import walkCSS from './shibuya-walk.css';
 import walkClient from './shibuya-walk-client.js';
+import walkInput from './shibuya-walk-input.mjs';
 import walkWorld from './shibuya-walk-world.mjs';
 import walkMesh from './shibuya-walk-mesh.mjs';
 import walkRender from './shibuya-walk-render.mjs';
@@ -94,6 +95,7 @@ const homePreviews = {
 const walkAssets = {
   '/shibuya-walk.css':[walkCSS,'text/css'],
   '/shibuya-walk.js':[walkClient,'text/javascript'],
+  '/shibuya-walk-input.mjs':[walkInput,'text/javascript'],
   '/shibuya-walk-world.mjs':[walkWorld,'text/javascript'],
   '/shibuya-walk-mesh.mjs':[walkMesh,'text/javascript'],
   '/shibuya-walk-render.mjs':[walkRender,'text/javascript'],

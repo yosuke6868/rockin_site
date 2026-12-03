@@ -27,7 +27,9 @@ export function compileStage(spec) {
 }
 
 export function startRun(stage) {
-  return {a: stage.starts[0], b: stage.starts[1], phase: 0, link: 0, turns: 0};
+  const run = {a: stage.starts[0], b: stage.starts[1], phase: 0, link: 0, turns: 0};
+  if (Number.isInteger(stage.pulseLimit)) run.pulsesLeft = stage.pulseLimit;
+  return run;
 }
 
 export function outcome(stage, run) {
@@ -39,14 +41,16 @@ export function transition(stage, run, dir) {
   if (run.link === stage.links || !Number.isInteger(dir) || dir < 0 || dir >= ACTIONS.length) return run;
   let {a, b, phase, link, turns} = run;
   if (dir === 4) {
-    if (!stage.phased) return run;
+    if (!stage.phased || run.pulsesLeft === 0) return run;
   } else {
     a = stage.movements[0][phase][a][dir];
     b = stage.movements[1][phase][b][dir];
     if (a === run.a && b === run.b) return run;
   }
   if (a === stage.targets[link][0] && b === stage.targets[link][1]) link++;
-  return {a, b, phase: stage.phased ? 1 - phase : 0, link, turns: turns + 1};
+  const next = {a, b, phase: stage.phased ? 1 - phase : 0, link, turns: turns + 1};
+  if (run.pulsesLeft !== undefined) next.pulsesLeft = run.pulsesLeft - Number(dir === 4);
+  return next;
 }
 
 export function move(stage, run, dir) {
@@ -91,6 +95,14 @@ export const STAGES = [
     maps: [
       ['#......', '.###.#.', '...1-2-', '4..+#..', '.#..##-', '#..S+..', '..+.3.#'],
       ['-+.13##', '-.#####', '.####+.', '-..#...', '#......', '###....', '4S.+2.#'],
+    ],
+  },
+  {
+    id: 'singularity', name: '特異点封鎖区', difficulty: '最高難度', links: 4, budget: 73, par: 72, pulseLimit: 1,
+    brief: 'パルスは全区画で1回だけ。各リンクを急ぎすぎると、後半に必要な1回を失う。',
+    maps: [
+      ['#......', '.###.#.', '...1-2-', '4..+#..', '.#..##+', '#..S+..', '..+.3.#'],
+      ['-+.13##', '-.#####', '.####+.', '-..#.#.', '#......', '#+#....', '4S.+2.-'],
     ],
   },
 ].map(compileStage);
