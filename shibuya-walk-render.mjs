@@ -1,4 +1,4 @@
-import {eyeHeight,verticalTan,terrain,phaseOf,carPose,posedPedestrian} from './shibuya-walk-world.mjs';
+import {eyeHeight,verticalTan,terrain,phaseOf,carPose,posedPedestrian,pedestrianRig,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
 import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
 const vs=`
 attribute vec3 aPosition;
@@ -8,18 +8,28 @@ attribute vec2 aFlags;
 attribute vec3 aNormal;
 uniform vec3 uEye,uRight,uUp,uForward,uOrigin,uTint;
 uniform vec2 uRotation,uTan;
-uniform float uScale,uStride,uLean;
+uniform float uScale,uLean;
+uniform vec4 uLegs,uArms;
 varying vec3 vTint,vScene,vNormal;
 varying vec2 vUv,vFlags;
 varying float vDepth;
+void joint(inout vec3 p,inout vec3 n,float pivot,float angle,float weight){
+ mat2 r=mat2(cos(angle),sin(angle),-sin(angle),cos(angle));
+ p.yz=mix(p.yz,r*vec2(p.y-pivot,p.z)+vec2(pivot,0.0),weight);
+ n.yz=mix(n.yz,r*n.yz,weight);
+}
 void main(){
  vec3 p=aPosition,n=aNormal;
- if(aFlags.y>.36&&aFlags.y<.42){
-  bool leg=aFlags.y>.39;
-  float t=uStride*sign(p.x)*(leg?.39:-.43)-(leg?0.0:uLean*1.60),pivot=leg?.84:1.29;
-  mat2 r=mat2(cos(t),sin(t),-sin(t),cos(t));
-  p.yz=r*vec2(p.y-pivot,p.z)+vec2(pivot,0.0);
-  n.yz=r*n.yz;
+ if(aFlags.y>.36&&aFlags.y<.425){
+  float base=p.y,side=step(0.0,p.x);
+  if(aFlags.y>.395){
+   float hip=mix(uLegs.x,uLegs.y,side),knee=mix(uLegs.z,uLegs.w,side);
+   if(aFlags.y>.406)joint(p,n,.113,-hip-knee,1.0);
+   joint(p,n,.489,knee,clamp((.549-base)/.12,0.0,1.0));joint(p,n,.865,hip,1.0);
+  }else{
+   float shoulder=mix(uArms.x,uArms.y,side),elbow=mix(uArms.z,uArms.w,side);
+   joint(p,n,.984,elbow,clamp((1.029-base)/.09,0.0,1.0));joint(p,n,1.234,shoulder,1.0);
+  }
  }
  float le=max(0.0,p.y-.29)*uLean;
  p.z-=le*.68;p.x+=le*.32;
@@ -196,7 +206,7 @@ function buffer(gl,values){
 export function createWalkRenderer(canvas){
  const g=canvas.getContext('webgl',{alpha:false,depth:true,antialias:true,stencil:false,powerPreference:'high-performance'});
  if(!g)return null;
- const scene=program(g,vs,fs,['uAtlas','uReflection','uViewPx','uMirror','uHasReflection','uLight','uTime','uEye','uRight','uUp','uForward','uOrigin','uTint','uRotation','uTan','uScale','uStride','uLean','uCarLight[0]'],['aPosition','aColor','aUv','aFlags','aNormal']);
+ const scene=program(g,vs,fs,['uAtlas','uReflection','uViewPx','uMirror','uHasReflection','uLight','uTime','uEye','uRight','uUp','uForward','uOrigin','uTint','uRotation','uTan','uScale','uLegs','uArms','uLean','uCarLight[0]'],['aPosition','aColor','aUv','aFlags','aNormal']);
  const sky=program(g,skyVS,skyFS,['uLight','uYaw','uPitch','uTan','uMirror'],['aPoint']);
  const skyBuffer=buffer(g,quad);
  const tex=g.createTexture(),atlas=makeAtlas(canvas.ownerDocument);
@@ -231,7 +241,7 @@ export function createWalkRenderer(canvas){
   return mirrorOK;
  }
  const load=mesh=>({b:buffer(g,mesh.data),count:mesh.data.length/VERTEX_FLOATS});
- const city=load(buildCityMesh()),people=Array.from({length:4},(_,i)=>load(pedestrianMesh(true,i))),crowd=load(pedestrianMesh(false));
+ const city=load(buildCityMesh()),people=Array.from({length:2},(_,lod)=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>load(pedestrianMesh(Boolean(lod),i))));
  const cars=Array.from({length:3},(_,i)=>[load(carMesh(i===1,false,i===2)),load(carMesh(i===1,true,i===2))]);
  const shoeShadow=load(contactMesh()),carShadow=load(contactMesh(true));
  const lights={red:load(lampMesh('#ff757c')),green:load(lampMesh('#81f8bd')),amber:load(lampMesh('#ffd68b'))};
@@ -244,10 +254,12 @@ export function createWalkRenderer(canvas){
   for(const [a,n,o] of layout)if(scene.at[a]>=0)g.vertexAttribPointer(scene.at[a],n,g.FLOAT,false,VERTEX_FLOATS*4,o*4);
   bound=m;
  }
- function object(m,x,y,z,yaw=0,scale=1,c=null,stride=0,lean=0){
+ const neutral=new Float32Array(4);
+ function object(m,x,y,z,yaw=0,scale=1,c=null,rig=null){
   geometry(m);
   g.uniform3f(u.uOrigin,x,y,z);g.uniform2f(u.uRotation,Math.sin(yaw),Math.cos(yaw));
-  g.uniform1f(u.uScale,scale);g.uniform1f(u.uStride,stride);g.uniform1f(u.uLean,lean);
+  g.uniform1f(u.uScale,scale);g.uniform4fv(u.uLegs,rig?.legs??neutral);g.uniform4fv(u.uArms,rig?.arms??neutral);
+  g.uniform1f(u.uLean,rig?.lean??0);
   if(c)g.uniform3f(u.uTint,c[0],c[1],c[2]);else g.uniform3f(u.uTint,1,1,1);
   g.drawArrays(g.TRIANGLES,0,m.count);
  }
@@ -287,7 +299,7 @@ export function createWalkRenderer(canvas){
   }
   for(const [i,o] of s.people.entries()){
    const a=posedPedestrian(o,s.time),d=Math.hypot(a.x-p.x,a.z-p.z);
-   if(d>=.37&&onScreen(a,d>42&&i%2?58:94))vp.push({o,a,d,i});
+   if(d>=.37&&onScreen(a,d>42&&i%2?58:94))vp.push({o,a,d,i,rig:pedestrianRig(o,i,motion,a.recoil)});
   }
   const beams=new Float32Array(16);
   if(light<.8){
@@ -302,6 +314,10 @@ export function createWalkRenderer(canvas){
    for(const {o,a,d} of vc)if(d<46){
     object(cars[o.taxi?2:o.van?1:0][0],a.x,terrain(a.x,a.z)+.078,a.z,a.yaw,1,tint(o.taxi?'#d7b871':o.color));
    }
+   const mirroredPeople=vp.filter(v=>v.d<25).sort((a,b)=>a.d-b.d).slice(0,12);
+   for(const {o,a,i,rig} of mirroredPeople){
+    object(people[0][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+.066+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
+   }
   }
   setup(null,canvas.width,canvas.height,false);
   g.uniform4fv(u['uCarLight[0]'],beams);object(city,0,0,0);
@@ -313,10 +329,8 @@ export function createWalkRenderer(canvas){
    const taxi=o.taxi;
    object(cars[taxi?2:o.van?1:0][Number(d<33)],a.x,terrain(a.x,a.z)+.078,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
   }
-  for(const {o,a,d,i} of vp){
-   const wait=a.recoil>.01||o.onCross&&(o.p<=0||o.p>=o.path.length);
-   const stride=motion&&!wait?Math.sin(o.p*4.7+i*.36):0;
-   object(d<24?people[i%people.length]:crowd,a.x,terrain(a.x,a.z)+.066,a.z,a.yaw,o.scale,tint(o.color),stride,motion?a.recoil:0);
+  for(const {o,a,d,i,rig} of vp){
+   object(people[Number(d<17)][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+.066+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
   }
   const phase=phaseOf(s);
   for(const a of SIGNALS)if(onScreen(a,122)){

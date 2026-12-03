@@ -204,6 +204,64 @@ export function personPose(o){
  const v=positionOn(o.path,reverse?o.path.length-o.p:o.p);
  return {x:v.x+Math.cos(v.yaw)*o.layer,z:v.z-Math.sin(v.yaw)*o.layer,yaw:v.yaw+(reverse?Math.PI:0)};
 }
+export const PEDESTRIAN_LOOKS=8;
+// Local model-space joint heights, shared by the software rig and the mesh.
+export const WALK_JOINTS=Object.freeze({hip:.865,knee:.489,ankle:.113,shoulder:1.234,elbow:.984});
+const RIG_ZERO=Object.freeze([0,0,0,0]);
+const RIG_NEUTRAL=Object.freeze({legs:RIG_ZERO,arms:RIG_ZERO,offset:0,lean:0});
+function solveLeg(delta,z){
+ const a=WALK_JOINTS.hip-WALK_JOINTS.knee,b=WALK_JOINTS.knee-WALK_JOINTS.ankle;
+ const d=Math.min(a+b,Math.hypot(delta,z)),k=Math.acos(clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
+ return [Math.atan2(-z,delta)-Math.atan2(b*Math.sin(k),a+b*Math.cos(k)),k];
+}
+export function pedestrianRig(o,index,motion,recoil){
+ if(!motion)return RIG_NEUTRAL;
+ if(recoil>.01)return {legs:RIG_ZERO,arms:[-.30-recoil*.58,-.37-recoil*.64,-.52-recoil*.55,-.57-recoil*.49],offset:-recoil*.06,lean:recoil};
+ if(o.onCross&&(o.p<=0||o.p>=o.path.length))return RIG_NEUTRAL;
+ const cycle=1.01+.035*(index%5),phase=(o.p/cycle+index*.173)%1;
+ const foot=s=>{
+  const stance=.59,step=cycle*stance*.5,swing=(s-stance)/(1-stance),swinging=s>=stance;
+  const z=swinging?step*(2*smooth(swing)-1):step*(1-2*s/stance);
+  const lift=swinging?.106*Math.sin(Math.PI*swing)**1.21:0;
+  return {z,lift};
+ };
+ const l=foot(phase),r=foot((phase+.5)%1),length=WALK_JOINTS.hip-WALK_JOINTS.ankle;
+ // A nearly straight stance leg lifts the hips over the planted foot, then
+ // the root lowers for double support. Use both reaches to keep it continuous.
+ const reach=f=>f.lift+Math.sqrt(Math.max(.1,(length-.008)**2-f.z*f.z));
+ const root=Math.min(reach(l),reach(r)),offset=root-length;
+ const left=solveLeg(root-l.lift,l.z),right=solveLeg(root-r.lift,r.z),arm=Math.cos(phase*2*Math.PI-.15)*.32;
+ const reserved=index%8===1||index%8===6,amplitude=reserved?.65:1;
+ return {legs:[left[0],right[0],left[1],right[1]],arms:[arm*amplitude-.03,-arm*amplitude-.03,-.17-Math.max(0,-arm)*.47,-.17-Math.max(0,arm)*.47],offset,lean:0};
+}
+export function preparePedestrianRig(rig){
+ if(rig===RIG_NEUTRAL)return null;
+ const yz=(a,p)=>[Math.cos(a),Math.sin(a),p];
+ const {hip,knee,ankle,shoulder,elbow}=WALK_JOINTS;
+ return {
+  leg:[0,1].map(i=>[yz(rig.legs[i],hip),yz(rig.legs[i+2],knee),yz(-rig.legs[i]-rig.legs[i+2],ankle)]),
+  arm:[0,1].map(i=>[yz(rig.arms[i],shoulder),yz(rig.arms[i+2],elbow)]),
+ };
+}
+export function bendPedestrianYZ(y,z,part,right,chains,out=[0,0]){
+ if(chains&&part>.36&&part<.425){
+  const side=right?1:0,base=y,leg=part>.395;
+  const rotations=leg?chains.leg[side]:chains.arm[side];
+  if(leg&&part>.406){
+   const [c,s,p]=rotations[2],v=y-p;
+   y=p+c*v-s*z;z=s*v+c*z;
+  }
+  const joint=leg?WALK_JOINTS.knee:WALK_JOINTS.elbow,feather=leg?.06:.045;
+  const w=clamp((joint+feather-base)/(2*feather),0,1);
+  if(w>0){
+   const [c,s,p]=rotations[1],v=y-p;
+   y+=(p+c*v-s*z-y)*w;z+=(s*v+c*z-z)*w;
+  }
+  const [c,s,p]=rotations[0],v=y-p;
+  y=p+c*v-s*z;z=s*v+c*z;
+ }
+ out[0]=y;out[1]=z;return out;
+}
 // Fictional, non-injury arcade action. A swing resolves once and never
 // targets through a facade. Reactions are visual and return to the path.
 export const SWING_TIME=.36,SWING_COOLDOWN=.58;
