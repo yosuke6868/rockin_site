@@ -160,6 +160,35 @@ export function makeAtlas(doc){
   for(let h=32;h<=111;h+=12)fill(0,h,128,.9,'#c7a17e52');
   fill(2,19,124,.7,'#afc0c34f');
  });
+ // Feathered, self-contained effects atlas. Alpha is used by both renderers.
+ const spot=(x,y,w,h,stops)=>{
+  g.save();g.translate(x,y);g.scale(w,h);
+  const shade=g.createRadialGradient?.(0,0,0,0,0,1)??g.createLinearGradient(-1,0,1,0);
+  for(const [at,ink] of stops)shade.addColorStop(at,ink);
+  fill(-1,-1,2,2,shade);g.restore();
+ };
+ cell(60,()=>{
+  spot(64,78,52,47,[[0,'#ff7b24bf'],[.52,'#ed330e70'],[1,'#e1280f00']]);
+  const edge=[[0,'#fff4bd'],[.28,'#ffd34af8'],[.56,'#ff781be8'],[.8,'#d9310c8a'],[1,'#c3290a00']];
+  spot(58,64,30,56,edge);spot(80,78,25,45,edge);spot(46,85,24,37,edge);
+  spot(64,92,36,30,[[0,'#ffffff'],[.4,'#fff5bfeb'],[.72,'#ffbc3554'],[1,'#ffad2600']]);
+ });
+ cell(61,()=>{
+  const coal=[[0,'#202631d3'],[.37,'#252e3ad6'],[.7,'#3338468f'],[1,'#41465400']];
+  spot(59,67,54,51,coal);spot(45,48,38,39,coal);spot(83,54,39,36,coal);spot(76,83,42,34,coal);
+  spot(63,46,31,22,[[0,'#71808c4d'],[.6,'#5f657026'],[1,'#67788c00']]);
+ });
+ cell(62,()=>{
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3;
+   spot(64+Math.sin(a)*22,64+Math.cos(a)*19,41,38,[[0,'#fff7b5fc'],[.27,'#ffbd5fe8'],[.61,'#f76a20b0'],[.84,'#e92c184e'],[1,'#a6231400']]);
+  }
+  spot(64,64,40,40,[[0,'#fffff9'],[.52,'#fffab2dc'],[.78,'#ff9c3e5f'],[1,'#ff9b3100']]);
+ });
+ cell(63,()=>{
+  spot(64,64,54,35,[[0,'#defbfff4'],[.28,'#c8f1ffcd'],[.67,'#72b9db58'],[1,'#55afdc00']]);
+  spot(54,53,37,29,[[0,'#f3ffffff'],[.53,'#e5fdff78'],[1,'#a2d7f000']]);
+ });
  return c;
 }
 export function addPhotographicSurfaces(atlas,onReady){
@@ -252,10 +281,10 @@ function geometry(m,b,distant=false){
  // The mass extends below the inclined pavement so no gap appears on uphill streets.
  m.box(x,base-5.0,z,w,h+5.0,d,distant?'#526a83':'#394f69',{em:.11});
  if(distant){
-  m.wallZ(x,z-.012,base,w,h,glass,.58,0,false,'#aeb6c9');
-  m.wallZ(x,z+d+.012,base,w,h,glass,.41,0,true,'#939fb4');
-  m.wallX(x+w+.012,z,base,d,h,glass,.49,0,true,'#a5b2c2');
-  m.wallX(x-.012,z,base,d,h,glass,.44,0,false,'#a7b4bf');
+  m.wallZ(x,z-.012,base,w,h,glass,.58,11,false,'#aeb6c9');
+  m.wallZ(x,z+d+.012,base,w,h,glass,.41,11,true,'#939fb4');
+  m.wallX(x+w+.012,z,base,d,h,glass,.49,11,true,'#a5b2c2');
+  m.wallX(x-.012,z,base,d,h,glass,.44,11,false,'#a7b4bf');
   return;
  }
  let hc=Math.max(1,Math.round((h-4)/12)),wc=Math.max(1,Math.round(w/9.8)),dc=Math.max(1,Math.round(d/10));
@@ -263,12 +292,12 @@ function geometry(m,b,distant=false){
  for(let row=0;row<hc;row++){
   const y=base+4+row*step;
   for(let i=0;i<wc;i++){
-   m.wallZ(x+i*w/wc,z-.023,y,w/wc,step,glass,.64,0,false,tint);
-   m.wallZ(x+i*w/wc,z+d+.024,y,w/wc,step,glass,.50,0,true,'#adbbcd');
+   m.wallZ(x+i*w/wc,z-.023,y,w/wc,step,glass,.64,11,false,tint);
+   m.wallZ(x+i*w/wc,z+d+.024,y,w/wc,step,glass,.50,11,true,'#adbbcd');
   }
   for(let i=0;i<dc;i++){
-   m.wallX(x-.025,z+i*d/dc,y,d/dc,step,glass,.48,0,false,'#a4bdca');
-   m.wallX(x+w+.023,z+i*d/dc,y,d/dc,step,glass,.53,0,true,tint);
+   m.wallX(x-.025,z+i*d/dc,y,d/dc,step,glass,.48,11,false,'#a4bdca');
+   m.wallX(x+w+.023,z+i*d/dc,y,d/dc,step,glass,.53,11,true,tint);
   }
   if(seed%3!==1)m.box(x-.07,y-.31,z-.075,w+.14,.28,d+.15,'#a0acb9',{em:.24});
  }
@@ -969,11 +998,69 @@ export function carDamageParticleMesh(kind){
   const ink={kind:8,em:2.05};
   m.box(-.022,-.027,-.065,.044,.054,.13,'#ffbc54',ink);
   m.box(-.013,-.018,-.125,.026,.039,.134,'#ff8150',{kind:8,em:1.22});
+ }else if(kind==='shard'){
+  m.box(-.16,-.030,-.11,.33,.065,.24,'#a1a5ae',{kind:5,em:.13});
+  m.box(-.11,.024,-.05,.17,.018,.11,'#404a55',{kind:5.42,em:.13});
  }else{
-  oval(m,0,0,0,.28,.22,.27,'#41484e',{rows:4,sides:9,em:.15});
-  oval(m,-.18,-.08,-.035,.20,.16,.19,'#343b42',{rows:4,sides:8,em:.14});
-  oval(m,.13,.105,.09,.18,.13,.17,'#52595d',{rows:4,sides:8,em:.16});
+  const [tile,w,h,ink]=({fire:[60,.83,1.10,'#ffffff'],core:[60,.54,.74,'#fffac3'],
+   smoke:[61,1.11,.99,'#ffffff'],blast:[62,1.29,1.16,'#ffffff'],water:[63,.62,.24,'#ffffff'],flare:[62,.62,.57,'#fc4658']})[kind];
+  m.quad([-w,h,0],[w,h,0],[w,-h,0],[-w,-h,0],ink,{tile,kind:10,em:1});
  }
+ return m;
+}
+export function emergencyVehicleMesh(role){
+ const fire=role==='fire',m=carMesh(fire,false);
+ const data=m.data;
+ for(let i=0;i<data.length;i+=VERTEX_FLOATS)if(data[i+9]===5){
+  const y=data[i+1],f=(data[i+3]+data[i+4]+data[i+5])/3;
+  const color=fire?[.84,.14,.13]:y<.755?[.13,.18,.24]:[.98,1,1.01];
+  for(let j=0;j<3;j++)data[i+3+j]=f*color[j];
+ }
+ if(fire){
+  m.box(-.973,1.0,-2.51,1.946,1.05,2.66,'#bc302d',{em:.17});
+  m.box(-.99,2.04,-2.57,1.98,.09,2.76,'#85898d',{kind:5.23,em:.15});
+  for(const side of [-1,1]){
+   for(const z of [-2.36,-1.17]){
+    const x=side>0?.97:-.995;
+    m.box(x,1.09,z,.026,.80,1.04,'#7d8286',{kind:5.23,em:.12});
+    for(let j=0;j<11;j++)m.box(x+side*.009,1.14+j*.064,z+.033,.026,.014,.969,'#474d53',{em:.13});
+   }
+   m.box(side*.97-.012,.72,-2.49,.033,.105,2.65,'#ece2cb',{em:.43});
+   m.box(side*.78-.038,2.13,-2.47,.076,.08,2.48,'#b6bdc3',{kind:5.23,em:.13});
+  }
+  for(let k=0;k<8;k++)m.box(-.75,2.143,-2.37+k*.31,1.5,.045,.045,'#a7afb5',{kind:5.23});
+  m.box(-.65,.48,-2.64,1.30,.15,.14,'#c9cbd0',{kind:5.23,em:.19});
+  m.box(-.38,1.06,-2.57,.76,.77,.13,'#8a8c8b',{kind:5.23,em:.10});
+ }
+ const top=fire?1.946:1.388,front=fire?.53:-.04;
+ m.box(-.47,top,front-.12,.94,.11,.245,'#293745',{em:.15});
+ return m;
+}
+export function emergencyBeaconMesh(role){
+ const m=new Mesh(),fire=role==='fire',y=fire?2.09:1.527,z=fire?.53:-.04;
+ for(const s of [-1,1])oval(m,s*.31,y,z,.169,.073,.112,'#ff303c',{rows:4,sides:12,kind:8,em:2.6});
+ if(fire)for(const s of [-1,1])oval(m,s*.72,2.18,-2.42,.108,.067,.090,'#fa3d47',{rows:4,sides:10,kind:8,em:2.35});
+ return m;
+}
+export function emergencyCrewMesh(role){
+ const m=pedestrianMesh(false,0),fire=role==='fire';
+ const data=m.data;
+ for(let i=0;i<data.length;i+=VERTEX_FLOATS){
+  const y=data[i+1],kind=data[i+9];
+  if(y<.165||y>1.37||kind===.38&&y<.821)continue;
+  const f=.59+(data[i+3]+data[i+4]+data[i+5])*.33;
+  const highVis=fire&&(Math.abs(y-1.146)<.018||Math.abs(y-.31)<.02);
+  const ink=highVis?[.87,.91,.51]:fire?[.88,.41,.13]:[.18,.26,.39];
+  for(let c=0;c<3;c++)data[i+3+c]=ink[c]*f;
+ }
+ oval(m,0,1.647,.019,.125,.045,.141,fire?'#ffd37d':'#253042',{rows:3,sides:10,em:.22});
+ oval(m,0,1.666,-.013,.105,fire?.069:.042,.113,fire?'#e99232':'#34465c',{rows:4,sides:10,em:.20});
+ const stripe=fire?'#f3df73':'#95aac0';
+ for(const y of (fire?[1.089,1.155]:[1.168])){
+  m.quad([-.187,y,.153],[.187,y,.153],[.185,y+.025,.152],[-.185,y+.025,.152],stripe,{em:fire?.42:.20});
+  m.quad([.189,y,-.143],[-.189,y,-.143],[-.190,y+.025,-.143],[.190,y+.025,-.143],stripe,{em:fire?.42:.20});
+ }
+ if(fire)m.box(-.081,.99,-.211,.162,.32,.091,'#68707a',{kind:5.42,em:.15});
  return m;
 }
 export function lampMesh(c){
