@@ -253,7 +253,7 @@ test('three aimed punches break one car, and leave a solid wreck and barricades 
  assert.equal(swingFocus(p,s)?.actor,car);
  const hit=()=>{
   assert.ok(beginSwing(p,s.time));assert.equal(resolveSwing(p,s),null);
-  tick(s,.135);const result=resolveSwing(p,s);assert.equal(resolveSwing(p,s),null);return result;
+  tick(s,.09);const result=resolveSwing(p,s);assert.equal(resolveSwing(p,s),null);return result;
  };
  assert.equal(hit(),'car');assert.equal(car.damage.hits,1);assert.ok(carStoppedByPunch(car,s.time));
  assert.equal(carDamageEffects(car,s.time).filter(e=>e.type==='spark').length,6);
@@ -357,7 +357,7 @@ test('both emergency vehicles can be damaged and destroyed without dispatching a
  assert.deepEqual(emergencyVehicles(s).map(a=>[a.role,a.x,a.z]),snapshot);
  assert.ok(emergencyVehicles(s).every(a=>carDamageEffects(a.actor,s.time,true,a).length===0));
 });
-test('fast taps buffer two punches on a slow frame and wreck a car in under six tenths of a second',()=>{
+test('fast taps buffer two punches and wreck a car in under half a second',()=>{
  const s=newTraffic(),car={lane:0,axis:'ns',sign:1,offset:-2.7,p:-13.5,speed:0};
  s.cars=[car];s.people=[];
  const p=newWalker({x:-.98,z:-12.1,yaw:-Math.PI/2,pitch:-.17}),hits=[];
@@ -369,7 +369,7 @@ test('fast taps buffer two punches on a slow frame and wreck a car in under six 
   drainSwing(p,s.time);
  }
  assert.deepEqual(hits.map(h=>h[0]),['car','car','break']);
- assert.ok(hits[2][1]<.60&&hits[1][1]-hits[0][1]>.19);
+ assert.ok(hits[2][1]<.50&&hits[1][1]-hits[0][1]>=SWING_COOLDOWN-.012);
  tick(s,.22);assert.equal(drainSwing(p,s.time),false);assert.equal(resolveSwing(p,s),null);
 });
 test('a traffic impact attracts a sidewalk crowd without making an ordinary crash a permanent closure',()=>{
