@@ -2,12 +2,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
+import {analyze, enumerate, withoutTwoTurnReturns} from '../scripts/analyze-phase-lock.mjs';
 import {STAGES, compileStage, move, outcome, restore, startRun, transition} from '../phase-lock.mjs';
 
 function shortest(stage, dirs = [4, 0, 1, 2, 3]) {
   // BFS on both positions, gate phase and completed links. Never prune by turn budget.
   const first = startRun(stage);
-  const key = r => [r.a, r.b, r.phase, r.link].join('/');
+  const key = r => [r.a, r.b, r.phase, r.link, r.pulsesLeft].join('/');
   const queue = [{run: first, path: ''}];
   const seen = new Set([key(first)]);
   for (let i = 0; i < queue.length; i++) {
@@ -52,9 +53,13 @@ test('all boards are valid and shortest solutions prove the display targets and 
     assert.equal(outcome(shortStage, short), 'out', 'one turn below the minimum cannot win');
     assert.equal(move(shortStage, short, Number(path.at(-1))), short);
   }
-  assert.deepEqual(depths, [8, 34, 77]);
-  assert.equal(STAGES.at(-1).budget - depths.at(-1), 2);
-  assert.equal(shortest(STAGES.at(-1), [0, 1, 2, 3]).length, 81, 'the final budget forces a pulse');
+  assert.deepEqual(depths, [8, 34, 77, 72]);
+  const zero = STAGES.find(stage => stage.id === 'zero');
+  const challenge = STAGES.find(stage => stage.id === 'singularity');
+  assert.equal(zero.budget, 79);
+  assert.equal(challenge.budget, 73);
+  assert.equal(shortest(zero, [0, 1, 2, 3]).length, 81, 'zero requires a pulse');
+  assert.equal(shortest(challenge, [0, 1, 2, 3]).length, 76, 'the challenge requires its only pulse');
 });
 
 test('horizontal mirror, blocked moves and pulse are deterministic and do not mutate snapshots', () => {
@@ -99,6 +104,58 @@ test('replay provides exact undo state and discards invalid, blocked or overlong
   assert.equal(restore(intro, '4').moves, '');
 });
 
+test('independent map parser agrees with the gameplay engine on every reachable state and input', () => {
+  for (const stage of STAGES) {
+    enumerate(stage, {check(s, direction, expected) {
+      const run = {a:s.a, b:s.b, phase:s.p, link:s.k, turns:s.depth};
+      if (stage.pulseLimit !== undefined) run.pulsesLeft = stage.pulseLimit - s.q;
+      const next = transition(stage, run, direction);
+      if (!expected) {
+        assert.equal(next, run, stage.id);
+      } else {
+        const want = [expected.a, expected.b, expected.p, expected.k, s.depth + 1];
+        if (stage.pulseLimit !== undefined) want.push(stage.pulseLimit - expected.q);
+        assert.deepEqual(Object.values(next), want, stage.id);
+      }
+    }});
+  }
+});
+
+test('exact branch counts distinguish tight budgets from lookahead across checkpoints', () => {
+  const zero = STAGES.find(stage => stage.id === 'zero');
+  const zGraph = enumerate(zero);
+  const z = analyze(zero, zGraph);
+  assert.deepEqual(z.lengths, {77:'3168', 78:'12672', 79:'5185152'});
+  assert.equal(z.reachableUnboundedOut, 0);
+  assert.deepEqual(withoutTwoTurnReturns(zGraph, 79), {77:'3168', 78:'12672', 79:'4582032'});
+  assert.deepEqual([z.timed.viable, z.timed.options, z.timed.singleAmongChoices, z.timed.branching],
+    [1810, 3980, 478, 942]);
+
+  const stage = STAGES.find(stage => stage.id === 'singularity');
+  const s = analyze(stage);
+  assert.deepEqual(s.lengths, {72:'16', 73:'32'});
+  assert.deepEqual([s.timed.viable, s.timed.options, s.timed.singleAmongChoices, s.timed.branching],
+    [96, 335, 83, 89]);
+  const linkTwo = Object.values(s.checkpointDistances[1]);
+  const earliest = Math.min(...linkTwo.map(([t]) => t));
+  assert.equal(earliest, 29);
+  assert.equal(Math.min(...linkTwo.filter(([t]) => t === earliest).map(([t,d]) => t+d)), 76);
+  assert.equal(Math.min(...Object.values(s.checkpointStates[1]).flat()), 30);
+});
+
+test('the special pulse stock is spent once, cannot go negative, and is restored by replay and undo', () => {
+  const stage = STAGES.find(stage => stage.id === 'singularity');
+  const first = Object.freeze(startRun(stage));
+  assert.equal(first.pulsesLeft, 1);
+  const one = move(stage, first, 4);
+  assert.deepEqual(one, {...first, phase: 1, turns: 1, pulsesLeft: 0});
+  assert.equal(move(stage, one, 4), one);
+  assert.deepEqual(restore(stage, '4').history, [first, one]);
+  assert.deepEqual(restore(stage, '44'), {history: [first], moves: ''});
+  assert.deepEqual(restore(stage, '4').history.at(-2), first);
+  assert.equal(startRun(STAGES.find(spec => spec.id === 'zero')).pulsesLeft, undefined);
+});
+
 test('Worker serves the game, its browser modules and both site entry points', async () => {
   const root = new URL('../', import.meta.url);
   const config = JSON.parse(readFileSync(new URL('wrangler.json', root), 'utf8'));
@@ -132,11 +189,12 @@ test('Worker serves the game, its browser modules and both site entry points', a
   let worker;
   try { worker = (await import('../worker.js')).default; } finally { hooks.deregister(); }
   const get = path => worker.fetch(new Request('https://local.example' + path), {});
-  for (const path of ['/phase-lock', '/phase-lock/', '/phase-lock.html']) {
+  for (const path of ['/phase-lock', '/phase-lock/', '/phase-lock.html', '/phase-lock?stage=singularity']) {
     const page = await get(path);
     assert.equal(page.status, 200);
     const html = await page.text();
     assert.match(html, /id="siteHeader"/);
+    assert.match(html, /id="phase-pulse-stock"/);
     assert.match(html, /src="\/phase-lock\.js"/);
     assert.match(html, /href="\/phase-lock\.css"/);
   }

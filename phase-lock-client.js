@@ -105,15 +105,21 @@ function render(note) {
 
   const best = archive.stages[stage.id].best;
   byId('best').textContent = best === null ? '—' : best + ' 手' + (best === stage.par ? ' / 最短' : '');
-  byId('pulse').hidden = !stage.phased;
+  const pulse = byId('pulse');
+  const pulseStock = byId('pulse-stock');
+  pulse.hidden = !stage.phased;
+  pulseStock.hidden = run.pulsesLeft === undefined;
+  pulseStock.textContent = pulseStock.hidden ? '' : '残り ' + run.pulsesLeft + ' 回';
+  pulse.toggleAttribute('data-exhausted', run.pulsesLeft === 0);
   for (const button of controlButtons) button.disabled = result !== 'playing';
+  pulse.disabled ||= run.pulsesLeft === 0;
   byId('undo').disabled = !run.turns;
   byId('reset').disabled = !run.turns;
   byId('next').hidden = result !== 'clear' || stage === STAGES.at(-1);
   const status = byId('status');
   status.dataset.kind = result;
   const message = result === 'clear'
-    ? (stage === STAGES.at(-1) ? '零号封鎖区、解除。' : '封鎖解除。') + run.turns + '手でクリア！' +
+    ? stage.name + '、解除。' + run.turns + '手でクリア！' +
       (run.turns === stage.par ? ' 最短記録達成。' : '')
     : result === 'out'
       ? '手数切れ。1手戻すか、やり直して再挑戦。'
@@ -142,6 +148,7 @@ function playAction(dir) {
   const next = move(stage, previous, dir);
   if (next === previous) {
     if (dir !== 4) render('両機とも進めない。手数は消費していません。');
+    else if (previous.pulsesLeft === 0) render('パルスを使い切った。移動で位相を切り替えよう。');
     return;
   }
   history.push(next);
