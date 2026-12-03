@@ -43,12 +43,18 @@ button:disabled{opacity:.45;cursor:default}
 .street-map p{text-align:center;font-size:.66rem;color:#bbd7e4}
 .crosshair{position:absolute;top:50%;left:50%;width:4px;height:4px;border-radius:50%;background:#e8f4f29c;box-shadow:0 0 5px #22343d;pointer-events:none}
 .crosshair[data-target=true]{box-shadow:0 0 0 3px #f3cea060,0 0 7px #f3caa0}
+.crosshair[data-kind=car]{background:#ffcf99;box-shadow:0 0 0 4px #fbab6759,0 0 8px #ffb46b}
 .crosshair[data-hit=true]{background:#fff2b2;box-shadow:0 0 0 5px #f7c46e85,0 0 18px #fff0ac}
 .crash-edge{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 38%,#89290ca8 100%);pointer-events:none}
 .traffic-crash{position:absolute;top:26%;left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100% - 32px);padding:8px 12px;border:1px solid #ffbb7499;border-radius:9px;background:#211c23ef;color:#fff1de;box-shadow:0 4px 16px #0c091997;pointer-events:none;line-height:1.25}
 .traffic-crash[hidden]{display:none}
 .traffic-crash svg{width:19px;height:19px;flex:none;color:#ffbf75}
 .traffic-crash strong,.traffic-crash small{display:block}.traffic-crash strong{font-size:.94rem}.traffic-crash small{margin-top:3px;font-size:.80rem;color:#f3d0ac}
+.car-strike{position:absolute;z-index:2;left:50%;top:72%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid #f8b97c83;border-radius:8px;background:#171a25e8;color:#ffe3bd;line-height:1.23;white-space:nowrap;pointer-events:none}
+.car-strike[hidden]{display:none}.car-strike strong,.car-strike small{display:block}.car-strike strong{font-size:.91rem}.car-strike small{font-size:.75rem;color:#e4c19e}
+.car-strike-meter{display:flex;align-items:center;gap:3px}.car-strike-meter i{height:16px;width:4px;background:#754e42;border-radius:2px;transform:skewX(-14deg)}
+.car-strike[data-stage="1"] i:first-child,.car-strike[data-stage="2"] i:nth-child(-n+2),.car-strike[data-stage="3"] i{background:#ffa957}
+.car-strike[data-stage="3"]{border-color:#ffab62;background:#2a1c24e8}
 .arcade-strike{position:absolute;z-index:3;right:max(15px,env(safe-area-inset-right));bottom:14px;display:grid;place-content:center;justify-items:center;gap:4px;min-width:65px;min-height:65px;padding:5px;background:#172535e0;border-color:#ffc8899e;border-radius:22px;color:#ffe6c3;font-size:.70rem;font-weight:800;line-height:1.1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .arcade-strike svg{width:23px;height:23px}
 .arcade-strike[data-swing=true]{color:#252031;background:#ffd299}

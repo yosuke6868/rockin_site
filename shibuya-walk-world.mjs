@@ -173,10 +173,16 @@ export function stepTraffic(s,dt){
  if(!s.held)s.signalTime+=step;
  const phase=phaseOf(s);
  for(let lane=0;lane<8;lane++){
-  const ordered=s.cars.filter(c=>c.lane===lane).sort((a,b)=>b.p-a.p);
+  const ordered=s.cars.filter(c=>c.lane===lane);
+  let entry;
+  for(const car of ordered)if(car.damage?.hits===CAR_BREAK_HITS&&s.time-car.damage.at>=WRECK_TIME){
+   entry??=ordered.reduce((limit,c)=>Math.min(limit,c.p-10),-162);
+   car.p=entry;entry-=10;car.speed=4;car.damage=null;car.crashAt=undefined;
+  }
+  ordered.sort((a,b)=>b.p-a.p);
   let lead=Infinity;
   for(const car of ordered){
-   if(carStoppedByCrash(car,s.time)){car.speed=0;lead=car.p-(car.van?8.3:7.3);continue}
+   if(carStoppedByCrash(car,s.time)||carStoppedByPunch(car,s.time)){car.speed=0;lead=car.p-(car.van?8.3:7.3);continue}
    const stop=stopLine(car.axis);
    const signal=phase[car.axis],max=signal==='green'||car.p>stop+.02?lead:Math.min(lead,stop);
    const limit=Math.max(car.p,max);
@@ -185,7 +191,7 @@ export function stepTraffic(s,dt){
    if(next-car.p<car.speed*step*.9)car.speed=0;
    car.p=next;lead=car.p-(car.van?8.3:7.3);
   }
-  for(const car of ordered)if(car.p>143){car.p=Math.min(-145,ordered.at(-1).p-12);car.speed=4}
+  for(const car of ordered)if(car.p>143){car.p=Math.min(-145,ordered.at(-1).p-12);car.speed=4;car.damage=null}
  }
  for(const o of s.people){
   if(o.recoil&&s.time-o.recoil.at<.46)continue;
@@ -207,9 +213,12 @@ export function carPose(o,position=o.p){
  return o.axis==='ns'?{x:o.offset,z:position*o.sign,yaw:o.sign>0?0:Math.PI}:{x:position*o.sign,z:-o.offset,yaw:o.sign>0?Math.PI/2:-Math.PI/2};
 }
 export const CRASH_RECOVERY=.94,CRASH_STOP=3.8;
+export const CAR_BREAK_HITS=3,WRECK_TIME=11,PUNCH_BRAKE=1.65;
 export const carStoppedByCrash=(car,time)=>car.crashAt!==undefined&&time-car.crashAt<CRASH_STOP;
+export const carStoppedByPunch=(car,time)=>Boolean(car.damage&&time-car.damage.at<(car.damage.hits===CAR_BREAK_HITS?WRECK_TIME:PUNCH_BRAKE));
 export function crashHazards(car,time,motion=true){
- return carStoppedByCrash(car,time)&&(!motion||((time-car.crashAt)%.84)<.47);
+ const at=Math.max(carStoppedByCrash(car,time)?car.crashAt:-Infinity,carStoppedByPunch(car,time)?car.damage.at:-Infinity);
+ return Number.isFinite(at)&&(!motion||((time-at)%.84)<.47);
 }
 export function crashView(p,time,motion){
  const t=(time-(p.crash?.at??-Infinity))/CRASH_RECOVERY;
@@ -219,9 +228,9 @@ export function crashView(p,time,motion){
 }
 // Cars travel on cardinal axes. Sweep the player and car in relative space
 // so a fast approach is caught even when both move in the same frame.
-function carContact(start,goal,a,b,car){
+function carContact(start,goal,a,b,car,padding=.28){
  const x0=start.x-a.x,z0=start.z-a.z,dx=goal.x-b.x-x0,dz=goal.z-b.z-z0;
- const halfLength=(car.van?2.79:car.taxi?2.38:2.35)+.28,halfWidth=1.23;
+ const halfLength=(car.van?2.79:car.taxi?2.38:2.35)+padding,halfWidth=.95+padding;
  const w=car.axis==='ns'?halfWidth:halfLength,h=car.axis==='ns'?halfLength:halfWidth;
  if(Math.abs(x0)>w+Math.abs(dx)||Math.abs(z0)>h+Math.abs(dz))return null;
  let enter=0,exit=1,nx=0,nz=0;
@@ -332,8 +341,7 @@ export function bendPedestrianYZ(y,z,part,right,chains,out=[0,0]){
  }
  out[0]=y;out[1]=z;return out;
 }
-// Fictional, non-injury arcade action. A swing resolves once and never
-// targets through a facade. Reactions are visual and return to the path.
+// Fictional arcade action. A swing resolves once and cannot target through a facade.
 export const SWING_TIME=.36,SWING_COOLDOWN=.58;
 export function beginSwing(p,time){
  if(time-p.swingAt<SWING_COOLDOWN)return false;
@@ -348,25 +356,62 @@ export function posedPedestrian(o,time){
  if(canStand(x,z,.14)){a.x=x;a.z=z}
  return {...a,recoil:Math.sin(Math.min(t/.50,1)*Math.PI)*.27};
 }
-export function swingTarget(p,s){
+export function swingFocus(p,s){
  const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
- let best=null,score=Infinity;
- if(Math.abs(p.pitch)>.64)return null;
- for(const o of s.people){
+ const reach=1.66,goal={x:p.x+sn*reach,z:p.z+cs*reach};
+ const open=(x,z)=>[.25,.5,.75,1].every(t=>canStand(p.x+(x-p.x)*t,p.z+(z-p.z)*t,.06));
+ let atCar=null,carDepth=Infinity,best=null,score=Infinity;
+ if(p.pitch> .40||p.pitch<-.96)return null;
+ for(const o of s.cars){
+  const a=carPose(o),hit=carContact(p,goal,a,a,o,.095);
+  if(!hit||hit.t>=carDepth)continue;
+  const x=p.x+sn*reach*hit.t,z=p.z+cs*reach*hit.t;
+  if(!open(x,z))continue;
+  atCar={actor:o,kind:'car',x,z,nx:hit.nx,nz:hit.nz};carDepth=hit.t;
+ }
+ if(Math.abs(p.pitch)<=.64)for(const o of s.people){
   if(o.recoil)continue;
   const a=personPose(o),x=a.x-p.x,z=a.z-p.z,f=x*sn+z*cs,l=Math.abs(x*cs-z*sn);
-  if(f<.20||f>1.9||l>.31+f*.17)continue;
-  if([.25,.5,.75,1].some(t=>!canStand(p.x+x*t,p.z+z*t,.06)))continue;
+  if(f<.20||f>1.9||f-.17>carDepth*reach||l>.31+f*.17||!open(a.x,a.z))continue;
   const v=f+l*2.15;if(v<score){best=o;score=v}
  }
- return best;
+ return best?{actor:best,kind:'person'}:atCar;
 }
+export const swingTarget=(p,s)=>swingFocus(p,s)?.actor??null;
 export function resolveSwing(p,s){
  if(!p.swingPending||s.time-p.swingAt<.11)return null;
  p.swingPending=false;
- const target=swingTarget(p,s);
- if(!target)return 'miss';
+ const point=swingFocus(p,s);
+ if(!point)return 'miss';
+ const target=point.actor;
+ if(point.kind==='car'){
+  if(target.damage?.hits===CAR_BREAK_HITS)return 'wreck';
+  const hits=(target.damage?.hits??0)+1;
+  target.damage={hits,at:s.time,x:point.x,z:point.z,nx:point.nx,nz:point.nz};
+  target.speed=0;p.carStrike={at:s.time,hits,car:target};
+  return hits===CAR_BREAK_HITS?'break':'car';
+ }
  const a=personPose(target),dx=a.x-p.x,dz=a.z-p.z,d=Math.max(.1,Math.hypot(dx,dz));
  target.recoil={at:s.time,x:.64*dx/d,z:.64*dz/d};
  return 'hit';
+}
+// A small, bounded burst on the struck panel and a lingering puff above the wreck.
+export function carDamageEffects(car,time,motion=true){
+ const d=car.damage;if(!d)return [];
+ const age=time-d.at,broken=d.hits===CAR_BREAK_HITS,effects=[];
+ if(motion&&age<.46)for(let i=0;i<(broken?12:6);i++){
+  const spread=Math.sin(i*12.8),speed=1.0+(i%4)*.72,side=spread*(.8+age*1.9);
+  effects.push({type:'spark',x:d.x+(d.nx*speed-d.nz*side)*age,z:d.z+(d.nz*speed+d.nx*side)*age,
+   y:.78+(1.4+(i%5)*.44)*age-2.55*age*age,yaw:i*.92,scale:(1-age/.46)*(.48+(i%3)*.22)});
+ }
+ if(broken){
+  const a=carPose(car),sn=Math.sin(a.yaw),cs=Math.cos(a.yaw);
+  for(let i=0;i<(motion?6:2);i++){
+   const t=motion?((age+i*.31)%1.86)/1.86:.35+i*.22;
+   const f=(car.van?1.65:1.34)-t*.30;
+   effects.push({type:'smoke',x:a.x+sn*f+cs*(t*.59+Math.sin(i*4.1)*.15),z:a.z+cs*f-sn*(t*.59+Math.sin(i*4.1)*.15),
+    y:1.08+t*1.77,yaw:i*1.8,scale:Math.sin(Math.PI*t)*(.62+t*.76)});
+  }
+ }
+ return effects;
 }

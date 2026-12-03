@@ -1,5 +1,5 @@
-import {eyeHeight,verticalTan,terrain,phaseOf,carPose,crashHazards,crashView,posedPedestrian,pedestrianRig,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
-import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
+import {eyeHeight,verticalTan,terrain,phaseOf,carPose,crashHazards,crashView,carDamageEffects,posedPedestrian,pedestrianRig,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
+import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
 const vs=`
 attribute vec3 aPosition;
 attribute vec3 aColor;
@@ -244,7 +244,9 @@ export function createWalkRenderer(canvas){
  }
  const load=mesh=>({b:buffer(g,mesh.data),count:mesh.data.length/VERTEX_FLOATS});
  const city=load(buildCityMesh()),people=Array.from({length:2},(_,lod)=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>load(pedestrianMesh(Boolean(lod),i))));
- const cars=Array.from({length:3},(_,i)=>[load(carMesh(i===1,false,i===2)),load(carMesh(i===1,true,i===2))]);
+ const carSources=Array.from({length:3},(_,i)=>[false,true].map(close=>carMesh(i===1,close,i===2)));
+ const cars=carSources.map(list=>list.map(load)),damage=Array.from({length:3},()=>[]);
+ const effects={spark:load(carDamageParticleMesh('spark')),smoke:load(carDamageParticleMesh('smoke'))};
  const hazard=Array.from({length:3},(_,i)=>load(carHazardMesh(i===1,i===2)));
  const shoeShadow=load(contactMesh()),carShadow=load(contactMesh(true));
  const lights={red:load(lampMesh('#ff757c')),green:load(lampMesh('#81f8bd')),amber:load(lampMesh('#ffd68b'))};
@@ -330,13 +332,18 @@ export function createWalkRenderer(canvas){
   for(const {a,d,o} of vp)if(d<37)object(shoeShadow,a.x,terrain(a.x,a.z)+.127,a.z,a.yaw,o.scale);
   g.depthMask(true);g.disable(g.BLEND);
   for(const {o,a,d} of vc)drawCar(o,a,d<25);
+  for(const {o,d} of vc)if(o.damage&&d<65)for(const f of carDamageEffects(o,s.time,motion)){
+   if(f.scale>.01)object(effects[f.type],f.x,terrain(f.x,f.z)+f.y,f.z,f.yaw,f.scale);
+  }
   for(const {o,a,d,i,rig} of vp){
    object(people[Number(d<17)][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+.066+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
   }
   const phase=phaseOf(s);
   function drawCar(o,a,close){
    const type=o.taxi?2:o.van?1:0,y=terrain(a.x,a.z)+CAR_RIDE_HEIGHT;
-   object(cars[type][Number(close)],a.x,y,a.z,a.yaw,1,tint(o.taxi?'#d7b871':o.color));
+   const level=o.damage?.hits??0,lod=Number(close);
+   const m=level?(damage[type][level*2+lod]??=load(damagedCarMesh(carSources[type][lod].data,o.van,level))):cars[type][lod];
+   object(m,a.x,y,a.z,a.yaw,1,tint(o.taxi?'#d7b871':o.color));
    if(crashHazards(o,s.time,motion))object(hazard[type],a.x,y,a.z,a.yaw);
   }
   for(const a of SIGNALS)if(onScreen(a,122)){

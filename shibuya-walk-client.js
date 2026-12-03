@@ -1,6 +1,6 @@
 import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
-import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,beginSwing,resolveSwing,swingTarget,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY} from '/shibuya-walk-world.mjs';
+import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,beginSwing,resolveSwing,swingFocus,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS} from '/shibuya-walk-world.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
@@ -78,7 +78,16 @@ function updateUI(){
  $('signalDot').dataset.stop=String(!phase.walk);
  write('seenCount',player.seen.size+' / '+SIGHTS.length);
  if(traffic.time>=visibleUntil)$('sighting').hidden=true;
- $('aim').dataset.target=String(Boolean(swingTarget(player,traffic)));
+ const focus=swingFocus(player,traffic),aim=$('aim'),panel=$('carStrike');
+ aim.dataset.target=String(Boolean(focus));aim.dataset.kind=focus?.kind??'';
+ const struck=traffic.time-(player.carStrike?.at??-Infinity)<2.25&&(!focus||focus.actor===player.carStrike.car)?player.carStrike:null;
+ const hits=struck?.hits??(focus?.kind==='car'?focus.actor.damage?.hits??0:0);
+ panel.hidden=!$('trafficCrash').hidden||(!struck&&focus?.kind!=='car');
+ if(!panel.hidden){
+  panel.dataset.stage=String(hits);
+  write('carStrikeTitle',hits===CAR_BREAK_HITS?'車両破壊':hits===2?'あと1発':hits===1?'ボディに命中':'車をパンチ');
+  write('carStrikeDetail',hits===CAR_BREAK_HITS?'車が煙を上げて停止':'ダメージ '+hits+' / '+CAR_BREAK_HITS);
+ }
 }
 function punch(){
  if(!drawScene||traffic.time-(player.crash?.at??-Infinity)<CRASH_RECOVERY||!beginSwing(player,traffic.time))return;
@@ -89,9 +98,12 @@ function showImpact(impact){
  write('crashTitle',(impact.car.taxi?'タクシー':impact.car.van?'バン':'車')+'と衝突');
  write('liveWalk','車と衝突しました。車が急停止し、まもなく動けるようになります。');
  styleChanged=true;
+ arcadeSound([['triangle',92,39,.24,.12],['triangle',850,340,.34,.045]]);
+}
+function arcadeSound(tones){
  if(!snd||!sound)return;
  const ctx=sound.ctx,t=ctx.currentTime;
- for(const [type,start,end,duration,level] of [['triangle',92,39,.24,.12],['triangle',850,340,.34,.045]]){
+ for(const [type,start,end,duration,level] of tones){
   const tone=ctx.createOscillator(),gain=ctx.createGain();tone.type=type;tone.frequency.setValueAtTime(start,t);
   tone.frequency.exponentialRampToValueAtTime(end,t+duration);gain.gain.setValueAtTime(level,t);
   gain.gain.exponentialRampToValueAtTime(.001,t+duration);tone.connect(gain).connect(ctx.destination);
@@ -344,6 +356,11 @@ function frame(now){
  if(result){
   $('strike').dataset.result=result;
   if(result==='hit'){impactAt=traffic.time;write('liveWalk','ヒット。歩行者がよろけた。')}
+  if(result==='car'||result==='break'){
+   impactAt=traffic.time;lastUI=-Infinity;styleChanged=true;
+   write('liveWalk',result==='break'?'車両を破壊しました。':`車に命中。あと${CAR_BREAK_HITS-player.carStrike.hits}発。`);
+   arcadeSound(result==='break'?[['triangle',146,41,.36,.15],['square',492,86,.25,.035]]:[['triangle',270,81,.16,.10],['square',950,355,.105,.027]]);
+  }
  }
  animatePunch(traffic.time);
  animateCrash();
