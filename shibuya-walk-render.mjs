@@ -1,4 +1,4 @@
-import {eyeHeight,verticalTan,terrain,phaseOf,carPose,vehicleType,VEHICLE_DIMENSIONS,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,FIRE_CREW_RIG,incidentLights,hoseEffects,posedPedestrian,pedestrianRig,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
+import {eyeHeight,verticalTan,terrain,phaseOf,carPose,vehicleType,VEHICLE_DIMENSIONS,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,FIRE_CREW_RIG,incidentLights,hoseEffects,posedPedestrian,pedestrianRig,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
 import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
 const vs=`
 attribute vec3 aPosition;
@@ -10,6 +10,8 @@ uniform vec3 uEye,uRight,uUp,uForward,uOrigin,uTint;
 uniform vec2 uRotation,uTan;
 uniform float uScale,uLean,uBodyTilt;
 uniform vec4 uLegs,uArms;
+uniform vec2 uAnkles;
+uniform vec4 uTorso;
 varying vec3 vTint,vScene,vNormal;
 varying vec2 vUv,vFlags;
 varying float vDepth;
@@ -24,12 +26,21 @@ void main(){
   float base=p.y,side=step(0.0,p.x);
   if(aFlags.y>.395){
    float hip=mix(uLegs.x,uLegs.y,side),knee=mix(uLegs.z,uLegs.w,side);
-   if(aFlags.y>.406)joint(p,n,.113,-hip-knee,1.0);
-   joint(p,n,.489,knee,clamp((.549-base)/.12,0.0,1.0));joint(p,n,.865,hip,1.0);
+   float ankle=aFlags.y>.406?1.0:smoothstep(0.0,1.0,(.176-base)/.085);
+   if(ankle>.0)joint(p,n,.113,mix(uAnkles.x,uAnkles.y,side)-hip-knee,ankle);
+   joint(p,n,.489,knee,smoothstep(0.0,1.0,(.549-base)/.12));joint(p,n,.865,hip,1.0);
   }else{
    float shoulder=mix(uArms.x,uArms.y,side),elbow=mix(uArms.z,uArms.w,side);
-   joint(p,n,.984,elbow,clamp((1.029-base)/.09,0.0,1.0));joint(p,n,1.234,shoulder,1.0);
+   joint(p,n,.984,elbow,smoothstep(0.0,1.0,(1.029-base)/.09));joint(p,n,1.234,shoulder,1.0);
   }
+ }
+ if(aFlags.y>.30&&aFlags.y<.426&&dot(abs(uTorso),vec4(1.0))>.0001){
+  float w=aFlags.y>.369&&aFlags.y<.395?.88:smoothstep(.82,1.29,aPosition.y);
+  float head=smoothstep(1.30,1.42,aPosition.y),yaw=uTorso.x*w+uTorso.w*head,c=1.0-.5*yaw*yaw;
+  float roll=uTorso.y*w*(1.0-.55*head);
+  p.xz=mat2(c,-yaw,yaw,c)*p.xz;n.xz=mat2(c,-yaw,yaw,c)*n.xz;
+  p.x+=roll*max(.0,p.y-.82);p.y-=roll*p.x;p.y+=uTorso.z*w*(1.0-.42*head);
+  n.xy+=vec2(roll*n.y,-roll*n.x);
  }
  float le=max(0.0,p.y-.29)*uLean;
  p.z-=le*.68;p.x+=le*.32;
@@ -105,6 +116,11 @@ void main(){
   incident+=pool(vec3(a.x,1.3+a.w*.65,a.y),tone,n)*a.z;
  }
  col+=base*incident*1.48;
+ if(kind>.30&&kind<.426){
+  float rim=pow(1.0-clamp(dot(n,V),0.0,1.0),2.5),skin=step(.330,kind)*(1.0-step(.35,kind));
+  col+=rim*(vec3(.062,.087,.118)*(.30+.45*dark)+neon*.085)*(1.0-.4*skin);
+  col+=base*skin*.058*max(.0,1.0-abs(n.y));
+ }
  if((kind>1.9&&kind<2.1)||(kind>8.9&&kind<9.1)){
   vec2 x=vScene.xz;vec3 ray=reflect(-V,vec3(0.0,1.0,0.0));
   float grit=hash(floor(x*13.0)),ripple=.9*(grit-.5),fres=pow(1.0-max(0.0,V.y),2.2);
@@ -237,7 +253,7 @@ function buffer(gl,values){
 export function createWalkRenderer(canvas){
  const g=canvas.getContext('webgl',{alpha:false,depth:true,antialias:true,stencil:false,powerPreference:'high-performance'});
  if(!g)return null;
- const scene=program(g,vs,fs,['uAtlas','uReflection','uViewPx','uMirror','uHasReflection','uLight','uTime','uEye','uRight','uUp','uForward','uOrigin','uTint','uRotation','uTan','uScale','uLegs','uArms','uLean','uBodyTilt','uCarLight[0]','uIncidentLight[0]'],['aPosition','aColor','aUv','aFlags','aNormal']);
+ const scene=program(g,vs,fs,['uAtlas','uReflection','uViewPx','uMirror','uHasReflection','uLight','uTime','uEye','uRight','uUp','uForward','uOrigin','uTint','uRotation','uTan','uScale','uLegs','uArms','uAnkles','uTorso','uLean','uBodyTilt','uCarLight[0]','uIncidentLight[0]'],['aPosition','aColor','aUv','aFlags','aNormal']);
  const sky=program(g,skyVS,skyFS,['uLight','uYaw','uPitch','uTan','uMirror'],['aPoint']);
  const skyBuffer=buffer(g,quad);
  const tex=g.createTexture(),atlas=makeAtlas(canvas.ownerDocument);
@@ -272,11 +288,11 @@ export function createWalkRenderer(canvas){
   return mirrorOK;
  }
  const load=mesh=>({b:buffer(g,mesh.data),count:mesh.data.length/VERTEX_FLOATS});
- const city=load(buildCityMesh()),people=Array.from({length:2},(_,lod)=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>load(pedestrianMesh(Boolean(lod),i))));
+ const city=load(buildCityMesh()),people=[false,'mid',true].map(lod=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>load(pedestrianMesh(lod,i))));
  const carSources=Array.from({length:3},(_,i)=>[false,true].map(close=>carMesh(i===1,close,i===2)));
  const cars=carSources.map(list=>list.map(load)),damage=Array.from({length:3},()=>[]);
  const effects=Object.fromEntries(['spark','shard','smoke','blast','core','fire','water','flare'].map(k=>[k,load(carDamageParticleMesh(k))]));
- const responders=Object.fromEntries(['police','fire'].map(k=>[k,{body:load(emergencyVehicleMesh(k)),beacon:load(emergencyBeaconMesh(k)),crew:load(emergencyCrewMesh(k))}]));
+ const responders=Object.fromEntries(['police','fire'].map(k=>{const source=emergencyVehicleMesh(k);return [k,{source,damage:[],body:load(source),beacon:load(emergencyBeaconMesh(k)),crew:load(emergencyCrewMesh(k))}]}));
  const hazard=Array.from({length:3},(_,i)=>load(carHazardMesh(i===1,i===2)));
  const shoeShadow=load(contactMesh()),carShadow=load(contactMesh(true));
  const lights={red:load(lampMesh('#ff757c')),green:load(lampMesh('#81f8bd')),amber:load(lampMesh('#ffd68b'))};
@@ -294,6 +310,7 @@ export function createWalkRenderer(canvas){
   geometry(m);
   g.uniform3f(u.uOrigin,x,y,z);g.uniform2f(u.uRotation,Math.sin(yaw),Math.cos(yaw));
   g.uniform1f(u.uScale,scale);g.uniform4fv(u.uLegs,rig?.legs??neutral);g.uniform4fv(u.uArms,rig?.arms??neutral);
+  g.uniform2f(u.uAnkles,rig?.ankles?.[0]??0,rig?.ankles?.[1]??0);g.uniform4fv(u.uTorso,rig?.torso??neutral);
   g.uniform1f(u.uLean,rig?.lean??0);g.uniform1f(u.uBodyTilt,rig?.tilt??0);
   if(c)g.uniform3f(u.uTint,c[0],c[1],c[2]);else g.uniform3f(u.uTint,1,1,1);
   g.drawArrays(g.TRIANGLES,0,m.count);
@@ -341,10 +358,12 @@ export function createWalkRenderer(canvas){
   const sceneLights=new Float32Array(12);
   incidentLights(s,p,motion,emergency).forEach((a,i)=>sceneLights.set([a.x,a.z,a.power,a.red?1:0],i*4));
   const mist=[],solid=[];
-  for(const {o,d} of vc)if(o.damage&&d<65)for(const f of carDamageEffects(o,s.time,motion)){
+  const stageDamage=(o,pose,incident)=>{if(o.damage)for(const f of carDamageEffects(o,s.time,motion,pose,incident)){
    if(f.scale>.01)(f.type==='spark'||f.type==='shard'?solid:mist).push(f);
-  }
+  }};
+  for(const {o,a,d} of vc)if(d<65&&o.damage)stageDamage(o,a,s.incidents?.find(i=>i.car===o));
   for(const a of emergency){
+   stageDamage(a.actor,a);
    if(beaconActive(a,s.time,motion))mist.push({type:'flare',x:a.x+Math.sin(a.yaw)*(a.role==='fire'?.53:-.04),z:a.z+Math.cos(a.yaw)*(a.role==='fire'?.53:-.04),
     y:a.role==='fire'?2.15:1.60,scale:a.role==='fire'?.73:.62});
    mist.push(...hoseEffects(a,s.time,motion));
@@ -352,7 +371,9 @@ export function createWalkRenderer(canvas){
   mist.sort((l,r)=>(r.x-p.x)*sn+(r.z-p.z)*c-(l.x-p.x)*sn-(l.z-p.z)*c);
   function drawResponder(a){
    const m=responders[a.role],y=terrain(a.x,a.z)+CAR_RIDE_HEIGHT;
-   object(m.body,a.x,y,a.z,a.yaw);
+   const level=a.actor.damage?.hits??0;
+   const damaged=level?(m.damage[level]??=load(damagedCarMesh(m.source.data,a.role==='fire',level,false,a.role==='fire'))):m.body;
+   object(damaged,a.x,y,a.z,a.yaw);
    if(beaconActive(a,s.time,motion))object(m.beacon,a.x,y,a.z,a.yaw);
    const who=emergencyCrewPose(a,s.time);
    if(who)object(m.crew,who.x,terrain(who.x,who.z)+.06,who.z,who.yaw,1,null,who.role==='fire'?FIRE_CREW_RIG:null);
@@ -378,7 +399,7 @@ export function createWalkRenderer(canvas){
    }
    const mirroredPeople=vp.filter(v=>v.d<25).sort((a,b)=>a.d-b.d).slice(0,12);
    for(const {o,a,i,rig} of mirroredPeople){
-    object(people[0][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+.066+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
+    object(people[0][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
    }
    for(const a of emergency)drawResponder(a);
    drawMist(true);
@@ -388,13 +409,18 @@ export function createWalkRenderer(canvas){
   g.enable(g.BLEND);g.blendFunc(g.ZERO,g.SRC_COLOR);g.depthMask(false);
   for(const {a,d} of vc)if(d<58)object(carShadow,a.x,terrain(a.x,a.z)+.130,a.z,a.yaw);
   for(const a of emergency)object(carShadow,a.x,terrain(a.x,a.z)+.130,a.z,a.yaw,a.role==='fire'?1.12:1);
-  for(const {a,d,o} of vp)if(d<37)object(shoeShadow,a.x,terrain(a.x,a.z)+.127,a.z,a.yaw,o.scale);
+  for(const {a,d,o,rig} of vp)if(d<37){
+   object(shoeShadow,a.x,terrain(a.x,a.z)+.123,a.z,a.yaw,o.scale*(d<12?.69:1));
+   if(d<12)for(const f of pedestrianFootContacts(a,rig,o.scale))object(shoeShadow,f.x,terrain(f.x,f.z)+.124,f.z,f.yaw,f.scale);
+  }
   g.depthMask(true);g.disable(g.BLEND);
   for(const {o,a,d} of vc)drawCar(o,a,d<25);
   for(const a of emergency)drawResponder(a);
   for(const f of solid)object(effects[f.type],f.x,terrain(f.x,f.z)+f.y,f.z,f.yaw,f.scale);
-  for(const {o,a,d,i,rig} of vp){
-   object(people[Number(d<17)][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+.066+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
+  vp.sort((a,b)=>a.d-b.d);
+  for(const [k,{o,a,d,i,rig}] of vp.entries()){
+   const lod=d<8.5&&k<6?2:d<26&&k<26?1:0;
+   object(people[lod][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
   }
   const phase=phaseOf(s);
   function drawCar(o,a,close){

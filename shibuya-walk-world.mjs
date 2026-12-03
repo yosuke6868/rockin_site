@@ -111,19 +111,37 @@ const loops=[
  [[14,-12],[33,-18],[44,-17],[45,-7],[45,37],[76,39],[77,11],[47,10],[27,10],[13,12]],
  [[-13,-12],[-40,-12],[-43,-42],[-43,-52],[-77,-49],[-95,-44],[-94,-12]],
 ];
-const makePath=pts=>{
+const makePath=(pts,loop=false)=>{
  const list=[];let length=0;
  for(let i=0;i<pts.length-1;i++){
   const [x,z]=pts[i], [a,b]=pts[i+1],d=Math.hypot(a-x,b-z);
   if(d>0){list.push({x,z,a,b,d,start:length,yaw:Math.atan2(a-x,b-z)});length+=d}
  }
- return {list,length};
+ const corners=list.map((n,j)=>{
+  const prev=list[j-1]??(loop?list.at(-1):null);
+  if(!prev)return null;
+  const half=Math.min(.91,prev.d*.21,n.d*.21);
+  const ax=n.x-(prev.a-prev.x)*half/prev.d,az=n.z-(prev.b-prev.z)*half/prev.d;
+  const bx=n.x+(n.a-n.x)*half/n.d,bz=n.z+(n.b-n.z)*half/n.d;
+  const turn={half,ax,az,bx,bz,x:n.x,z:n.z};
+  return [.15,.33,.5,.67,.85].every(t=>{const p=onTurn(turn,t);return canStand(p.x,p.z,.39)})?turn:null;
+ });
+ return {list,length,corners,loop};
 };
-const paths=loops.map(a=>makePath([...a,a[0]]));
-const plazaPath=makePath([[19,-17],[27,-20],[37,-24],[38,-32],[27,-33],[17,-26],[19,-17]]);
+const paths=loops.map(a=>makePath([...a,a[0]],true));
+const plazaPath=makePath([[19,-17],[27,-20],[37,-24],[38,-32],[27,-33],[17,-26],[19,-17]],true);
 const crossings=crossing.map(a=>makePath(a));
+function onTurn(c,t){
+ const u=1-t;
+ return {x:u*u*c.ax+2*t*u*c.x+t*t*c.bx,z:u*u*c.az+2*t*u*c.z+t*t*c.bz,
+  yaw:Math.atan2(u*(c.x-c.ax)+t*(c.bx-c.x),u*(c.z-c.az)+t*(c.bz-c.z))};
+}
 export function positionOn(path,t){
- const p=clamp(t,0,path.length),n=path.list.find(k=>p<k.start+k.d)??path.list.at(-1),q=(p-n.start)/n.d;
+ const p=clamp(t,0,path.length),found=path.list.findIndex(k=>p<k.start+k.d),i=found<0?path.list.length-1:found,n=path.list[i];
+ const local=p-n.start,q=local/n.d;
+ const here=path.corners?.[i],next=path.corners?.[i+1]??(path.loop&&i===path.list.length-1?path.corners[0]:null);
+ if(here&&local<here.half)return onTurn(here,.5+local/(2*here.half));
+ if(next&&n.d-local<next.half)return onTurn(next,.5-(n.d-local)/(2*next.half));
  return {x:n.x+(n.a-n.x)*q,z:n.z+(n.b-n.z)*q,yaw:n.yaw};
 }
 
@@ -153,6 +171,7 @@ export function newTraffic(){
  for(let i=0;i<36;i++){
   const path=crossings[i%crossings.length];people.push({path,onCross:true,p:i<14?r()*path.length:0,wait:r()*5,speed:1.62+r()*.59,color:COATS[(i*7+3)%COATS.length],layer:r()*3.4-1.7,scale:.84+r()*.25,side:i%2?1:-1});
  }
+ for(const o of people){o.gaitDistance=o.p;o.gaitBlend=o.p>0||!o.onCross?1:0}
  return {time:0,signalTime:0,held:false,cars,people,incidents:[]};
 }
 const stopLine=axis=>axis==='ns'?-13.5:-14.5;
@@ -199,18 +218,29 @@ export function stepTraffic(s,dt){
   if(o.recoil)o.recoil=null;
   if(o.watch&&s.time-o.watch.at<o.watch.until)continue;
   if(o.watch)o.watch=null;
+  let travel=0;
   if(o.onCross){
    if(o.p<=0){
     o.wait=Math.max(0,o.wait-step);
-    if(!phase.walk||o.wait>0||phase.left!==null&&phase.left<Math.ceil(o.path.length/o.speed)+1)continue;
+    if(!phase.walk||o.wait>0||phase.left!==null&&phase.left<Math.ceil(o.path.length/o.speed)+1){updateGait(o,step,0);continue}
    }
+   travel=Math.min(o.speed*step,Math.max(0,o.path.length-o.p));
    o.p+=o.speed*step;
    if(o.p>o.path.length){
-    if(o.p<o.path.length+5)continue;
-    o.p=0;o.side*=-1;o.wait=1.9+Math.abs(o.layer)*1.6;
+    if(o.p>=o.path.length+5){o.p=0;o.side*=-1;o.wait=1.9+Math.abs(o.layer)*1.6}
    }
-  }else o.p=(o.p+o.speed*step)%o.path.length;
+  }else{
+   const before=o.path.loop?positionOn(o.path,o.p):null;
+   o.p=(o.p+o.speed*step)%o.path.length;travel=o.speed*step;
+   if(before){const after=positionOn(o.path,o.p);travel=Math.hypot(after.x-before.x,after.z-before.z)}
+  }
+  updateGait(o,step,travel);
  }
+}
+function updateGait(o,dt,travel){
+ o.gaitDistance=(o.gaitDistance??Math.max(0,o.p-travel))+travel;
+ const target=travel>.00001?1:0;
+ o.gaitBlend=(o.gaitBlend??target)+(target-(o.gaitBlend??target))*(1-Math.exp(-dt*(target?6.3:8.0)));
 }
 export function carPose(o,position=o.p){
  return o.axis==='ns'?{x:o.offset,z:position*o.sign,yaw:o.sign>0?0:Math.PI}:{x:position*o.sign,z:-o.offset,yaw:o.sign>0?Math.PI/2:-Math.PI/2};
@@ -280,6 +310,11 @@ export function stepWalkTraffic(p,s,strafe,forward,dt,fast=false){
   const hit=carContact(p,goal,a,b,car);
   if(hit&&(!first||hit.t<first.t))first={...hit,car,prev,speed:(car.p-prev)/(step||1)};
  }
+ if(s.incidents?.length)for(const a of emergencyVehicles(s)){
+  if(!a.arrived&&!a.stopped)continue;
+  const hit=carContact(p,goal,a,a,a.actor);
+  if(hit&&(!first||hit.t<first.t))first={...hit,car:a.actor,speed:0};
+ }
  if(!first)return {found:moveTo(p,goal),impact:null};
  const {t,nx,nz,car,prev,speed}=first;
  const contact=slide(p.x,p.z,(goal.x-p.x)*t+nx*.012,(goal.z-p.z)*t+nz*.012);
@@ -310,59 +345,101 @@ function solveLeg(delta,z){
  const d=Math.min(a+b,Math.hypot(delta,z)),k=Math.acos(clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
  return [Math.atan2(-z,delta)-Math.atan2(b*Math.sin(k),a+b*Math.cos(k)),k];
 }
+export const PED_RIDE_HEIGHT=.052;
+const STANCE=.61;
+function stepFoot(s,cycle,pace,blend){
+ const f=(s%1+1)%1,span=cycle*STANCE*.5;
+ const t=clamp((f-STANCE)/(1-STANCE),0,1),supporting=f<STANCE;
+ const v=supporting?f/STANCE:0,t2=t*t,t3=t2*t,m=-cycle*(1-STANCE);
+ // Both ends of the swing have the same backward velocity as the planted foot.
+ const z=(supporting?span-cycle*f:span*(-1+6*t2-4*t3)+m*(2*t3-3*t2+t))*blend;
+ const angle=(supporting?-.155*(1-smooth(v/.23))+.235*smooth((v-.69)/.31)
+  :.235*(1-smooth(t/.60))-.155*smooth((t-.45)/.55))*blend;
+ const si=Math.sin(angle),plant=Math.max(0,.093*(Math.cos(angle)-1)+Math.max(.168*si,-.075*si));
+ const flying=supporting?0:(.072+pace*.024)*Math.sin(Math.PI*t)**1.7*blend;
+ return {z,lift:plant+flying,air:flying,angle};
+}
 export function pedestrianRig(o,index,motion,recoil,pose){
  if(pose?.tilt)return {legs:RIG_ZERO,arms:motion?[-.83,-.41,-.58,-.43]:RIG_ZERO,offset:.15*Math.abs(Math.sin(pose.tilt)),lean:0,tilt:pose.tilt};
  if(pose?.angry){
   const shake=motion?Math.sin(pose.reactionTime*9)*.35:0;
   return {legs:RIG_ZERO,arms:[-1.77-shake,-.89+shake,-.83,-1.16],offset:0,lean:0};
  }
- if(pose?.gathered)return RIG_NEUTRAL;
  if(!motion)return RIG_NEUTRAL;
  if(recoil>.01)return {legs:RIG_ZERO,arms:[-.30-recoil*.58,-.37-recoil*.64,-.52-recoil*.55,-.57-recoil*.49],offset:-recoil*.06,lean:recoil};
- if(o.onCross&&(o.p<=0||o.p>=o.path.length))return RIG_NEUTRAL;
- const cycle=1.01+.035*(index%5),phase=((pose?.walkingDistance??o.p)/cycle+index*.173)%1;
- const foot=s=>{
-  const stance=.59,step=cycle*stance*.5,swing=(s-stance)/(1-stance),swinging=s>=stance;
-  const z=swinging?step*(2*smooth(swing)-1):step*(1-2*s/stance);
-  const lift=swinging?.106*Math.sin(Math.PI*swing)**1.21:0;
-  return {z,lift};
- };
- const l=foot(phase),r=foot((phase+.5)%1),length=WALK_JOINTS.hip-WALK_JOINTS.ankle;
- // A nearly straight stance leg lifts the hips over the planted foot, then
- // the root lowers for double support. Use both reaches to keep it continuous.
- const reach=f=>f.lift+Math.sqrt(Math.max(.1,(length-.008)**2-f.z*f.z));
- const root=Math.min(reach(l),reach(r)),offset=root-length;
- const left=solveLeg(root-l.lift,l.z),right=solveLeg(root-r.lift,r.z),arm=Math.cos(phase*2*Math.PI-.15)*.32;
- const reserved=index%8===1||index%8===6,amplitude=reserved?.65:1;
- return {legs:[left[0],right[0],left[1],right[1]],arms:[arm*amplitude-.03,-arm*amplitude-.03,-.17-Math.max(0,-arm)*.47,-.17-Math.max(0,arm)*.47],offset,lean:0};
+ const standing=o.onCross&&(o.p<=0||o.p>=o.path.length);
+ const blend=pose?.gathered?0:pose?.gaitBlend??o.gaitBlend??(standing?0:1);
+ if(blend<.018){
+  if(pose?.time===undefined)return RIG_NEUTRAL;
+  const t=pose.time*.97+index*.87;
+  return {legs:RIG_ZERO,arms:RIG_ZERO,offset:0,lean:0,torso:[0,Math.cos(t)*.013,.006*Math.sin(t*1.35),.036*Math.sin(t*.61)]};
+ }
+ const pace=clamp(((o.speed??1.44)-1.0)/1.2,0,1),cycle=1.00+.23*pace+.034*(index%5);
+ const distance=(pose?.walkingDistance??o.gaitDistance??o.p)/(o.scale??1);
+ const s=((distance/cycle+index*.173)%1+1)%1,turn=s*Math.PI*2;
+ const l=stepFoot(s,cycle,pace,blend),r=stepFoot(s+.5,cycle,pace,blend);
+ const {hip,ankle}=WALK_JOINTS,length=hip-ankle;
+ const reach=f=>f.lift+Math.sqrt(Math.max(.10,(length-.016)**2-f.z*f.z));
+ const leftReach=reach(l),rightReach=reach(r),d=Math.max(0,.027-Math.abs(leftReach-rightReach));
+ const root=Math.min(leftReach,rightReach)-d*d/.108;
+ const left=solveLeg(root-l.lift,l.z),right=solveLeg(root-r.lift,r.z);
+ const arm=Math.cos(turn-.10)*(.20+pace*.14)*blend,flex=.14+.07*pace;
+ const reserved=index%8===1||index%8===6,amp=reserved?.62:1;
+ const twist=Math.sin(turn+.14)*(.055+pace*.020)*blend,roll=Math.sin(turn-.5)*.034*blend;
+ return {legs:[left[0],right[0],left[1],right[1]],ankles:[l.angle,r.angle],
+  arms:[arm*amp-.037*blend,-arm*amp-.037*blend,-flex*blend-Math.max(0,-arm)*.51,-flex*blend-Math.max(0,arm)*.51],
+  offset:(root-length)*blend,lean:0,torso:[twist,roll,Math.cos(turn*2)*.0065*blend,-twist*.62],
+  feet:[l,r]};
+}
+// Each nearby grounded shoe contributes its own small contact patch.
+export function pedestrianFootContacts(p,rig,scale){
+ if(!rig.feet||rig.tilt)return [];
+ const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),out=[];
+ for(let i=0;i<2;i++){
+  const f=rig.feet[i];if(f.air>.020)continue;
+  const x=(i===0?-.108:.108)*scale,z=(f.z+.045)*scale;
+  out.push({x:p.x+x*cs+z*sn,z:p.z+z*cs-x*sn,yaw:p.yaw,scale:scale*.25});
+ }
+ return out;
 }
 export function preparePedestrianRig(rig){
  if(rig===RIG_NEUTRAL)return null;
  const yz=(a,p)=>[Math.cos(a),Math.sin(a),p];
  const {hip,knee,ankle,shoulder,elbow}=WALK_JOINTS;
  return {
-  leg:[0,1].map(i=>[yz(rig.legs[i],hip),yz(rig.legs[i+2],knee),yz(-rig.legs[i]-rig.legs[i+2],ankle)]),
+  leg:[0,1].map(i=>[yz(rig.legs[i],hip),yz(rig.legs[i+2],knee),yz((rig.ankles?.[i]??0)-rig.legs[i]-rig.legs[i+2],ankle)]),
   arm:[0,1].map(i=>[yz(rig.arms[i],shoulder),yz(rig.arms[i+2],elbow)]),
  };
 }
-export function bendPedestrianYZ(y,z,part,right,chains,out=[0,0]){
+export function bendPedestrianYZ(y,z,part,right,chains,out=[0,0],normal=null){
  if(chains&&part>.36&&part<.425){
   const side=right?1:0,base=y,leg=part>.395;
   const rotations=leg?chains.leg[side]:chains.arm[side];
-  if(leg&&part>.406){
-   const [c,s,p]=rotations[2],v=y-p;
-   y=p+c*v-s*z;z=s*v+c*z;
+  if(leg&&(part>.406||base<.173)){
+   const [c,s,p]=rotations[2],v=y-p,m=part>.406?1:smooth((.176-base)/.085);
+   y+=(p+c*v-s*z-y)*m;z+=(s*v+c*z-z)*m;
+   if(normal){const [a,b]=normal;normal[0]+=(c*a-s*b-a)*m;normal[1]+=(s*a+c*b-b)*m}
   }
   const joint=leg?WALK_JOINTS.knee:WALK_JOINTS.elbow,feather=leg?.06:.045;
-  const w=clamp((joint+feather-base)/(2*feather),0,1);
+  const w=smooth((joint+feather-base)/(2*feather));
   if(w>0){
    const [c,s,p]=rotations[1],v=y-p;
    y+=(p+c*v-s*z-y)*w;z+=(s*v+c*z-z)*w;
+   if(normal){const [a,b]=normal;normal[0]+=(c*a-s*b-a)*w;normal[1]+=(s*a+c*b-b)*w}
   }
   const [c,s,p]=rotations[0],v=y-p;
   y=p+c*v-s*z;z=s*v+c*z;
+  if(normal){const [a,b]=normal;normal[0]=c*a-s*b;normal[1]=s*a+c*b}
  }
  out[0]=y;out[1]=z;return out;
+}
+export function pedestrianUpper(base,part,torso,out=[0,0,0]){
+ const weight=part>.369&&part<.395?.88:smooth((base-.82)/.47);
+ const neck=smooth((base-1.30)/.12);
+ out[0]=torso[0]*weight+torso[3]*neck;
+ out[1]=torso[1]*weight*(1-.55*neck);
+ out[2]=torso[2]*weight*(1-.42*neck);
+ return out;
 }
 // Fictional arcade action. A swing resolves once and cannot target through a facade.
 export const SWING_TIME=.36,SWING_COOLDOWN=.58;
@@ -379,12 +456,15 @@ function witnessPose(o,time){
  const f=arrive*(1-leave),x=a.x+(w.x-a.x)*f,z=a.z+(w.z-a.z)*f;
  const gathered=t>=w.travel&&leave===0;
  if(t<=0)return a;
- return {x,z,yaw:gathered?w.yaw:Math.atan2((w.x-a.x)*(leave>0?-1:1),(w.z-a.z)*(leave>0?-1:1)),
-  gathered,walkingDistance:(arrive+leave)*w.travel*w.speed};
+ const heading=Math.atan2(w.x-a.x,w.z-a.z),enter=smooth((t-w.travel+.64)/.64);
+ const approach=yawWrap(heading+yawWrap(w.yaw-heading)*enter);
+ const yaw=leave>0?yawWrap(w.yaw+yawWrap(heading+Math.PI-w.yaw)*smooth(leave*w.travel/.50)):approach;
+ const ease=leave>0?smooth(leave*w.travel/.32)*smooth((1-leave)*w.travel/.35):smooth(t/.30)*smooth((w.travel-t)/.38);
+ return {x,z,yaw,gathered,gaitBlend:ease,walkingDistance:(arrive+leave)*w.travel*w.speed};
 }
 export function posedPedestrian(o,time){
  const a=witnessPose(o,time);
- if(!o.recoil)return {...a,recoil:0};
+ if(!o.recoil)return {...a,recoil:0,time};
  const r=o.recoil,t=Math.max(0,time-r.at),fall=smooth(t/.30)*(1-smooth((t-.91)/.67)),angry=t>=1.50&&t<3.62;
  const displaced=smooth(t/.25)*(1-smooth((t-3.16)/.74)),yawMix=smooth(t/.15)*(1-smooth((t-3.37)/.53));
  const x=a.x+r.x*displaced,z=a.z+r.z*displaced;
@@ -397,13 +477,15 @@ export function swingFocus(p,s){
  const open=(x,z)=>[.25,.5,.75,1].every(t=>canStand(p.x+(x-p.x)*t,p.z+(z-p.z)*t,.06));
  let atCar=null,carDepth=Infinity,best=null,score=Infinity;
  if(p.pitch> .40||p.pitch<-.96)return null;
- for(const o of s.cars){
-  const a=carPose(o),hit=carContact(p,goal,a,a,o,.095);
-  if(!hit||hit.t>=carDepth)continue;
+ const checkCar=(o,a)=>{
+  const hit=carContact(p,goal,a,a,o,.095);
+  if(!hit||hit.t>=carDepth)return;
   const x=p.x+sn*reach*hit.t,z=p.z+cs*reach*hit.t;
-  if(!open(x,z))continue;
+  if(!open(x,z))return;
   atCar={actor:o,kind:'car',x,z,nx:hit.nx,nz:hit.nz};carDepth=hit.t;
- }
+ };
+ for(const o of s.cars)checkCar(o,carPose(o));
+ if(s.incidents?.length)for(const a of emergencyVehicles(s))checkCar(a.actor,a);
  if(Math.abs(p.pitch)<=.64)for(const o of s.people){
   if(o.recoil)continue;
   const a=posedPedestrian(o,s.time),x=a.x-p.x,z=a.z-p.z,f=x*sn+z*cs,l=Math.abs(x*cs-z*sn);
@@ -422,9 +504,13 @@ export function resolveSwing(p,s){
  if(point.kind==='car'){
   if(target.damage?.hits===CAR_BREAK_HITS)return 'wreck';
   const hits=(target.damage?.hits??0)+1;
+  if(target.role){
+   target.responseDelay=(target.responseDelay??0)+elapsedBrake(target,s.time);
+   target.brakedAt=s.time;
+  }
   target.damage={hits,at:s.time,x:point.x,z:point.z,nx:point.nx,nz:point.nz};
   target.speed=0;p.carStrike={at:s.time,hits,car:target};
-  if(hits===CAR_BREAK_HITS)breakoutIncident(s,target);
+  if(hits===CAR_BREAK_HITS&&!target.role)breakoutIncident(s,target);
   return hits===CAR_BREAK_HITS?'break':'car';
  }
  const a=posedPedestrian(target,s.time),dx=a.x-p.x,dz=a.z-p.z,d=Math.max(.1,Math.hypot(dx,dz));
@@ -441,7 +527,8 @@ export function fireIntensity(age){
  return age<0||age>=COOL_AT?0:smooth(age/.44)*(1-.88*smooth((age-FIRE_AT)/(COOL_AT-FIRE_AT)))*(1-smooth((age-14.0)/1.8));
 }
 function breakoutIncident(s,car){
- const a=carPose(car),incident={...a,car,at:s.time,watchers:0};
+ const a=carPose(car),teams=Object.fromEntries(['police','fire'].map(role=>[role,{role,axis:car.axis,van:role==='fire'}]));
+ const incident={...a,car,teams,at:s.time,watchers:0};
  s.incidents??=[];
  if(s.incidents.length>=3)return;
  s.incidents.push(incident);
@@ -464,23 +551,41 @@ function breakoutIncident(s,car){
   c.used=true;incident.watchers++;
  }
 }
+function elapsedBrake(actor,time){
+ if(actor.brakedAt===undefined)return 0;
+ const t=Math.max(0,time-actor.brakedAt);
+ return actor.damage?.hits===CAR_BREAK_HITS?t:Math.min(PUNCH_BRAKE,t);
+}
+function responseTime(i,actor,time){return time-i.at-(actor.responseDelay??0)-elapsedBrake(actor,time)}
+export function incidentStatus(i,time){
+ const age=time-i.at;if(age<.65)return 'blast';
+ const fire=i.teams.fire;
+ if(fire.damage?.hits===CAR_BREAK_HITS)return age<21.6?'interrupted':'clear';
+ const rescue=responseTime(i,fire,time);
+ if(rescue>=COOL_AT||age>=22.4)return 'clear';
+ if(rescue>=FIRE_AT)return 'suppression';
+ return responseTime(i,i.teams.police,time)>=POLICE_AT?'police':'dispatch';
+}
 export function emergencyVehicles(s){
  const out=[];
  for(const i of s.incidents??[]){
-  const t=s.time-i.at,direction=Math.sign(i.car.offset)||-1;
+  const direction=Math.sign(i.car.offset)||-1;
   for(const [role,delay,arrive,stop,approach] of [['police',1.3,POLICE_AT,-5.4,32],['fire',2.8,FIRE_AT,4.5,37]]){
+   const actor=i.teams?.[role];if(!actor)continue;
+   const t=responseTime(i,actor,s.time);
    if(t<delay)continue;
    const drive=smooth((t-delay)/(arrive-delay)),pull=stop-approach*(1-drive),lane=(role==='fire'?-direction:direction);
    const ns=i.car.axis==='ns',x=ns?lane*8.14:i.x+i.car.sign*pull,z=ns?i.z+i.car.sign*pull:-lane*7.24;
-   out.push({x,z,yaw:i.yaw,role,arrived:t>=arrive,at:i.at,incident:i});
+   const wrecked=actor.damage?.hits===CAR_BREAK_HITS;
+   out.push({x,z,yaw:i.yaw,role,actor,arrived:t>=arrive,stopped:wrecked||actor.brakedAt!==undefined&&s.time-actor.brakedAt<PUNCH_BRAKE,wrecked,at:i.at,routeTime:t,incident:i});
   }
  }
  return out;
 }
-export const beaconActive=(a,time,motion=true)=>!motion||((time-a.at+(a.role==='fire'?.27:0))%1.05)<.62;
+export const beaconActive=(a,time,motion=true)=>!a.wrecked&&(!motion||((time-a.at+(a.role==='fire'?.27:0))%1.05)<.62);
 export function emergencyCrewPose(a,time){
- if(!a.arrived)return null;
- const settle=time-a.at-(a.role==='fire'?FIRE_AT:POLICE_AT);
+ if(!a.arrived||a.actor.damage?.hits===CAR_BREAK_HITS)return null;
+ const settle=responseTime(a.incident,a.actor,time)-(a.role==='fire'?FIRE_AT:POLICE_AT);
  if(settle<.18)return null;
  const dx=a.incident.x-a.x,dz=a.incident.z-a.z,len=Math.hypot(dx,dz)||1;
  const t=smooth((settle-.18)/.82),offset=1.04+.81*t;
@@ -489,10 +594,11 @@ export function emergencyCrewPose(a,time){
 export function incidentLights(s,p,motion=true,vehicles=emergencyVehicles(s)){
  const points=[];
  for(const i of s.incidents??[]){
-  const t=s.time-i.at,flame=fireIntensity(t),flash=motion?2.3*Math.max(0,1-t/.27)**2:0;
+  const t=s.time-i.at,flame=incidentFlames(i,s.time),flash=motion?2.3*Math.max(0,1-t/.27)**2:0;
   if(flame||flash)points.push({x:i.x,z:i.z,power:flame*(motion?.78+.17*Math.sin(t*17):.82)+flash,red:false});
  }
  for(const a of vehicles){
+  if(a.wrecked){const t=s.time-a.actor.damage.at;if(t<8)points.push({x:a.x,z:a.z,power:.69*(1-smooth(t/8)),red:false});continue}
   const wave=motion?Math.max(.12,Math.sin((s.time-a.at)*(a.role==='fire'?6.9:8.5))**3):.43;
   points.push({x:a.x,z:a.z,power:wave*(a.role==='fire'?.39:.49),red:true});
  }
@@ -501,7 +607,7 @@ export function incidentLights(s,p,motion=true,vehicles=emergencyVehicles(s)){
 export function hoseEffects(vehicle,time,motion=true){
  const i=vehicle.incident,t=time-i.at;
  const crew=emergencyCrewPose(vehicle,time);
- if(vehicle.role!=='fire'||!crew||t>=COOL_AT)return [];
+ if(vehicle.role!=='fire'||!crew||responseTime(i,vehicle.actor,time)>=COOL_AT||t>=22.4)return [];
  const dx=i.x-crew.x,dz=i.z-crew.z,out=[],count=motion?18:11;
  for(let j=0;j<count;j++){
   const p=(j/count+(motion?t*2.0:0))%1,spread=Math.sin(j*2.7)*.11*p;
@@ -510,8 +616,14 @@ export function hoseEffects(vehicle,time,motion=true){
  }
  return out;
 }
+function incidentFlames(i,time){
+ const age=time-i.at,fire=i.teams?.fire;
+ if(!fire)return fireIntensity(age);
+ if(fire.damage?.hits===CAR_BREAK_HITS)return smooth(age/.44)*(1-smooth((age-15)/6.6));
+ return fireIntensity(responseTime(i,fire,time))*(1-smooth((age-20)/2.4));
+}
 // Rendered debris is analytical and decorative. No loose physics bodies remain in traffic.
-export function carDamageEffects(car,time,motion=true){
+export function carDamageEffects(car,time,motion=true,pose=null,incident=null){
  const d=car.damage;if(!d)return [];
  const age=time-d.at,broken=d.hits===CAR_BREAK_HITS,effects=[];
  if(!broken){
@@ -522,7 +634,7 @@ export function carDamageEffects(car,time,motion=true){
   }
   return effects;
  }
- const a=carPose(car),sn=Math.sin(a.yaw),cs=Math.cos(a.yaw),flame=fireIntensity(age);
+ const a=pose??carPose(car),sn=Math.sin(a.yaw),cs=Math.cos(a.yaw),flame=incident?incidentFlames(incident,time):fireIntensity(age);
  if(motion&&age<1.80){
   for(let i=0;i<28;i++){
    const ang=2.4*i,speed=2.9+(i%8)*.92,v=3+(i%7)*.88,r=speed*age*(1-age*.13);

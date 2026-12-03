@@ -482,24 +482,36 @@ const FIBER={coat:56,suit:54,hoodie:54,trench:54,denim:53,puffer:55,knit:54,card
 
 // Rings with a continuous cloth surface. All vertices on a limb carry the
 // same part ID, so the renderer bends the sleeve or trouser at the joint.
-function tailored(m,guide,sides,c,{tile=0,kind=0,em=.12,grain=0,style=0}={}){
- const pts=[],ns=[],height=guide.at(-1)[0]-guide[0][0];
+function tailored(m,guide,sides,c,{tile=0,kind=.31,em=.12,grain=0,style=0,detail=false}={}){
+ if(detail){
+  const profile=autoCurve(guide.map(([y,rx,rz,x=0,z=0,front=0])=>[y,rx,rz,x,z,front]));
+  const levels=[guide[0][0]];
+  for(let j=1;j<guide.length;j++){
+   const a=guide[j-1][0],b=guide[j][0],n=Math.ceil((b-a)/.062);
+   for(let i=1;i<=n;i++)levels.push(i===n?b:a+(b-a)*i/n);
+  }
+  guide=levels.map(y=>[y,...profile(y)]);
+ }
+ const pts=[],ns=[],height=guide.at(-1)[0]-guide[0][0]||1;
  for(let j=0;j<guide.length;j++){
   const [y,rx,rz,x=0,z=0,front=0]=guide[j],t=(y-guide[0][0])/height;
-  const lower=guide[Math.max(0,j-1)],upper=guide[Math.min(guide.length-1,j+1)],dy=upper[0]-lower[0]||1;
-  const slopeX=(upper[1]-lower[1])/dy,slopeZ=(upper[2]-lower[2])/dy;
   for(let i=0;i<sides;i++){
-   const a=Math.PI*2*i/sides,s=Math.sin(a),k=Math.cos(a),wrinkle=1+grain*Math.sin(a*5+t*21+style*.8)*Math.sin(Math.PI*t);
+   const angle=Math.PI*2*i/sides,s=Math.sin(angle),k=Math.cos(angle),wrinkle=1+grain*Math.sin(angle*5+t*21+style*.8)*Math.sin(Math.PI*t);
    pts.push([x+s*rx*wrinkle,y,z+k*rz*wrinkle+front*Math.max(0,k)**4]);
-   ns.push(unit(s,-s*s*slopeX-k*k*slopeZ,k));
   }
+ }
+ for(let j=0;j<guide.length;j++)for(let i=0;i<sides;i++){
+  const a=pts[j*sides+(i+sides-1)%sides],b=pts[j*sides+(i+1)%sides];
+  const l=pts[Math.max(j-1,0)*sides+i],u=pts[Math.min(j+1,guide.length-1)*sides+i];
+  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],dx2=u[0]-l[0],dy2=u[1]-l[1],dz2=u[2]-l[2];
+  ns.push(unit(dy*dz2-dz*dy2,dz*dx2-dx*dz2,dx*dy2-dy*dx2));
  }
  for(let j=0;j<guide.length-1;j++){
   const v=(guide[j][0]-guide[0][0])/height,w=(guide[j+1][0]-guide[0][0])/height;
   for(let i=0;i<sides;i++){
    const a=j*sides+i,b=j*sides+(i+1)%sides,c0=b+sides,d=a+sides,n=ns[a];
-   const u=i/sides,ux=(i+1)/sides,shade=.89+.083*n[1]+.055*n[2]-.034*n[0];
-   m.quad(pts[a],pts[b],pts[c0],pts[d],c,{em,kind,shade,tile,normals:[n,ns[b],ns[c0],ns[d]],uv:[[u,1-v],[ux,1-v],[ux,1-w],[u,1-w]]});
+   const u=i/sides,ux=(i+1)/sides;
+   m.quad(pts[a],pts[b],pts[c0],pts[d],c,{em,kind,shade:.93,tile,normals:[n,ns[b],ns[c0],ns[d]],uv:[[u,1-v],[ux,1-v],[ux,1-w],[u,1-w]]});
   }
  }
 }
@@ -507,28 +519,28 @@ function ribbon(m,a,b,thickness,c,{em=.14,kind=0}={}){
  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,x=-dy*thickness/len/2,y=dx*thickness/len/2;
  m.quad([a[0]+x,a[1]+y,a[2]],[a[0]-x,a[1]-y,a[2]],[b[0]-x,b[1]-y,b[2]],[b[0]+x,b[1]+y,b[2]],c,{em,kind});
 }
-function head(m,l,detail,j){
- const n=detail?16:7,f=j===2||j===3||j===7?.94:1;
+function head(m,l,detail,j,medium=false){
+ const n=detail?24:medium?13:8,f=j===2||j===3||j===7?.94:1;
  const skull=[
   [1.404,.041,.057,0,.011,.013],[1.422,.065*f,.064,0,.016,.019],[1.454,.082*f,.077,0,.012,.021],
   [1.482,.091*f,.085,0,.011,.020],[1.512,.092*f,.087,0,.010,.010],[1.541,.090*f,.088,0,.003,.020],
   [1.574,.090*f,.084,0,.002,.016],[1.608,.078*f,.073,0,-.009,.013],[1.638,.046,.048,0,-.014,.003],[1.650,.006,.010,0,-.020,0],
  ];
- tailored(m,detail?skull:skull.filter((_,i)=>i%2===0||i===9),n,l.skin,{tile:detail?57:0,em:.23,style:j});
+ tailored(m,detail?skull:skull.filter((_,i)=>i%2===0||i===9),n,l.skin,{tile:detail?57:0,em:.21,style:j,kind:.34,detail});
  const hairline=(angle)=>{
   const s=Math.sin(angle),f=Math.cos(angle);
   const rear=Math.max(0,-f),front=Math.max(0,f);
   switch(l.hairline){
    case 'crop':return 1.474+.109*front+.007*rear;
    case 'fringe':return 1.46+.074*front-.014*Math.sin(s*4.4)*front;
-   case 'bob':return 1.418+.162*front**3.25;
+   case 'bob':return 1.429+.135*front**1.85+.008*s*front;
    case 'tail':return 1.433+.149*front**2;
    case 'tie':return 1.446+.148*front;
    case 'wave':return 1.444+.115*front+.014*Math.sin(s*4)*front;
    default:return 1.462+.111*front+.024*s*front;
   }
  };
- const points=[],hr=detail?7:4;
+ const points=[],hairNormals=[],hr=detail?10:medium?6:4;
  for(let row=0;row<=hr;row++){
   const t=row/hr,shape=Math.cos(t*Math.PI*.5);
   for(let i=0;i<n;i++){
@@ -536,15 +548,20 @@ function head(m,l,detail,j){
    const sweep=l.hairline==='side'?(t*.017):l.hairline==='wave'?Math.sin(i*2.4)*.0045*(1-t):0;
    const peak=1.672+(l.hairline==='wave'?.021:l.hairline==='fringe'?.016:.007);
    const side=l.hairline==='bob'?(1.08+.08*(1-t)):1.04;
-   const fullness=shape*(1+.29*t);
+   const tufts=detail?.012*Math.sin(angle*11+t*4)*Math.sin(t*Math.PI):0;
+   const fullness=shape*(1+.29*t+tufts);
    points.push([s*.108*f*fullness*side+sweep,line+(peak-line)*Math.sin(t*Math.PI*.5),c*(c>0?.128:.103)*fullness-.010]);
   }
  }
+ for(let row=0;row<=hr;row++)for(let i=0;i<n;i++){
+  const q=points[row*n+i],s=Math.sin(i*2*Math.PI/n),c=Math.cos(i*2*Math.PI/n),t=row/hr;
+  hairNormals.push(unit(s*Math.cos(t*Math.PI*.5),.10+(q[1]-1.47)*4.8,c*Math.cos(t*Math.PI*.5)));
+ }
  for(let row=0;row<hr;row++)for(let i=0;i<n;i++){
   const a=row*n+i,b=row*n+(i+1)%n,u=i/n,v=1-row/hr,k=1-(row+1)/hr;
-  m.quad(points[a],points[b],points[b+n],points[a+n],l.hair,{tile:detail?58:0,em:.13,shade:.88+.14*row/hr+.06*Math.sin(.4+i*.71),uv:[[u,v],[(i+1)/n,v],[(i+1)/n,k],[u,k]]});
+  m.quad(points[a],points[b],points[b+n],points[a+n],l.hair,{kind:.345,tile:detail?58:0,em:.10,shade:.93,normals:[hairNormals[a],hairNormals[b],hairNormals[b+n],hairNormals[a+n]],uv:[[u,v],[(i+1)/n,v],[(i+1)/n,k],[u,k]]});
  }
- const ovalDetail=(x,y,z,rx,ry,rz,c,opts={})=>oval(m,x,y,z,rx,ry,rz,c,{sides:detail?8:6,rows:detail?4:3,em:.19,...opts});
+ const ovalDetail=(x,y,z,rx,ry,rz,c,opts={})=>oval(m,x,y,z,rx,ry,rz,c,{sides:detail?10:6,rows:detail?5:3,em:.18,kind:.34,...opts});
  if(l.hairline==='tail'||l.hairline==='tie'){
   const tie=l.hairline==='tie';
   ovalDetail(0,tie?1.58:1.52,-.108,.047,.046,.036,l.hair);
@@ -556,18 +573,31 @@ function head(m,l,detail,j){
   if(detail)ovalDetail(s*.098*f,1.483,.023,.008,.019,.009,'#8b6057',{rows:3,sides:6});
  }
  if(!detail)return;
+ const skullCurve=autoCurve(skull);
+ const onFace=(x,y,bias)=>{
+  const [rx,rz,dx,dz,nose]=skullCurve(y),u=autoClamp((x-dx)/rx,-.99,.99),n=Math.sqrt(1-u*u);
+  return [x,y,dz+rz*n+nose*n**4+bias];
+ };
+ const mark=(cx,y,w,h,bias,ink)=>{
+  const at=(s,side)=>onFace(cx+s*w,y+h*side*Math.sin((s+1)*Math.PI*.5)**.8,bias);
+  for(let t=0;t<8;t++){
+   const a=t*.25-1,b=a+.25;
+   m.quad(at(a,1),at(b,1),at(b,-1),at(a,-1),ink,{kind:.34,em:.18,normals:[[0,.07,.99755]]});
+  }
+ };
  for(const s of [-1,1]){
-  const x=s*.036*f;
-  ovalDetail(x,1.523,.094,.026,.007,.012,'#80645d');
-  ovalDetail(x,1.524,.104,.020,.0047,.0075,'#e2d1c5',{rows:3,sides:8,em:.20});
-  ovalDetail(x+s*.003,1.524,.111,.007,.0051,.0031,'#554747',{rows:3,sides:8,em:.17});
-  ovalDetail(x+s*.004,1.525,.113,.0032,.0033,.0017,'#2d262a',{rows:2,sides:6,em:.16});
-  ribbon(m,[s*.018,1.542,.110],[s*.058*f,1.544,.092],.0045,l.hair,{em:.16});
+  const x=s*.034*f,y=1.526;
+  mark(x,y,.016,.0057,.0019,'#755b58');
+  mark(x,y-.0006,.0134,.0038,.0029,'#e0d5cb');
+  mark(x+s*.0012,y-.0005,.0052,.0035,.0046,j%3?'#514743':'#5d6567');
+  mark(x+s*.0012,y-.0005,.00235,.0029,.0053,'#29272b');
+  mark(x-.001,y+.001,.0014,.0013,.0060,'#eee1d1');
+  ribbon(m,onFace(s*.018,1.542,.003),onFace(s*.055*f,1.547,.003),.0029,l.hair,{em:.10,kind:.345});
  }
- ovalDetail(0,1.505,.104,.016,.026,.013,l.skin);
- ovalDetail(0,1.483,.119,.023,.012,.015,l.skin,{em:.23});
- ovalDetail(0,1.456,.111,.024,.0053,.007,'#a16e62',{sides:9,rows:3});
- ovalDetail(0,1.450,.108,.019,.0032,.006,'#c38b79',{rows:3});
+ ovalDetail(0,1.506,.100,.012,.025,.012,l.skin);
+ ovalDetail(0,1.485,.110,.017,.009,.013,l.skin,{em:.19});
+ mark(0,1.455,.018,.0030,.0033,'#8e625d');
+ mark(0,1.451,.015,.0028,.0035,'#bc8a7e');
  if(j===6)for(const s of [-1,1]){
   const x=s*.035;
   const G=(y,z)=>[x,y,z];
@@ -576,29 +606,32 @@ function head(m,l,detail,j){
   ribbon(m,G(1.533,.116),G(1.533,.118),.002,'#4e5057');
  }
 }
-export function pedestrianMesh(close=true,style=0){
- const m=new Mesh(),j=style%PEDESTRIAN_LOOKS,l=LOOKS[j],b=l.build,n=close?12:5,legKind=.403,shoeKind=.415,armKind=.38;
- const wr=FIBER[l.cut],opts={tile:close?wr:0,em:.22,grain:close?.046:0,style:j};
+export function pedestrianMesh(level=true,style=0){
+ const close=level===true,medium=level==='mid',m=new Mesh(),j=style%PEDESTRIAN_LOOKS,l=LOOKS[j],b=l.build;
+ const n=close?18:medium?10:6,legKind=.403,shoeKind=.415,armKind=.38;
+ const wr=FIBER[l.cut],opts={tile:close?wr:0,em:.22,grain:close?.032:0,style:j,detail:close};
  const strip=(rings,sides,c,o={})=>tailored(m,rings,sides,c,{...opts,...o});
- const shape=(x,y,z,rx,ry,rz,c,o={})=>oval(m,x,y,z,rx,ry,rz,c,{sides:close?8:5,rows:close?4:2,em:.18,...o});
+ const shape=(x,y,z,rx,ry,rz,c,o={})=>oval(m,x,y,z,rx,ry,rz,c,{sides:close?10:medium?7:5,rows:close?5:3,em:.18,kind:.31,...o});
  const torso=[
   [l.bottom,.193*b,.121,0,-.004],[l.bottom+.034,.208*b,.137],[.870,.192*b,.142],[.981,.175*b,.135],
   [1.075,.198*b,.147],[1.151,.233*b,.141],[1.231,.214*b,.123],[1.279,.154*b,.105],[1.342,.076,.072,0,.004],
  ].filter((v,i,a)=>!i||v[0]>a[i-1][0]+.008);
- strip(close?torso:torso.filter((_,i,a)=>i%2===0||i===a.length-1),n,l.top);
- strip([[1.284,.068,.055],[1.382,.061,.058,0,-.001],[1.434,.046,.051,0,.011]],close?10:5,l.skin,{tile:close?57:0,em:.20,grain:0});
- head(m,l,close,j);
+ strip(close||medium?torso:torso.filter((_,i,a)=>i%2===0||i===a.length-1),n,l.top);
+ strip([[1.284,.068,.055],[1.346,.067,.058,0,-.008],[1.382,.061,.058,0,-.001],[1.434,.046,.051,0,.011]],close?14:medium?8:5,l.skin,{tile:close?57:0,em:.20,grain:0,kind:.34});
+ head(m,l,close,j,medium);
 
  for(const s of [-1,1]){
   const L=v=>s*v;
   const arm=[
    [.817,.036,.043,L(.230*b),.018],[.857,.055,.050,L(.243*b),.018],[.961,.063,.061,L(.245*b),.012],
-   [1.017,.068,.070,L(.236*b),.002],[1.12,.080,.081,L(.225*b),-.003],[1.200,.084,.079,L(.204*b),-.001],[1.250,.048,.047,L(.184*b),-.008],
+   [1.017,.068,.070,L(.236*b),.002],[1.12,.077,.076,L(.225*b),-.003],[1.190,.082,.076,L(.211*b),-.001],
+   [1.239,.071,.068,L(.198*b),-.007],[1.278,.045,.047,L(.174*b),-.015],[1.294,.017,.027,L(.159*b),-.015],
   ];
-  strip(close?arm:arm.filter((_,i)=>i%2===0),n,l.top,{kind:armKind});
-  shape(L(.230*b),.795,.025,.035,.050,.039,l.skin,{kind:armKind,em:.22});
+  strip(close||medium?arm:arm.filter((_,i,a)=>i%2===0||i===a.length-1),n,l.top,{kind:armKind});
+  shape(L(.230*b),.798,.025,close?.030:.035,.041,.032,l.skin,{kind:armKind,em:.20});
   if(close){
-   shape(L(.208*b),.792,.049,.015,.026,.019,l.skin,{kind:armKind,sides:6,rows:3});
+   for(let i=0;i<4;i++)shape(L(.215*b+i*.010),.771+(i===3?.007:0),.038-i*.008,.0073,.020,.011,l.skin,{kind:armKind,sides:5,rows:3});
+   shape(L(.206*b),.795,.045,.012,.026,.015,l.skin,{kind:armKind,sides:7,rows:4});
    strip([[.821,.037,.041,L(.232*b),.017],[.846,.050,.051,L(.238*b),.017]],8,l.trim,{kind:armKind});
   }
   const wide=j===2||j===3||j===6?.011:0;
@@ -608,12 +641,12 @@ export function pedestrianMesh(close=true,style=0){
    [.492,.073+wide,.079,L(.108*b),.011],[.578,.078+wide,.087,L(.107*b),.002],
    [.699,.087+wide,.103,L(.108*b),-.010],[.850,Math.min(.101,.102*b),.118,L(.110*b),-.008],
   ];
-  strip(close?leg:leg.filter((_,i,a)=>i%2===0||i===a.length-1),close?11:5,l.pants,{kind:legKind,tile:close?53:0,grain:close?.075:0});
+  strip(close||medium?leg:leg.filter((_,i,a)=>i%2===0||i===a.length-1),close?15:medium?9:6,l.pants,{kind:legKind,tile:close?53:0,grain:close?.043:0});
   const shoe=[
    [.020,.077,.122,L(.106*b),.047],[.047,.077,.125,L(.106*b),.049],[.075,.071,.119,L(.106*b),.046],
    [.119,.059,.086,L(.106*b),.018],[.151,.053,.059,L(.106*b),-.012],[.161,.043,.051,L(.106*b),-.012],
   ];
-  strip(close?shoe:shoe.filter((_,i,a)=>i%2===0||i===a.length-1),close?10:5,l.shoe,{kind:shoeKind,tile:0,grain:0});
+  strip(close||medium?shoe:shoe.filter((_,i,a)=>i%2===0||i===a.length-1),close?12:medium?8:6,l.shoe,{kind:shoeKind,tile:0,grain:0});
   if(close){
    strip(shoe.slice(0,2),10,j%2?'#726d65':'#a0998d',{kind:shoeKind,tile:0,grain:0});
    for(let k=0;k<3;k++)ribbon(m,[L(.106*b)-.025,.119-k*.011,.066+k*.022],[L(.106*b)+.025,.119-k*.011,.066+k*.022],.003,l.trim,{kind:shoeKind});
@@ -657,6 +690,7 @@ export function pedestrianMesh(close=true,style=0){
   shape(-.206,.895,.091,.065,.118,.085,'#745d50',{sides:10,rows:5});
   ribbon(m,[-.246,.930,.155],[-.161,.930,.163],.009,'#b6a18a');
  }
+ for(let i=9;i<m.data.length;i+=VERTEX_FLOATS)if(m.data[i]===0)m.data[i]=.31;
  return m;
 }
 // Unit-length stations describe the lower body, not the cabin. The beltline,
@@ -969,7 +1003,7 @@ function carBody(van,close,taxi,hazards){
 }
 export const carMesh=(van=false,close=true,taxi=false)=>carBody(van,close,taxi,false);
 export const carHazardMesh=(van,taxi)=>carBody(van,false,taxi,true);
-export function damagedCarMesh(source,van,level,taxi=false){
+export function damagedCarMesh(source,van,level,taxi=false,cargo=false){
  const m=new Mesh(),data=m.data=source.slice(),length=VEHICLE_DIMENSIONS[vehicleType(van,taxi)].length*.5,force=level/3;
  for(let i=0;i<data.length;i+=VERTEX_FLOATS){
   const x=data[i],y=data[i+1],z=data[i+2],kind=data[i+9];
@@ -988,6 +1022,15 @@ export function damagedCarMesh(source,van,level,taxi=false){
    const crease=Math.min(1,Math.abs(x*.68+z*.19+.11)*20);
    data[i+1]=y-force*.085;
    for(let c=3;c<=5;c++)data[i+c]=data[i+c]*(.57+.43*crease)+(.055*(1-crease));
+  }
+  if(cargo&&y>=.96&&z<.36){
+   // The fire appliance has taller shutters and trim than the ordinary van.
+   // Warp each overlaid piece with its backing panel so they buckle together.
+   const t=Math.max(0,1-Math.abs(y-1.48)*1.47)*Math.max(0,1-Math.abs(z+.89)*.49);
+   const fold=.52+.48*Math.cos(z*5.4+y*11.3);
+   const punch=t*force*(.7+.3*fold);
+   data[i]*=1-punch*.18;data[i+1]-=punch*.095;data[i+2]+=punch*.15*Math.sin(z*4+y*3);
+   for(let c=3;c<=5;c++)data[i+c]*=1-.53*punch;
   }
  }
  return m;
