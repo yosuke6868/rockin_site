@@ -5,6 +5,8 @@ import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepT
 import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,carHazardMesh,CAR_RIDE_HEIGHT,SIGNALS} from '../shibuya-walk-mesh.mjs';
 import {clipWalkFace,walkSoftwareSize,createSoftwareRenderer} from '../shibuya-walk-software.mjs';
 import {createWalkRenderer} from '../shibuya-walk-render.mjs';
+import {swingFocus,carDamageEffects,carStoppedByPunch,CAR_BREAK_HITS,PUNCH_BRAKE,WRECK_TIME,SWING_COOLDOWN} from '../shibuya-walk-world.mjs';
+import {damagedCarMesh,carDamageParticleMesh} from '../shibuya-walk-mesh.mjs';
 const tick=(s,secs)=>{for(let i=0;i<secs*30;i++)stepTraffic(s,1/30)};
 function walkTo(p,x,z){
  for(let k=0;k<3400;k++){
@@ -210,6 +212,50 @@ test('arcade targeting ignores actors behind the camera or inside solid geometry
  s.people=[make(-25,8.7),make(-25,11.25),make(-20,10)];
  assert.equal(swingTarget(p,s),null);
 });
+test('three aimed punches break one car, hold its queue, and replace the wreck outside the map',()=>{
+ const s=newTraffic(),car={lane:0,axis:'ns',sign:1,offset:-2.7,p:-13.5,speed:0},follow={...car,p:-21.9};
+ s.cars=[car,follow];s.people=[];
+ const p=newWalker({x:-.98,z:-12.1,yaw:-Math.PI/2,pitch:-.17});
+ assert.equal(swingFocus(p,s)?.actor,car);
+ const hit=()=>{
+  assert.ok(beginSwing(p,s.time));assert.equal(resolveSwing(p,s),null);
+  tick(s,.135);const result=resolveSwing(p,s);assert.equal(resolveSwing(p,s),null);return result;
+ };
+ assert.equal(hit(),'car');assert.equal(car.damage.hits,1);assert.ok(carStoppedByPunch(car,s.time));
+ assert.equal(carDamageEffects(car,s.time).filter(e=>e.type==='spark').length,6);
+ assert.ok(!carStoppedByPunch(car,s.time+PUNCH_BRAKE+.01));
+ assert.equal(beginSwing(p,s.time),false);tick(s,SWING_COOLDOWN);
+ assert.equal(hit(),'car');assert.equal(car.damage.hits,2);tick(s,SWING_COOLDOWN);
+ assert.equal(hit(),'break');assert.equal(car.damage.hits,CAR_BREAK_HITS);
+ assert.equal(carDamageEffects(car,s.time).length,18);
+ assert.ok(carDamageEffects(car,s.time+.3,false).every(e=>e.type==='smoke'));
+ const brokenAt=car.damage.at;s.signalTime=28;tick(s,1.5);
+ assert.equal(car.p,-13.5);assert.equal(car.speed,0);assert.ok(follow.p<=car.p-7.3);
+ assert.equal(hit(),'wreck');assert.equal(car.damage.at,brokenAt);
+ tick(s,WRECK_TIME-2);assert.equal(car.p,-13.5);
+ tick(s,1);assert.equal(car.damage,null);assert.ok(car.p<MAP.south-35&&car.speed>0);
+});
+test('punches respect reach, face direction, building walls, and cars between the avatar and pedestrians',()=>{
+ const s=newTraffic(),car={lane:4,axis:'ew',sign:1,offset:0,p:1,speed:0};
+ const standing=(x,z)=>({path:{length:1,list:[{x,z,a:x,b:z+1,d:1,start:0,yaw:0}]},onCross:false,p:0,layer:0});
+ s.cars=[car];s.people=[standing(0,-.56)];
+ const p=newWalker({x:0,z:1.55,yaw:Math.PI,pitch:0});
+ assert.equal(swingFocus(p,s)?.actor,car);
+ s.people=[standing(0,1.24)];assert.equal(swingFocus(p,s)?.actor,s.people[0]);
+ s.people=[];p.yaw=0;assert.equal(swingFocus(p,s),null);
+ p.yaw=Math.PI;p.z=3.6;assert.equal(swingFocus(p,s),null);
+ // Place a fixture on the other side of the solid face of NEON CORNER.
+ p.x=13.52;p.z=17;p.yaw=Math.PI/2;s.cars=[{...car,axis:'ns',offset:15.4,p:17}];
+ assert.equal(swingFocus(p,s),null);
+});
+test('higher car damage changes the geometry without mutating the shared original',()=>{
+ const data=carMesh(false,false).data,copy=data.slice();
+ const dent=damagedCarMesh(data,false,1).data,wreck=damagedCarMesh(data,false,3).data;
+ assert.deepEqual(data,copy);assert.equal(wreck.length,data.length);assert.ok(wreck.every(Number.isFinite));
+ const delta=model=>model.reduce((sum,v,i)=>i%VERTEX_FLOATS<3?sum+Math.abs(v-data[i]):sum,0);
+ assert.ok(delta(wreck)>delta(dent)*2);assert.ok(delta(dent)>3);
+ for(const kind of ['spark','smoke'])assert.ok(carDamageParticleMesh(kind).data.every(Number.isFinite));
+});
 test('Canvas fallback clips near faces, caps pixel work and renders the same camera',()=>{
  const near=clipWalkFace([[-1,1,1,0,0],[1,1,1,1,0],[1,-1,-1,1,1],[-1,-1,-1,0,1]]);
  assert.equal(near.length,4);
@@ -226,6 +272,11 @@ test('Canvas fallback clips near faces, caps pixel work and renders the same cam
  const night=frame;assert.ok(new Set(new Uint32Array(night.buffer,night.byteOffset,night.length/4)).size>70);
  render(p,s,1,false);assert.notDeepEqual(frame,night);
  p.yaw+=1.3;render(p,s,0,false);assert.notDeepEqual(frame,night);
+ const q=newWalker({x:-1.03,z:-10.35,yaw:Math.atan2(-1.67,-3.15),pitch:-.235});
+ const car={axis:'ns',p:-13.5,offset:-2.7,sign:1,color:'#6798b9'};s.cars=[car];s.people=[];
+ render(q,s,1,false);const before=frame;
+ car.damage={at:0,hits:CAR_BREAK_HITS,x:-1.8,z:-11.6,nx:1,nz:0};s.time=.19;
+ render(q,s,1,true);assert.notDeepEqual(frame,before);
 });
 test('wide screens preserve proportions and WebGL confines the reflection to a scaled first pass',()=>{
  assert.equal(verticalTan(16/9)*(16/9),1.12);assert.ok(verticalTan(932/370)*(932/370)<1.13);
@@ -247,6 +298,11 @@ test('wide screens preserve proportions and WebGL confines the reflection to a s
  assert.ok(calls.some(t=>t!==null)&&calls.at(-1)===null);
  assert.deepEqual(uniforms.map(([t,v])=>[t!==null,v]),[[true,0],[false,1]]);
  sizes.length=0;draw(p,s,1,true);assert.deepEqual(sizes,[[1200,560]]);
+ const q=newWalker({x:-1.03,z:-10.35,yaw:Math.atan2(-1.67,-3.15),pitch:-.235});
+ const car={axis:'ns',p:-13.5,offset:-2.7,sign:1,color:'#6798b9'};s.cars=[car];s.people=[];
+ calls.length=0;draw(q,s,1,true);const before=calls.length;
+ car.damage={at:0,hits:CAR_BREAK_HITS,x:-1.8,z:-11.6,nx:1,nz:0};s.time=.19;
+ calls.length=0;draw(q,s,1,true);assert.ok(calls.length>=before+12);
 });
 test('Worker and observation link serve the separate walk without replacing the diorama',()=>{
  const read=x=>readFileSync(new URL('../'+x,import.meta.url),'utf8');

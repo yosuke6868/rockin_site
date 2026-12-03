@@ -878,6 +878,42 @@ function carBody(van,close,taxi,hazards){
 }
 export const carMesh=(van=false,close=true,taxi=false)=>carBody(van,close,taxi,false);
 export const carHazardMesh=(van,taxi)=>carBody(van,false,taxi,true);
+export function damagedCarMesh(source,van,level){
+ const m=new Mesh(),data=m.data=source.slice(),length=van?2.765:2.35,force=level/3;
+ for(let i=0;i<data.length;i+=VERTEX_FLOATS){
+  const x=data[i],y=data[i+1],z=data[i+2],kind=data[i+9];
+  const end=Math.max(0,(Math.abs(z)/length-.48)/.52),fold=.5+.5*Math.cos(z*10+x*17);
+  const chest=Math.max(0,1-Math.abs(y-.62)*2.65),door=Math.max(0,1-Math.abs(z+.22)*1.18)*chest;
+  const paint=kind===5||kind===5.42||kind===8||kind===5.23;
+  if(paint&&y>.35){
+   const outer=Math.min(1,Math.abs(x)/.83);
+   data[i]=x*(1-force*(door*.10+end*chest*.035)*(.70+fold*.30));
+   data[i+1]=y+force*end*(.24*fold+.035)*chest*(1-outer*.52)-door*force*.035;
+   data[i+2]=z*(1-force*end*(.06+.025*fold));
+   const scorch=1-force*(door*.29+end*(.26+.20*fold));
+   for(let c=3;c<=5;c++)data[i+c]*=scorch;
+   if(kind===8&&level===3&&y<1.2)data[i+8]*=.27;
+  }else if(kind===6&&level>=2){
+   const crease=Math.min(1,Math.abs(x*.68+z*.19+.11)*20);
+   data[i+1]=y-force*.085;
+   for(let c=3;c<=5;c++)data[i+c]=data[i+c]*(.57+.43*crease)+(.055*(1-crease));
+  }
+ }
+ return m;
+}
+export function carDamageParticleMesh(kind){
+ const m=new Mesh();
+ if(kind==='spark'){
+  const ink={kind:8,em:2.05};
+  m.box(-.022,-.027,-.065,.044,.054,.13,'#ffbc54',ink);
+  m.box(-.013,-.018,-.125,.026,.039,.134,'#ff8150',{kind:8,em:1.22});
+ }else{
+  oval(m,0,0,0,.28,.22,.27,'#41484e',{rows:4,sides:9,em:.15});
+  oval(m,-.18,-.08,-.035,.20,.16,.19,'#343b42',{rows:4,sides:8,em:.14});
+  oval(m,.13,.105,.09,.18,.13,.17,'#52595d',{rows:4,sides:8,em:.16});
+ }
+ return m;
+}
 export function lampMesh(c){
  const m=new Mesh();m.box(-.17,-.10,-.07,.34,.20,.14,c,{em:1.95});return m;
 }
