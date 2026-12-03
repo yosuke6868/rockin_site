@@ -1071,8 +1071,10 @@ function updateTransport(s,unit,medic,grid,step){
  }
  j.cart.x=cart.x;j.cart.z=cart.z;
  if(['loading','transport','boarding'].includes(j.stage)){
-  const yaw=j.cart.yaw,pose={x:cart.x-Math.sin(yaw)*.79,z:cart.z-Math.cos(yaw)*.79,yaw,
-   tilt:-Math.PI*.494,lift:.75,gaitBlend:0};
+  // The rig rotates around the ankles, so its origin belongs at the back of the deck.
+  const yaw=yawWrap(j.cart.yaw+Math.PI),scale=o.scale??1,feet=.79*scale;
+  const pose={x:cart.x+Math.sin(yaw)*feet,z:cart.z+Math.cos(yaw)*feet,yaw,
+   tilt:-Math.PI*.494,lift:.90/scale-.044,gaitBlend:0};
   if(j.stage==='loading'){
    const f=smooth((s.time-j.changed)/.84);
    pose.x=j.loadedFrom.x+(pose.x-j.loadedFrom.x)*f;

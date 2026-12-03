@@ -50,6 +50,10 @@ import walkSoftware from './shibuya-walk-software.mjs';
 import walkBillboard from './shibuya-walk-billboard.mjs';
 import walkIcon from './shibuya-media/walk-icon.png';
 import walkSurfaces from './shibuya-media/street-surfaces.webp';
+import walkVoiceAd from './shibuya-media/walk-voice-ad-ja.mp3';
+import walkVoiceWeather from './shibuya-media/walk-voice-weather-ja.mp3';
+import walkVoiceNews from './shibuya-media/walk-voice-news-ja.mp3';
+import walkVoiceClosed from './shibuya-media/walk-voice-closed-ja.mp3';
 import shibuyaCSS from './shibuya.css';
 import shibuyaJS from './shibuya-client.js';
 import shibuyaSim from './shibuya-sim.mjs';
@@ -112,6 +116,10 @@ const walkManifest = {
 const walkMedia={
   '/shibuya/walk-icon.png':[walkIcon,'image/png'],
   '/shibuya/street-surfaces.webp':[walkSurfaces,'image/webp'],
+  '/shibuya/walk-voice-ad-ja.mp3':[walkVoiceAd,'audio/mpeg'],
+  '/shibuya/walk-voice-weather-ja.mp3':[walkVoiceWeather,'audio/mpeg'],
+  '/shibuya/walk-voice-news-ja.mp3':[walkVoiceNews,'audio/mpeg'],
+  '/shibuya/walk-voice-closed-ja.mp3':[walkVoiceClosed,'audio/mpeg'],
 };
 
 const studioAssets = {
@@ -236,8 +244,8 @@ export default {
       if (url.pathname==='/shibuya/walk'||url.pathname==='/shibuya/walk/') return html(walkPage,env);
       if (url.pathname==='/shibuya/walk.webmanifest')return Response.json(walkManifest,{headers:{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
       if (Object.hasOwn(walkMedia,url.pathname)){
-        const [image,type]=walkMedia[url.pathname];
-        return new Response(image,{headers:{'Content-Type':type,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}});
+        const [asset,type]=walkMedia[url.pathname];
+        return new Response(asset,{headers:{'Content-Type':type,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}});
       }
       if (Object.hasOwn(walkAssets,url.pathname)) {
         const [asset,type]=walkAssets[url.pathname];

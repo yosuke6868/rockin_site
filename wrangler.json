@@ -14,7 +14,8 @@
       "globs": [
         "**/home-media/*.webp",
         "**/shibuya-media/*.png",
-        "**/shibuya-media/*.webp"
+        "**/shibuya-media/*.webp",
+        "**/shibuya-media/*.mp3"
       ],
       "fallthrough": true
     },

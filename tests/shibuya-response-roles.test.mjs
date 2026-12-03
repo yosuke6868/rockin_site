@@ -33,6 +33,11 @@ test('ambulance crew wait for a prone patient, lift them, and depart with them',
    const [cart]=rescueStretchers(s);
    assert.ok(cart&&cart.patient===o&&patient.lift>.7);
    assert.ok(Math.hypot(patient.x-cart.x,patient.z-cart.z)<.80);
+   const fx=Math.sin(patient.yaw),fz=Math.cos(patient.yaw);
+   const bedAlong=(x,z)=>(x-cart.x)*Math.sin(cart.yaw)+(z-cart.z)*Math.cos(cart.yaw);
+   assert.ok(bedAlong(patient.x,patient.z)<-.73); // heels at the rear rail
+   const shoulders=bedAlong(patient.x-fx*1.30,patient.z-fz*1.30);
+   assert.ok(shoulders>.46&&shoulders<.62); // upper body lies on the deck
    hasLift=true;
   }
   if(task.stage==='departing'){

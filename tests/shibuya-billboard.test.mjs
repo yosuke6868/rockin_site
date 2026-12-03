@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {BILLBOARD_AUDIO_SECONDS,BILLBOARD_PERIOD,billboardCue,broadcastMix,billboardJingle,createBillboardSpeaker,createBroadcastVoice,broadcastVoicePcm} from '../shibuya-walk-billboard.mjs';
+import {BILLBOARD_AUDIO_SECONDS,BILLBOARD_PERIOD,billboardCue,broadcastMix,billboardJingle,createBillboardSpeaker,createBroadcastNarrator,broadcastTracks} from '../shibuya-walk-billboard.mjs';
 import {billboardMesh,billboardPosition,emergencyVehicleMesh,emergencyCrewMesh,VERTEX_FLOATS as V} from '../shibuya-walk-mesh.mjs';
 
 test('the large sign has a timed three-frame ad and a longer quiet period',()=>{
@@ -80,14 +80,77 @@ test('weather and traffic news use Japanese speech and matching fictional subtit
  assert.ok([weather,news].every(c=>c.label.includes('架空放送')));
  const screens=[4,5].map(i=>billboardMesh(i).data);
  assert.ok(screens.every(q=>q.length===V*6));
- const spoken=[],ja={lang:'ja-JP',name:'日本語'},en={lang:'en-US',name:'English'};
- const synth={getVoices:()=>[en,ja],speak:u=>spoken.push(u),cancel:()=>spoken.push('cancelled')};
- const control=createBroadcastVoice(synth,class {constructor(text){this.text=text}});
- control.sync(weather,false);assert.equal(spoken.length,0);
- control.sync(weather,true);control.sync(weather,true);
- assert.equal(spoken[0].text,weather.caption);assert.equal(spoken[0].lang,'ja-JP');assert.equal(spoken[0].voice,ja);
- assert.equal(spoken.length,1);
- control.sync(news,true);
- assert.equal(spoken.at(-1).text,news.caption);
- control.sync(news,false);assert.equal(spoken.at(-1),'cancelled');
+ const assetRoot=new URL('../',import.meta.url),worker=readFileSync(new URL('worker.js',assetRoot),'utf8');
+ for(const [track,path] of Object.entries(broadcastTracks)){
+  const bytes=readFileSync(new URL('shibuya-media/'+path.split('/').at(-1),assetRoot));
+  assert.ok(bytes.length>20000);
+  assert.equal(bytes.toString('ascii',0,3),'ID3');
+  assert.ok(worker.includes(path)&&worker.includes('audio/mpeg'),track);
+ }
+});
+
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+function narrationFixture(getAudio){
+ const calls=[],sources=[];
+ const audio={
+  currentTime:12,destination:{},
+  createGain:()=>({connect(){},gain:{value:0}}),
+  createBufferSource(){
+   const source={connect(){},disconnect(){},start:(...x)=>calls.push(['start',source.buffer.id,...x]),stop:()=>calls.push(['stop',source.buffer.id])};
+   sources.push(source);return source;
+  },
+  decodeAudioData:async data=>({id:data,duration:9.6}),
+ };
+ const load=async url=>{
+  calls.push(['fetch',url]);
+  await getAudio?.(url);
+  return {ok:true,arrayBuffer:async()=>url};
+ };
+ return {calls,sources,narrate:createBroadcastNarrator(audio,load)};
+}
+
+test('news starts from the built-in Japanese audio without browser voices, is reused and mutes immediately',async()=>{
+ const {calls,narrate}=narrationFixture(),news=billboardCue(24.31);
+ narrate(news,false);
+ await flush();
+ assert.deepEqual(calls,[]);
+ narrate(news,true);
+ await flush();
+ assert.deepEqual(calls,[['fetch',broadcastTracks.news],['start',broadcastTracks.news,12,0]]);
+ narrate(billboardCue(26,true),true); // Do not interrupt a sentence if a lane closes.
+ await flush();
+ assert.equal(calls.length,2);
+ narrate(news,false);
+ assert.deepEqual(calls.at(-1),['stop',broadcastTracks.news]);
+ narrate(billboardCue(24.31+BILLBOARD_PERIOD),true);
+ await flush();
+ assert.equal(calls.filter(x=>x[0]==='fetch').length,1);
+ assert.equal(calls.filter(x=>x[0]==='start').length,2);
+});
+
+test('an audio download finishing after mute or a program change cannot play a stale clip',async()=>{
+ const blockers={};
+ const {calls,narrate}=narrationFixture(url=>new Promise(resolve=>{blockers[url]=resolve}));
+ narrate(billboardCue(13),true);
+ await flush();
+ narrate(billboardCue(26,true),true);
+ await flush();
+ blockers[broadcastTracks.weather]();
+ await flush();
+ assert.ok(!calls.some(x=>x[0]==='start'));
+ narrate(billboardCue(26,true),false);
+ blockers[broadcastTracks.closed]();
+ await flush();
+ assert.ok(!calls.some(x=>x[0]==='start'));
+});
+
+test('scene announcements are removed and broadcast captions are off by default',()=>{
+ const root=new URL('../',import.meta.url);
+ const html=readFileSync(new URL('shibuya-walk.html',root),'utf8');
+ const client=readFileSync(new URL('shibuya-walk-client.js',root),'utf8');
+ assert.doesNotMatch(html+client,/incidentBoard|personReaction|救急隊が患者を搬送中|患者を収容中/);
+ assert.match(html,/<input id="captionToggle" type="checkbox">/);
+ assert.match(html,/id="broadcastCaption"[^>]+hidden/);
+ assert.match(client,/caption\.hidden=!captions/);
+ assert.doesNotMatch(client+readFileSync(new URL('shibuya-walk-billboard.mjs',root),'utf8'),/speechSynthesis|broadcastVoicePcm/);
 });

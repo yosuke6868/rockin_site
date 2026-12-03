@@ -32,23 +32,14 @@
    <button class="view-fullscreen" id="fullScreen" type="button" aria-pressed="false" aria-controls="fullScreenTip" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="fullScreenLabel">全画面</span></button>
    <aside class="fullscreen-tip" id="fullScreenTip" aria-label="全画面の案内" hidden><div><strong id="fullScreenHead">Safariのバーまで隠すには</strong><button type="button" id="fullScreenTipClose" aria-label="全画面の案内を閉じる">×</button></div><p id="fullScreenCopy">Safariの共有から「ホーム画面に追加」を選び、「Webアプリとして開く」をオンにします。そのアイコンから渋谷さんぽを開けます。</p></aside>
    <div class="street-map" id="streetMap" hidden><canvas id="mapCanvas" width="220" height="223" aria-label="散策マップ。現在地に合わせて矢印が動きます。"></canvas><p>①–⑦ 散策スポット · 赤い ⊖ は通行止め</p></div>
-   <div id="sighting" class="sighting" hidden><span>WALKING SPOT</span><strong id="spotName"></strong><small id="spotTip"></small></div>
    <div class="crosshair" id="aim" aria-hidden="true"></div>
    <div class="crash-edge" id="crashEdge" aria-hidden="true" hidden></div>
-   <div class="traffic-crash" id="trafficCrash" hidden>
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v4m0 3v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div><strong id="crashTitle">車と衝突</strong><small id="crashDetail">車が急停止 · 体勢を立て直し中</small></div>
-   </div>
    <div class="car-strike" id="carStrike" hidden>
     <span class="car-strike-meter" aria-hidden="true"><i></i><i></i><i></i></span>
-    <div><strong id="carStrikeTitle">車をパンチ</strong><small id="carStrikeDetail">ダメージ 0 / 3</small></div>
-   </div>
-   <div id="incidentBoard" class="incident-board" hidden>
-    <span aria-hidden="true">●</span><div><strong id="incidentTitle"></strong><small id="incidentDetail"></small></div>
+    <small id="carStrikeDetail">0 / 3</small>
    </div>
    <div id="streetEncounter" class="street-encounter" hidden><strong id="streetEncounterTitle"></strong><small id="streetEncounterDetail"></small></div>
    <div id="broadcastCaption" class="broadcast-caption" hidden><strong id="broadcastLabel"></strong><span id="broadcastWords"></span></div>
-   <div id="personReaction" class="person-reaction" hidden><strong id="personReactionCopy"></strong></div>
    <div id="swingHand" class="swing-hand" aria-hidden="true" hidden><svg viewBox="0 0 240 208"><defs><linearGradient id="sleeve" x2="1" y2=".66" gradientUnits="objectBoundingBox"><stop stop-color="#222a38"/><stop offset=".5" stop-color="#646c7b"/><stop offset="1" stop-color="#26354c"/></linearGradient><linearGradient id="skin" x2=".51" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffd4ad"/><stop offset=".5" stop-color="#d99170"/><stop offset="1" stop-color="#80504e"/></linearGradient></defs><path d="M207 208H98l-14-63 60-47 96 48v62z" fill="url(#sleeve)"/><path d="M85 148l-10-26 55-36 21 17-51 53z" fill="#2c2b35"/><path d="M75 126L46 95c-10-11-10-23 1-30 0-12 7-19 18-19 3-11 12-17 23-11 8-8 17-6 26 3l21 24c10 12 4 25-3 32l-39 33c-6 4-13 4-18-1z" fill="url(#skin)" stroke="#774b48" stroke-width="2"/><path d="M49 65l18 16m0-34 17 22m5-31 17 19m-38 49c-3-11 4-22 13-22l18 6" fill="none" stroke="#995c51" stroke-width="2.4" stroke-linecap="round"/><path d="M101 150l57 58m-26-73 85 65" stroke="#a5b0bd" stroke-opacity=".32" fill="none" stroke-width="2"/></svg></div>
    <button class="arcade-strike" id="strike" type="button" aria-keyshortcuts="Space"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 21v-4l-3-4V8a2 2 0 0 1 2-2h1V5a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v7a6 6 0 0 1-2 5v4zM7 7v4h4m0-6v5m4-6v5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>パンチ</button>
    <p class="walk-error" id="walkError" hidden>この環境では3D表示を開始できません。<a href="/shibuya">上からの観察モード</a>は引き続き遊べます。</p>
@@ -59,7 +50,7 @@
  </section>
  <section class="walk-notes" aria-labelledby="notesTitle">
   <div><p class="kicker">FIELD NOTES</p><h2 id="notesTitle">角を曲がってみる。</h2><p>交差点の向こうにセンター街。そこから横丁を抜けると井の頭通りとスペイン坂。駅の東側には高架下があります。</p><p class="desktop-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動。ドラッグか <kbd>←</kbd><kbd>→</kbd> で視点。<kbd>Shift</kbd> で早歩き、<kbd>Space</kbd> でパンチ。</p><p class="mobile-help">左下のスティックで移動、景色をドラッグして見回し、右下のボタンでパンチ。スマホを横に向けると、画面いっぱいで歩けます。環境音をオンにすると、どこにいても大画面のCM・天気予報・ニュースが日本語で聞けます。</p></div>
-  <div class="sight-list"><h3>散策スポット <span id="seenCount">0 / 7</span></h3><ol id="spots"></ol></div>
+  <div class="sight-list"><label class="captions-option"><input id="captionToggle" type="checkbox">放送字幕を表示</label><h3>散策スポット <span id="seenCount">0 / 7</span></h3><ol id="spots"></ol></div>
  </section>
  <p id="liveWalk" class="sr-only" aria-live="polite"></p>
  <footer class="experience-footer"><p>渋谷をモチーフにした架空の3Dマップです。現実の信号・交通とは連動しません。</p><div class="experience-footer-links"><a href="/shibuya">観察モード</a><a href="/">ホーム</a></div></footer>
