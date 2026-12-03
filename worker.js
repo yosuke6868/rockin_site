@@ -92,6 +92,8 @@ import lab from './lab.html';
 import travel from './travel.html';
 import fortune from './fortune.html';
 import cutie from './cutie.html';
+import cutieMagazineCSS from './cutie-magazine.css';
+import cutieMagazineJS from './cutie-magazine.js';
 import buildCommit from './build-commit.generated.mjs';
 import { releaseVersion, versionBadge } from './release-version.mjs';
 
@@ -305,6 +307,19 @@ export default {
     if (['/','/index.html','/game','/game/','/game.html','/lab','/lab/','/lab.html','/travel','/travel/','/travel.html','/fortune','/fortune/','/fortune.html','/cutie','/cutie/','/cutie.html'].includes(url.pathname) && request.method==='GET') {
       const page=['/','/index.html'].includes(url.pathname)?home:url.pathname.startsWith('/game')?game:url.pathname.startsWith('/lab')?lab:url.pathname.startsWith('/travel')?travel:url.pathname.startsWith('/fortune')?fortune:cutie;
       return html(page,env);
+    }
+    if (request.method === 'GET' && ['/cutie-magazine.css','/cutie-magazine.js'].includes(url.pathname)) {
+      const css = url.pathname.endsWith('.css');
+      return new Response(css ? cutieMagazineCSS : cutieMagazineJS, {headers:{
+        'Content-Type': css ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8',
+        'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff',
+      }});
+    }
+    if (url.pathname === '/api/cutie-posts') {
+      if (request.method !== 'GET') return json({error:'Method not allowed'},405);
+      if (!env.CUTIE_X_BEARER_TOKEN || !env.CUTIE_VOTES) return json({posts:[]});
+      const feed = env.CUTIE_VOTES.get(env.CUTIE_VOTES.idFromName('cutie-hashtag-feed-v1'));
+      return feed.fetch(new Request(new URL('/api/cutie-posts',url.origin)));
     }
     if (['/api/cutie-votes','/api/cutie-votes/live'].includes(url.pathname)) {
       if(request.method!=='GET')return json({error:'Method not allowed'},405);

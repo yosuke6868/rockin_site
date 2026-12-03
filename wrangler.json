@@ -31,6 +31,7 @@
       "globs": [
         "**/*.css",
         "**/aquarium-client.js",
+        "**/cutie-magazine.js",
         "**/observation-client.js",
         "**/crab-client.js",
         "**/crab-maze.mjs",
