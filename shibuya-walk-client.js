@@ -1,6 +1,6 @@
 import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
-import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS,nearbyPatient,playerCanPunch} from '/shibuya-walk-world.mjs';
+import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS,nearbyPatient,playerCanPunch,STREET_STAMINA} from '/shibuya-walk-world.mjs';
 import {bindWalkDrag} from '/shibuya-walk-input.mjs';
 import {billboardCue,broadcastMix,createBillboardSpeaker,createBroadcastNarrator} from '/shibuya-walk-billboard.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
@@ -96,7 +96,7 @@ function updateUI(){
  encounter.hidden=!notice;
  if(notice){
   encounter.dataset.stage=notice;
-  write('streetEncounterTitle',notice==='arrested'?'逮捕された':notice==='arrest'?'確保 '+Math.round(player.arrestProgress*100)+'%':'体力 '+player.stamina+' / 5');
+  write('streetEncounterTitle',notice==='arrested'?'逮捕された':notice==='arrest'?'確保 '+Math.round(player.arrestProgress*100)+'%':'体力 '+player.stamina+' / '+STREET_STAMINA);
   write('streetEncounterDetail',notice==='arrested'?'駅前から再開します':'');
  }
  const struck=traffic.time-(player.carStrike?.at??-Infinity)<.86?player.carStrike:null;
@@ -384,7 +384,7 @@ function showSwingResult(result){
  $('strike').dataset.result=result;
  if(result==='hit'){
   impactAt=traffic.time;lastUI=-Infinity;write('liveWalk',crewName(player.personStrike.actor.crewRole)+'が倒れた。');
-  arcadeSound([['triangle',214,58,.19,.077]]);
+  arcadeSound([['triangle',214,56,.17,.080],['sine',93,43,.15,.065]]);
  }
  if(result==='car'||result==='break'){
   impactAt=traffic.time;lastUI=-Infinity;styleChanged=true;

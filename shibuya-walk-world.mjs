@@ -5,6 +5,9 @@ export const yawWrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const smooth=t=>{const u=clamp(t,0,1);return u*u*(3-2*u)};
 export const terrain=(x,z)=>4.1*smooth((z-33)/79)*smooth((-x-20)/77);
 export const START={x:23.5,z:-21,yaw:-.70,pitch:.035};
+export const STREET_STAMINA=8;
+const ENCOUNTER={policePace:1.52,crowdPace:1.28,arrestTime:2.20,counterWindup:.85,counterPause:2.10,
+ counterGuard:1.08,maxCrowd:2};
 export const SIGHTS=[
  {id:'hachi',name:'駅前広場',x:25,z:-23,r:12,tip:'待ち合わせの広場。正面にスクランブル交差点。'},
  {id:'cross',name:'スクランブル交差点',x:0,z:0,r:10,tip:'大画面と二方向の車列が見える交差点。'},
@@ -79,7 +82,7 @@ export function canStand(x,z,margin=.38){
  if(x<MAP.west+margin||x>MAP.east-margin||z<MAP.south+margin||z>MAP.north-margin)return false;
  return !DISTRICT.buildings.some(b=>x>b.x-margin&&x<b.x+b.w+margin&&z>b.z-margin&&z<b.z+b.d+margin);
 }
-export function newWalker(origin=START){return {...origin,pitch:origin.pitch??0,step:0,bob:0,walked:0,seen:new Set(),swingAt:-Infinity,swingPending:false,swingQueued:0,stamina:5,arrestProgress:0}}
+export function newWalker(origin=START){return {...origin,pitch:origin.pitch??0,step:0,bob:0,walked:0,seen:new Set(),swingAt:-Infinity,swingPending:false,swingQueued:0,stamina:STREET_STAMINA,arrestProgress:0}}
 function slide(x,z,dx,dz){
  if(canStand(x+dx,z))x+=dx;
  if(canStand(x,z+dz))z+=dz;
@@ -281,7 +284,7 @@ export function stepTraffic(s,dt,player=null){
   const hunting=bold.has(o)&&!player.custody&&!reacting;
   if(hunting)wish=confront(s,player,o,b,street,'counter');
   else o.action=null;
-  const pace=reacting?4.65:hunting?2.72:(o.watch?.speed??o.speed??1.5);
+  const pace=reacting?4.65:hunting?ENCOUNTER.crowdPace:(o.watch?.speed??o.speed??1.5);
   const travel=walking||o.watch||reacting||hunting?moveStreetPerson(street,b,wish,pace,step,!reacting):0;
   updateGait(o,step,travel);
   o.streetPose={x:b.x,z:b.z,gathered:!hunting&&!reacting&&wish.gathered&&gap(b,wish)<.66,
@@ -296,7 +299,7 @@ export function stepTraffic(s,dt,player=null){
   let wish=raw,pace=raw.tilt||raw.recoil>0?4.65:1.65,role=null;
   if(raw.reactionTime===undefined){
    if(a.role==='police'&&player&&!player.custody&&wantedNow(s)&&gap(a,player)<39&&gap(s.wanted,player)<38){
-    wish=confront(s,player,o,b,street,'arrest');pace=3.18;role='arrest';
+    wish=confront(s,player,o,b,street,'arrest');pace=ENCOUNTER.policePace;role='arrest';
    }else if(a.role==='ambulance'){
     wish=updateTransport(s,a,b,street,step)??raw;
     if(wish.assisting){pace=2.34;role='medic'}
@@ -604,10 +607,14 @@ export function pedestrianRig(o,index,motion,recoil,pose){
  const medic=pose?.encounter==='medic',push=[-1.02,-1.04,-.42,-.39];
  if(pose?.encounter){
   const active=o.action,kind=pose.encounter,t=active?pose.time-active.at:0;
-  if(active&&kind==='arrest')return {legs:RIG_ZERO,arms:[-1.22,-.94,-.36,-.54],offset:0,lean:.085};
+  if(active&&kind==='arrest'){
+   const f=smooth(t/ENCOUNTER.arrestTime);
+   return {legs:RIG_ZERO,arms:[-.46-.76*f,-.38-.56*f,-.81+.45*f,-.85+.31*f],offset:0,lean:.085*f};
+  }
   if(active&&kind==='counter'){
-   const swing=smooth((t-.17)/.18)*(1-smooth((t-.36)/.20));
-   return {legs:RIG_ZERO,arms:[-1.15-1.05*swing,-1.14,-1.14+.91*swing,-1.06],offset:0,lean:.10*swing};
+   const windup=ENCOUNTER.counterWindup,load=smooth(t/(windup-.18))*(1-smooth((t-(windup-.18))/.18));
+   const swing=smooth((t-(windup-.18))/.18)*(1-smooth((t-windup)/.22));
+   return {legs:RIG_ZERO,arms:[-1.15+.48*load-1.05*swing,-1.14,-1.14+.91*swing,-1.06],offset:0,lean:.10*swing-.07*load};
   }
  }
  if(!motion)return medic?{...RIG_NEUTRAL,arms:push}:RIG_NEUTRAL;
@@ -688,8 +695,9 @@ export function pedestrianUpper(base,part,torso,out=[0,0,0]){
  return out;
 }
 // Fictional arcade action. A swing resolves once and cannot target through a facade.
-export const SWING_TIME=.195,SWING_COOLDOWN=.205,SWING_CONTACT=.062;
+export const SWING_TIME=.154,SWING_COOLDOWN=.165,SWING_CONTACT=.052;
 export const REACTION_TIME=3.9;
+const PERSON_PUNCH_REACH=2.15,PERSON_PUNCH_PUSH=1.02;
 export function beginSwing(p,time){
  if(!playerCanPunch(p,time)||p.swingPending||time-p.swingAt+1e-8<SWING_COOLDOWN)return false;
  p.swingAt=time;p.swingPending=true;
@@ -751,7 +759,7 @@ export function swingFocus(p,s){
  if(Math.abs(p.pitch)<=.64){
   const checkPerson=(o,a)=>{
    const x=a.x-p.x,z=a.z-p.z,f=x*sn+z*cs,l=Math.abs(x*cs-z*sn);
-   if(f<.20||f>1.9||f-.17>carDepth*reach||l>.31+f*.17||!open(a.x,a.z))return;
+   if(f<.20||f>PERSON_PUNCH_REACH||f-.17>carDepth*reach||l>.31+f*.17||!open(a.x,a.z))return;
    const v=f+l*2.15;if(v<score){best={actor:o,pose:a,kind:'person'};score=v}
   };
   for(const o of s.people)if(!o.streetHidden&&!o.carriedPose&&!o.injury?.loaded)checkPerson(o,posedPedestrian(o,s.time));
@@ -787,7 +795,7 @@ export function resolveSwing(p,s){
  }
  const a=point.pose,dx=a.x-p.x,dz=a.z-p.z,d=Math.max(.1,Math.hypot(dx,dz));
  reportOffense(s,p);target.action=null;target.sidestep=null;
- const le=.68,q=slide(a.x,a.z,le*dx/d,le*dz/d);
+ const q=slide(a.x,a.z,PERSON_PUNCH_PUSH*dx/d,PERSON_PUNCH_PUSH*dz/d);
  target.recoil={at:s.time,x:q.x-a.x,z:q.z-a.z,baseX:a.x,baseZ:a.z,yaw:Math.atan2(-dx,-dz)};
  p.personStrike={actor:target,at:s.time};
  if(!target.crewRole){
@@ -871,7 +879,7 @@ function gatherWitnesses(s,incident){
   claimed.push(c);incident.watchers++;
  }
 }
-export const PATIENT_FLOOR_TIME=8.2,PATIENT_MAX_WAIT=30,CUSTODY_TIME=2.6,STREET_STAMINA=5;
+export const PATIENT_FLOOR_TIME=8.2,PATIENT_MAX_WAIT=30,CUSTODY_TIME=2.6;
 const TROLLEY_RADIUS=.87;
 const TROLLEY_SHAPE={r:TROLLEY_RADIUS,w:TROLLEY_RADIUS,h:TROLLEY_RADIUS};
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -921,12 +929,12 @@ function wantedHealth(s,p){
  p.stamina??=STREET_STAMINA;
  if(p.custody&&s.time>=p.custody.until){
   const seen=p.seen;
-  Object.assign(p,newWalker(),{seen,custody:null,streetHit:null,crash:null,personStrike:null,carStrike:null,releasedAt:s.time});
+  Object.assign(p,newWalker(),{seen,custody:null,streetHit:null,crash:null,personStrike:null,carStrike:null,streetSafeUntil:0,releasedAt:s.time});
   return;
  }
- if(!p.custody&&s.time-(p.streetHit?.at??-Infinity)>5.2)p.stamina=STREET_STAMINA;
+ if(!p.custody&&s.time-(p.streetHit?.at??-Infinity)>4.2)p.stamina=STREET_STAMINA;
  if(!p.stamina&&s.time>=(p.streetHit?.lockedUntil??0)){
-  p.stamina=2;p.streetSafeUntil=s.time+.80;
+  p.stamina=3;p.streetSafeUntil=s.time+1.25;
  }
  p.arrestProgress=0;
 }
@@ -942,28 +950,28 @@ function confront(s,p,o,b,street,kind){
  if(!act)return here;
  const elapsed=s.time-act.at;
  if(kind==='arrest'){
-  const f=clamp(elapsed/.92,0,1);
+  const f=clamp(elapsed/ENCOUNTER.arrestTime,0,1);
   p.arrestProgress=Math.max(p.arrestProgress??0,f);
   if(f===1&&!p.custody){
    p.custody={at:s.time,until:s.time+CUSTODY_TIME};p.arrestProgress=0;
    s.wanted=null;stopSwing(p);o.action=null;
   }
- }else if(elapsed>=.35&&!act.hit){
-  act.hit=true;o.nextAction=s.time+1.06;
-  if(s.time-(p.streetHit?.at??-Infinity)>.55&&s.time>=(p.streetSafeUntil??0)&&!p.custody){
+ }else if(elapsed>=ENCOUNTER.counterWindup&&!act.hit){
+  act.hit=true;o.nextAction=s.time+ENCOUNTER.counterPause;
+  if(s.time-(p.streetHit?.at??-Infinity)>=ENCOUNTER.counterGuard&&s.time>=(p.streetSafeUntil??0)&&!p.custody){
    p.stamina=Math.max(0,(p.stamina??STREET_STAMINA)-1);
-   const kick=3.1/Math.max(d,.1);
-   p.streetHit={at:s.time,lockedUntil:s.time+(p.stamina?.20:1.12),
+   const kick=2.45/Math.max(d,.1);
+   p.streetHit={at:s.time,lockedUntil:s.time+(p.stamina?.10:.82),
     vx:(p.x-b.x)*kick,vz:(p.z-b.z)*kick};
    if(p.stamina===0)stopSwing(p);
   }
- }else if(elapsed>.57)o.action=null;
+ }else if(elapsed>ENCOUNTER.counterWindup+.22)o.action=null;
  return here;
 }
 function aggressors(s,p,street){
  if(!p||p.custody||!wantedNow(s)||gap(s.wanted,p)>30)return new Set();
  return new Set(s.people.filter(o=>o.watch?.bold&&!o.recoil&&!downed(o,s.time)&&street.bodies.has(o))
-  .map(o=>({o,d:gap(street.bodies.get(o),p)})).filter(x=>x.d<17.5).sort((a,b)=>a.d-b.d).slice(0,3).map(a=>a.o));
+  .map(o=>({o,d:gap(street.bodies.get(o),p)})).filter(x=>x.d<17.5).sort((a,b)=>a.d-b.d).slice(0,ENCOUNTER.maxCrowd).map(a=>a.o));
 }
 function rescueStage(job,stage,time){
  job.stage=stage;job.changed=time;
