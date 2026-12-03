@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepTraffic,trafficHold,phaseOf,trafficPhase,carPose,personPose,terrain} from '../shibuya-walk-world.mjs';
-import {VERTEX_FLOATS,buildCityMesh,pedestrianMesh,carMesh,SIGNALS} from '../shibuya-walk-mesh.mjs';
+import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepTraffic,trafficHold,phaseOf,trafficPhase,carPose,personPose,terrain,beginSwing,resolveSwing,swingTarget,posedPedestrian} from '../shibuya-walk-world.mjs';
+import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,SIGNALS} from '../shibuya-walk-mesh.mjs';
 import {clipWalkFace,walkSoftwareSize,createSoftwareRenderer} from '../shibuya-walk-software.mjs';
 const tick=(s,secs)=>{for(let i=0;i<secs*30;i++)stepTraffic(s,1/30)};
 function walkTo(p,x,z){
@@ -63,11 +63,36 @@ test('automatic phases avoid competing green traffic',()=>{
  assert.equal(SIGNALS.length,4);
 });
 test('procedural city and models have finite WebGL vertices and bounded batches',()=>{
- for(const m of [buildCityMesh(),carMesh(),carMesh(true),pedestrianMesh()]){
+ for(const m of [buildCityMesh(),carMesh(),carMesh(true),carMesh(false,true,true),pedestrianMesh()]){
   assert.equal(m.data.length%(VERTEX_FLOATS*3),0);
   assert.ok(m.data.length<VERTEX_FLOATS*90000);
   assert.ok(m.data.every(Number.isFinite));
  }
+ assert.ok(carMesh(false,false).data.length<carMesh().data.length);
+ assert.ok(pedestrianMesh(false).data.length<pedestrianMesh().data.length*.4);
+ assert.equal(WALK_ATLAS_SIZE,2048);
+});
+test('an arcade swing resolves once, pauses a fictional actor briefly, and cools down',()=>{
+ const s=newTraffic(),p=newWalker({x:25,z:-24,yaw:0}),path={length:8,list:[{x:25,z:-22.7,a:25,b:-14.7,d:8,start:0,yaw:0}]};
+ const o={path,onCross:false,p:0,speed:1.3,layer:0,scale:1};
+ s.people=[o];
+ assert.equal(swingTarget(p,s),o);
+ assert.ok(beginSwing(p,s.time));assert.equal(resolveSwing(p,s),null);
+ tick(s,.12);assert.equal(resolveSwing(p,s),'hit');assert.equal(resolveSwing(p,s),null);
+ assert.equal(beginSwing(p,s.time),false);
+ const progress=o.p;
+ tick(s,.23);
+ assert.equal(o.p,progress);
+ assert.ok(posedPedestrian(o,s.time).z>personPose(o).z+.4);
+ tick(s,1.6);
+ assert.ok(o.p>progress);assert.equal(o.recoil,null);assert.equal(posedPedestrian(o,s.time).recoil,0);
+ assert.ok(beginSwing(p,s.time));
+ tick(s,.14);assert.equal(resolveSwing(p,s),'miss');
+});
+test('arcade targeting ignores actors behind the camera or inside solid geometry',()=>{
+ const s=newTraffic(),p=newWalker({x:-25,z:9.92,yaw:0}),make=(x,z)=>({path:{length:1,list:[{x,z,a:x,b:z+1,d:1,start:0,yaw:0}]},onCross:false,p:0,layer:0});
+ s.people=[make(-25,8.7),make(-25,11.25),make(-20,10)];
+ assert.equal(swingTarget(p,s),null);
 });
 test('Canvas fallback clips near faces, caps pixel work and renders the same camera',()=>{
  const near=clipWalkFace([[-1,1,1,0,0],[1,1,1,1,0],[1,-1,-1,1,1],[-1,-1,-1,0,1]]);
@@ -75,7 +100,7 @@ test('Canvas fallback clips near faces, caps pixel work and renders the same cam
  assert.ok(near.every(v=>v[2]>0&&v.every(Number.isFinite)));
  assert.ok(near.some(v=>v[4]>0&&v[4]<1));
  for(const [w,h] of [[1920,1080],[320,640],[1440,3040]])assert.ok(walkSoftwareSize(w,h).reduce((a,b)=>a*b)<=260000);
- let frame,atlas=new Uint8ClampedArray(1024*1024*4).fill(255);
+ let frame,atlas=new Uint8ClampedArray(WALK_ATLAS_SIZE*WALK_ATLAS_SIZE*4).fill(255);
  const noop=()=>{},gradient=()=>({addColorStop:noop});
  const at=new Proxy({getImageData:()=>({data:atlas}),createLinearGradient:gradient},{get:(o,k)=>o[k]??noop});
  const g={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:x=>{frame=Buffer.from(x.data)}};
