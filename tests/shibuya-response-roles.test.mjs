@@ -1,0 +1,103 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {newTraffic,newWalker,START,stepTraffic,stepWalkTraffic,beginSwing,resolveSwing,posedPedestrian,
+ emergencyVehicles,emergencyCrewPose,rescueStretchers,incidentStatus,nearbyPatient,swingFocus,
+ PATIENT_FLOOR_TIME,PATIENT_MAX_WAIT,CUSTODY_TIME,playerCanPunch} from '../shibuya-walk-world.mjs';
+
+const step=1/30, makePerson=(x,z)=>({path:{length:8,list:[{x,z,a:x,b:z+8,d:8,start:0,yaw:0}]},p:0,speed:0,layer:0,scale:1});
+function fixture(crowd=false){
+ const s=newTraffic(),o=makePerson(25,-23.1),p=newWalker({x:25,z:-24,yaw:0});
+ s.cars=[];s.people=[o];
+ if(crowd)for(let i=0;i<8;i++)s.people.push(makePerson(25+i*.64,-27.8+(i%2)*.88));
+ return {s,p,o};
+}
+function strike(s,p){
+ assert.ok(beginSwing(p,s.time));
+ for(let i=0;i<3;i++)stepTraffic(s,step);
+ return resolveSwing(p,s);
+}
+test('ambulance crew wait for a prone patient, lift them, and depart with them',()=>{
+ const {s,p,o}=fixture();
+ assert.equal(strike(s,p),'hit');
+ const incident=s.incidents[0],stages=new Set(),origin=o.injury.at;
+ let hasLift=false,loaded=false,departedDistance=0;
+ for(let j=0;j<1400;j++){
+  stepTraffic(s,step);
+  const task=incident.rescue,patient=posedPedestrian(o,s.time);
+  stages.add(task.stage);
+  if(s.time-origin>1&&s.time-origin<PATIENT_FLOOR_TIME){
+   assert.ok(patient.injured&&patient.tilt< -1.4);
+   assert.ok(nearbyPatient(s,p));
+  }
+  if(task.stage==='transport'){
+   const [cart]=rescueStretchers(s);
+   assert.ok(cart&&cart.patient===o&&patient.lift>.7);
+   assert.ok(Math.hypot(patient.x-cart.x,patient.z-cart.z)<.80);
+   hasLift=true;
+  }
+  if(task.stage==='departing'){
+   assert.ok(o.injury.loaded&&o.streetHidden&&!rescueStretchers(s).length);
+   loaded=true;departedDistance=Math.max(departedDistance,incident.teams.ambulance.departure.d);
+  }
+ }
+ assert.equal(incidentStatus(incident,s.time),'patientTransferred');
+ assert.ok(['approach','loading','transport','boarding','departing','departed'].every(k=>stages.has(k)));
+ assert.ok(hasLift&&loaded&&departedDistance>22);
+});
+test('a knocked-out patient without available ambulance recovers only after the hold',()=>{
+ const {s,p,o}=fixture();
+ assert.equal(strike(s,p),'hit');
+ s.incidents=[]; // No unit can reach this case.
+ for(let i=0;i<PATIENT_FLOOR_TIME*30;i++)stepTraffic(s,step);
+ assert.ok(posedPedestrian(o,s.time).tilt< -1.4);
+ for(let i=0;i<PATIENT_MAX_WAIT*30;i++)stepTraffic(s,step);
+ assert.ok(!o.injury&&!posedPedestrian(o,s.time).tilt);
+});
+test('the officer actually chases and arrests, input is disabled and the city persists on release',()=>{
+ const {s,p}=fixture();
+ assert.equal(strike(s,p),'hit');
+ let warning=false,sawChase=false;
+ for(let j=0;j<595&&!p.custody;j++){
+  stepWalkTraffic(p,s,0,0,step);
+  warning||=p.arrestProgress>.10;
+  const police=emergencyVehicles(s).find(a=>a.role==='police'),who=police&&emergencyCrewPose(police,s.time);
+  sawChase||=who?.encounter==='arrest'&&Math.hypot(who.x-police.x,who.z-police.z)>4;
+ }
+ assert.ok(sawChase&&warning&&p.custody);
+ const arrested=p.custody.at;
+ assert.ok(!playerCanPunch(p,s.time)&&!beginSwing(p,s.time));
+ const x=p.x,z=p.z;
+ stepWalkTraffic(p,s,1,1,.05,true);assert.deepEqual([p.x,p.z],[x,z]);
+ while(s.time-arrested<CUSTODY_TIME+.05)stepWalkTraffic(p,s,0,0,step);
+ assert.equal(p.custody,null);assert.equal(s.wanted,null);
+ assert.deepEqual([p.x,p.z],[START.x,START.z]);assert.ok(s.incidents.length>0);
+});
+test('a punch interrupts an impending arrest, and a civilian counter actually costs player stamina',()=>{
+ const {s,p}=fixture();
+ assert.equal(strike(s,p),'hit');
+ for(let j=0;j<570&&!p.arrestProgress;j++)stepWalkTraffic(p,s,0,0,step);
+ const police=emergencyVehicles(s).find(a=>a.role==='police'),who=emergencyCrewPose(police,s.time);
+ assert.ok(who&&p.arrestProgress>0);
+ p.yaw=Math.atan2(who.x-p.x,who.z-p.z);p.pitch=0;
+ assert.equal(swingFocus(p,s)?.actor,who.actor);
+ assert.equal(strike(s,p),'hit');
+ assert.equal(who.actor.action,null);
+ for(let j=0;j<17;j++)stepWalkTraffic(p,s,0,0,step);
+ assert.ok(!p.custody&&p.arrestProgress===0);
+
+ const crowd=fixture(true);
+ assert.equal(strike(crowd.s,crowd.p),'hit');
+ let hit=false,reacted=false;
+ for(let j=0;j<135;j++){
+  stepWalkTraffic(crowd.p,crowd.s,0,0,step);
+  reacted||=crowd.s.people.some(o=>o.action?.kind==='counter');
+  hit||=Boolean(crowd.p.streetHit);
+ }
+ assert.ok(reacted&&hit&&crowd.p.stamina<5);
+ const rival=crowd.s.people.find(o=>o.streetPose?.encounter==='counter'&&
+  Math.hypot(o.streetPose.x-crowd.p.x,o.streetPose.z-crowd.p.z)<1.8);
+ assert.ok(rival);
+ crowd.p.streetHit=null;
+ crowd.p.yaw=Math.atan2(rival.streetPose.x-crowd.p.x,rival.streetPose.z-crowd.p.z);
+ assert.equal(strike(crowd.s,crowd.p),'hit');
+});

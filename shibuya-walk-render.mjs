@@ -1,5 +1,5 @@
-import {eyeHeight,verticalTan,terrain,phaseOf,carPose,vehicleType,VEHICLE_DIMENSIONS,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,roadBarricades,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
-import {buildCityMesh,billboardMesh,billboardPosition,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
+import {eyeHeight,verticalTan,terrain,phaseOf,carPose,vehicleType,VEHICLE_DIMENSIONS,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
+import {buildCityMesh,billboardMesh,billboardPosition,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
 import {billboardCue} from './shibuya-walk-billboard.mjs';
 const vs=`
 attribute vec3 aPosition;
@@ -289,7 +289,7 @@ export function createWalkRenderer(canvas){
   return mirrorOK;
  }
  const load=mesh=>({b:buffer(g,mesh.data),count:mesh.data.length/VERTEX_FLOATS});
- const ads=[null,...[1,2,3].map(frame=>load(billboardMesh(frame)))];
+ const ads=[null,...[1,2,3,4,5].map(frame=>load(billboardMesh(frame)))];
  const city=load(buildCityMesh()),people=[false,'mid',true].map(lod=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>load(pedestrianMesh(lod,i))));
  const carSources=Array.from({length:3},(_,i)=>[false,true].map(close=>carMesh(i===1,close,i===2)));
  const cars=carSources.map(list=>list.map(load)),damage=Array.from({length:3},()=>[]);
@@ -298,7 +298,7 @@ export function createWalkRenderer(canvas){
   const source=[emergencyVehicleMesh(k,false),emergencyVehicleMesh(k,true)];
   return [k,{source,damage:[],body:source.map(load),beacon:load(emergencyBeaconMesh(k)),crew:[false,true].map(close=>load(emergencyCrewMesh(k,close)))}];
  }));
- const barricade=load(roadBarricadeMesh()),nozzle=load(fireNozzleMesh());
+ const barricade=load(roadBarricadeMesh()),nozzle=load(fireNozzleMesh()),stretcher=load(stretcherMesh());
  const hazard=Array.from({length:3},(_,i)=>load(carHazardMesh(i===1,i===2)));
  const shoeShadow=load(contactMesh()),carShadow=load(contactMesh(true));
  const lights={red:load(lampMesh('#ff757c')),green:load(lampMesh('#81f8bd')),amber:load(lampMesh('#ffd68b'))};
@@ -361,7 +361,7 @@ export function createWalkRenderer(canvas){
    const a=posedPedestrian(o,s.time),d=Math.hypot(a.x-p.x,a.z-p.z);
    if(d>=.37&&onScreen(a,d>42&&i%2?58:94))vp.push({o,a,d,i,rig:pedestrianRig(o,i,motion,a.recoil,a)});
   }
-  const emergency=emergencyVehicles(s).filter(a=>onScreen(a,95)),closures=[...roadBarricades(s)].filter(a=>onScreen(a,78));
+  const emergency=emergencyVehicles(s).filter(a=>onScreen(a,95)),closures=[...roadBarricades(s)].filter(a=>onScreen(a,78)),beds=rescueStretchers(s).filter(a=>onScreen(a,56));
   const sceneLights=new Float32Array(12);
   incidentLights(s,p,motion,emergency).forEach((a,i)=>sceneLights.set([a.x,a.z,a.power,a.red?1:0],i*4));
   const mist=[],solid=[];
@@ -416,6 +416,7 @@ export function createWalkRenderer(canvas){
    }
    for(const a of emergency)drawResponder(a);
    for(const a of closures)object(barricade,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
+   for(const a of beds)object(stretcher,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
    drawMist(true);
   }
   setup(null,canvas.width,canvas.height,false);
@@ -431,6 +432,7 @@ export function createWalkRenderer(canvas){
   for(const {o,a,d} of vc)drawCar(o,a,d<25);
   for(const a of emergency)drawResponder(a);
   for(const a of closures)object(barricade,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
+  for(const a of beds)object(stretcher,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
   for(const f of solid)object(effects[f.type],f.x,terrain(f.x,f.z)+f.y,f.z,f.yaw,f.scale);
   vp.sort((a,b)=>a.d-b.d);
   for(const [k,{o,a,d,i,rig}] of vp.entries()){

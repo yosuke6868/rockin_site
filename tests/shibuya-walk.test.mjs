@@ -218,7 +218,7 @@ test('walking paths round safe corners without resetting a stride at the loop se
  assert.ok(actor.p<.08&&actor.gaitDistance>800&&actor.gaitDistance<800.07);
  assert.ok(Math.abs(yawWrap(after.yaw-before.yaw))<.30);
 });
-test('a swing knocks a person down once, then they stand, gesture angrily and resume walking',()=>{
+test('an injured civilian lies still while awaiting rescue instead of getting up immediately',()=>{
  const s=newTraffic(),p=newWalker({x:25,z:-24,yaw:0}),path={length:8,list:[{x:25,z:-22.7,a:25,b:-14.7,d:8,start:0,yaw:0}]};
  const o={path,onCross:false,p:0,speed:1.3,layer:0,scale:1};
  s.people=[o];
@@ -236,13 +236,10 @@ test('a swing knocks a person down once, then they stand, gesture angrily and re
  assert.equal(crashView(p,s.time,false),p);
  assert.notEqual(swingTarget(p,s),o);
  tick(s,1.54);
- const angry=posedPedestrian(o,s.time);
- assert.ok(angry.angry&&Math.abs(angry.tilt)<.001&&Math.cos(angry.yaw)<-.96);
- assert.ok(pedestrianRig(o,0,true,angry.recoil,angry).arms[0]<-1.3);
- tick(s,REACTION_TIME);
- assert.ok(o.p>progress);assert.equal(o.recoil,null);assert.equal(posedPedestrian(o,s.time).recoil,0);
- assert.ok(beginSwing(p,s.time));
- tick(s,.14);assert.equal(resolveSwing(p,s),'miss');
+ const still=posedPedestrian(o,s.time);
+ assert.ok(still.injured&&still.tilt< -1.4&&!still.angry);
+ assert.equal(o.p,progress);
+ assert.notEqual(posedPedestrian(o,s.time+.21).breathing,still.breathing);
 });
 test('arcade targeting ignores actors behind the camera or inside solid geometry',()=>{
  const s=newTraffic(),p=newWalker({x:-25,z:9.92,yaw:0}),make=(x,z)=>({path:{length:1,list:[{x,z,a:x,b:z+1,d:1,start:0,yaw:0}]},onCross:false,p:0,layer:0});
@@ -405,7 +402,7 @@ test('punching a civilian calls police and an ambulance, with one dispatch for n
  const units=emergencyVehicles(s);
  assert.deepEqual(units.map(u=>u.role),['police','ambulance']);
  assert.ok(units.every(u=>u.arrived&&emergencyCrewPose(u,s.time)));
- assert.equal(incidentStatus(event,s.time),'medicalOnSite');
+ assert.equal(incidentStatus(event,s.time),'stretcherOut');
  assert.equal(s.roadblocks.length,0);assert.ok(incidentLights(s,p,true,units).every(l=>l.red));
 });
 test('police officers and firefighters use the same hit reactions, and a fallen firefighter drops the hose',()=>{

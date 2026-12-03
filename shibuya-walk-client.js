@@ -1,9 +1,8 @@
 import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
-import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS} from '/shibuya-walk-world.mjs';
+import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS,nearbyPatient,playerCanPunch} from '/shibuya-walk-world.mjs';
 import {bindWalkDrag} from '/shibuya-walk-input.mjs';
-import {billboardCue,billboardMix,createBillboardSpeaker} from '/shibuya-walk-billboard.mjs';
-import {billboardPosition} from '/shibuya-walk-mesh.mjs';
+import {billboardCue,broadcastMix,createBillboardSpeaker,createBroadcastVoice,createBroadcastFallback} from '/shibuya-walk-billboard.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
@@ -11,6 +10,7 @@ const stick=$('stick');
 const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
 const write=(id,v)=>{const a=$(id);if(a.textContent!==v)a.textContent=v};
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),clock=createDrawClock();
+const broadcastVoice=createBroadcastVoice(window.speechSynthesis,window.SpeechSynthesisUtterance);
 const landscape=matchMedia('(orientation: landscape) and (max-height: 520px) and (max-width: 1100px), (orientation: landscape) and (max-height: 680px) and (any-pointer: coarse)');
 const standApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const appleTouch=/iPhone|iPod|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
@@ -23,7 +23,7 @@ let manualImmersed=standApp,keepLandscapePage=false,nativeActive=false;
 let dragX=0,dragY=0,joyX=0,joyY=0,stickLimit=31,visibleUntil=-1,spotList=new Map();
 let styleChanged=true;
 let impactAt=-Infinity;
-let lastSiren=-Infinity,lastIncidentNotice='',lastAngryAt=-1;
+let lastSiren=-Infinity,lastIncidentNotice='',lastAngryAt=-1,lastGroan=-Infinity,lastStreetHit=-Infinity,lastCustody=-Infinity;
 
 try{
  const saved=JSON.parse(localStorage.getItem(seenKey)||'[]');
@@ -95,6 +95,9 @@ function updateUI(){
   write('carStrikeDetail',hits===CAR_BREAK_HITS?'走行不能 · 車線封鎖':'ダメージ '+hits+' / '+CAR_BREAK_HITS);
  }
  updateIncidentUI();
+ const cue=billboardCue(traffic.time,traffic.roadblocks.length>0),caption=$('broadcastCaption');
+ caption.hidden=!cue.program;
+ if(!caption.hidden){write('broadcastLabel',cue.label);write('broadcastWords',cue.caption)}
 }
 const STREET_ALERTS={
  blast:['車両が爆発！','炎上中 · 車線封鎖'],dispatch:['車両炎上','警察・消防が現場へ急行中'],
@@ -103,6 +106,10 @@ const STREET_ALERTS={
  clear:['鎮火 · 通行止め','残骸とバリケードが残っています'],
  crashDispatch:['交通事故','見物人が集まり、警察と救急車が急行中'],crashOnSite:['事故現場に到着','救急隊が対応中'],
  medicalDispatch:['負傷者の通報','警察と救急車が急行中'],medicalOnSite:['救急車が到着','救急隊が現場に到着'],
+ stretcherOut:['救急隊が患者へ向かっています','ストレッチャーを展開中'],
+ stretcherLoading:['患者を収容中','救急隊がストレッチャーに乗せています'],
+ stretcherReturn:['救急隊が患者を搬送中','救急車へ向かっています'],
+ patientTransferred:['患者を救急車に収容','病院へ搬送します'],
  closed:['通行止め','残骸で車線が封鎖されています'],
 };
 const crewName=role=>role==='police'?'警察官':role==='fire'?'消防士':role==='ambulance'?'救急隊員':'歩行者';
@@ -121,12 +128,28 @@ function updateIncidentUI(){
   write('incidentTitle',head);write('incidentDetail',copy);
   if(tag!==lastIncidentNotice){lastIncidentNotice=tag;write('liveWalk',head+(head.endsWith('！')?'':'。')+copy+'。')}
  }
- const hit=player.personStrike,t=traffic.time-(hit?.at??-Infinity);
- reaction.hidden=t>=3.62||!$('trafficCrash').hidden;
+ const hit=player.personStrike,t=traffic.time-(hit?.at??-Infinity),patient=nearbyPatient(traffic,player);
+ const moan=patient&&patient.stage!=='boarding'&&traffic.time%2.7<.72;
+ reaction.hidden=(!moan&&t>=3.62)||!$('trafficCrash').hidden||Boolean(player.custody);
  if(!reaction.hidden){
-  write('personReactionCopy',t<.92?crewName(hit.actor.crewRole)+'が転倒':t<1.49?'起き上がり中':'「何すんだよ！」');
-  reaction.dataset.angry=String(t>=1.49);
-  if(t>=1.49&&lastAngryAt!==hit.at){lastAngryAt=hit.at;write('liveWalk',crewName(hit.actor.crewRole)+'が立ち上がって怒っています。')}
+  const injured=hit?.actor.injury&&!hit.actor.injury.loaded;
+  write('personReactionCopy',moan?'負傷者「うぅ……」':injured?'負傷者が倒れています':t<.92?crewName(hit.actor.crewRole)+'が転倒':t<1.49?'起き上がり中':'「何すんだよ！」');
+  reaction.dataset.angry=String(!injured&&!moan&&t>=1.49);
+  if(hit&&!injured&&t>=1.49&&lastAngryAt!==hit.at){lastAngryAt=hit.at;write('liveWalk',crewName(hit.actor.crewRole)+'が立ち上がって怒っています。')}
+ }
+ if(moan&&snd&&traffic.time-lastGroan>2.45){
+  lastGroan=traffic.time;
+  const strength=(1-patient.distance/13)*.065;
+  if(strength>.003)arcadeSound([['triangle',132,77,.62,strength],['sine',235,164,.48,strength*.48]]);
+ }
+ const encounter=$('streetEncounter'),hurt=traffic.time-(player.streetHit?.at??-Infinity)<.95;
+ const stageName=player.custody?'arrested':player.arrestProgress>.03?'arrest':hurt?'counter':traffic.time-(player.releasedAt??-Infinity)<2?'released':null;
+ encounter.hidden=!stageName;
+ if(stageName){
+  encounter.dataset.stage=stageName;
+  const title=stageName==='arrested'?'警察に逮捕された':stageName==='arrest'?'警察官が確保を試みている':stageName==='counter'?'野次馬の反撃！':'駅前に戻った';
+  const detail=stageName==='arrested'?'まもなく駅前から再開':stageName==='arrest'?'確保まで '+Math.round(player.arrestProgress*100)+'%':stageName==='counter'?'体力 '+player.stamina+' / 5':'指名手配は解除されました';
+  write('streetEncounterTitle',title);write('streetEncounterDetail',detail);
  }
  if(snd&&near&&traffic.time-lastSiren>.96){
   const moving=emergencyVehicles(traffic).filter(o=>!o.arrived&&!o.stopped).reduce((d,o)=>Math.min(d,Math.hypot(o.x-player.x,o.z-player.z)),34);
@@ -137,7 +160,7 @@ function updateIncidentUI(){
  }
 }
 function punch(){
- if(!drawScene||traffic.time-(player.crash?.at??-Infinity)<CRASH_RECOVERY)return;
+ if(!drawScene||!playerCanPunch(player,traffic.time)||traffic.time-(player.crash?.at??-Infinity)<CRASH_RECOVERY)return;
  if(queueSwing(player,traffic.time))$('strike').dataset.result='swing';
  styleChanged=true;wake();
 }
@@ -174,7 +197,7 @@ function animatePunch(now){
   hand.style.setProperty('--hand-light',.67+lightValues[light]*.29);
  }
  const busy=t<SWING_COOLDOWN?'true':'false';if(button.dataset.swing!==busy)button.dataset.swing=busy;
- const hit=now-impactAt<.25?'true':'false';if($('aim').dataset.hit!==hit)$('aim').dataset.hit=hit;
+ const hit=now-Math.max(impactAt,player.streetHit?.at??-Infinity)<.25?'true':'false';if($('aim').dataset.hit!==hit)$('aim').dataset.hit=hit;
 }
 function mapView(){
  const c=$('mapCanvas'),g=c.getContext('2d');
@@ -356,6 +379,8 @@ $('strike').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventD
 $('strike').addEventListener('click',e=>{if(e.detail===0)punch()});
 $('sound').addEventListener('click',async()=>{
  if(snd){snd=false;refreshAudio(false);return}
+ // The tap also activates the phone's Japanese reading voice.
+ broadcastVoice.prime();
  try{
   if(!sound){
    const C=window.AudioContext||window.webkitAudioContext;
@@ -363,18 +388,20 @@ $('sound').addEventListener('click',async()=>{
    const b=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),a=b.getChannelData(0),rng=seeded(8551);
    let sm=0;for(let i=0;i<a.length;i++){sm=sm*.95+(rng()*2-1)*.05;a[i]=sm*(.65+.35*Math.sin(i/a.length*Math.PI)**2)}
    loop.buffer=b;loop.loop=true;low.type='lowpass';low.frequency.value=230;volume.gain.value=0;
-   loop.connect(low).connect(volume).connect(ctx.destination);loop.start();sound={ctx,volume,low,billboard:createBillboardSpeaker(ctx)};
+   loop.connect(low).connect(volume).connect(ctx.destination);loop.start();sound={ctx,volume,low,billboard:createBillboardSpeaker(ctx),fallback:createBroadcastFallback(ctx)};
   }
   await sound.ctx.resume();snd=true;refreshAudio(true);
  }catch{write('liveWalk','このブラウザでは環境音を再生できません。')}
 });
 function refreshAudio(active=onscreen&&!document.hidden){
  press($('sound'),snd);write('sound',snd?'環境音 ON':'環境音 OFF');
+ const cue=billboardCue(traffic.time,traffic.roadblocks.length>0),nativeVoice=broadcastVoice.sync(cue,snd&&active);
  if(sound){
   const t=sound.ctx.currentTime;
   sound.volume.gain.setTargetAtTime(snd&&active?.26:0,t,.15);
   sound.low.frequency.setTargetAtTime(traffic.held?163:290,t,.68);
-  sound.billboard(billboardCue(traffic.time),billboardMix(player.x,player.z,player.yaw,billboardPosition),snd&&active);
+  sound.billboard(cue,broadcastMix,snd&&active);
+  sound.fallback(cue,snd&&active&&!nativeVoice);
  }
 }
 function fit(){
@@ -414,6 +441,15 @@ function frame(now){
   const event=stepWalkTraffic(player,traffic,stra,front,dt/n,keys.has('Shift'));
   for(const item of event.found)spotted(item);
   if(event.impact)showImpact(event.impact);
+  if(player.streetHit&&player.streetHit.at!==lastStreetHit){
+   lastStreetHit=player.streetHit.at;lastUI=-Infinity;styleChanged=true;
+   arcadeSound([['triangle',148,51,.21,.12]]);
+  }
+  if(player.custody&&player.custody.at!==lastCustody){
+   lastCustody=player.custody.at;clearPointer();lastUI=-Infinity;styleChanged=true;
+   write('liveWalk','警察に逮捕されました。駅前から再開します。');
+   arcadeSound([['triangle',329,183,.20,.072],['sine',452,346,.30,.047]]);
+  }
   showSwingResult(resolveSwing(player,traffic));
   if(drainSwing(player,traffic.time))$('strike').dataset.result='swing';
  }
