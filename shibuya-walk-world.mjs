@@ -153,7 +153,7 @@ export function newTraffic(){
  for(let i=0;i<36;i++){
   const path=crossings[i%crossings.length];people.push({path,onCross:true,p:i<14?r()*path.length:0,wait:r()*5,speed:1.62+r()*.59,color:COATS[(i*7+3)%COATS.length],layer:r()*3.4-1.7,scale:.84+r()*.25,side:i%2?1:-1});
  }
- return {time:0,signalTime:0,held:false,cars,people};
+ return {time:0,signalTime:0,held:false,cars,people,incidents:[]};
 }
 const stopLine=axis=>axis==='ns'?-13.5:-14.5;
 export function phaseOf(s){
@@ -171,6 +171,7 @@ export function stepTraffic(s,dt){
  const step=clamp(dt,0,.055);
  s.time+=step;
  if(!s.held)s.signalTime+=step;
+ if(s.incidents?.length)s.incidents=s.incidents.filter(i=>s.time-i.at<WRECK_TIME);
  const phase=phaseOf(s);
  for(let lane=0;lane<8;lane++){
   const ordered=s.cars.filter(c=>c.lane===lane);
@@ -194,8 +195,10 @@ export function stepTraffic(s,dt){
   for(const car of ordered)if(car.p>143){car.p=Math.min(-145,ordered.at(-1).p-12);car.speed=4;car.damage=null}
  }
  for(const o of s.people){
-  if(o.recoil&&s.time-o.recoil.at<.46)continue;
-  if(o.recoil&&s.time-o.recoil.at>=1.5)o.recoil=null;
+  if(o.recoil&&s.time-o.recoil.at<REACTION_TIME){if(o.watch)o.watch.at+=step;continue}
+  if(o.recoil)o.recoil=null;
+  if(o.watch&&s.time-o.watch.at<o.watch.until)continue;
+  if(o.watch)o.watch=null;
   if(o.onCross){
    if(o.p<=0){
     o.wait=Math.max(0,o.wait-step);
@@ -219,7 +222,7 @@ export const VEHICLE_DIMENSIONS=[
 ];
 export const vehicleType=(van,taxi)=>taxi?2:van?1:0;
 export const CRASH_RECOVERY=.94,CRASH_STOP=3.8;
-export const CAR_BREAK_HITS=3,WRECK_TIME=11,PUNCH_BRAKE=1.65;
+export const CAR_BREAK_HITS=3,WRECK_TIME=23,PUNCH_BRAKE=1.65;
 export const carStoppedByCrash=(car,time)=>car.crashAt!==undefined&&time-car.crashAt<CRASH_STOP;
 export const carStoppedByPunch=(car,time)=>Boolean(car.damage&&time-car.damage.at<(car.damage.hits===CAR_BREAK_HITS?WRECK_TIME:PUNCH_BRAKE));
 export function crashHazards(car,time,motion=true){
@@ -227,8 +230,14 @@ export function crashHazards(car,time,motion=true){
  return Number.isFinite(at)&&(!motion||((time-at)%.84)<.47);
 }
 export function crashView(p,time,motion){
+ if(!motion)return p;
  const t=(time-(p.crash?.at??-Infinity))/CRASH_RECOVERY;
- if(!motion||t<0||t>=1)return p;
+ if(t<0||t>=1){
+  const hit=time-(p.personStrike?.at??-Infinity);
+  if(hit<0||hit>=1.3)return p;
+  const follow=smooth(hit/.32)*(1-smooth((hit-.81)/.49));
+  return {...p,cameraLift:-.07*follow,pitch:clamp(p.pitch-.27*follow,-1,1.24),bob:0};
+ }
  const jump=Math.sin(Math.PI*clamp(t/.38,0,1))*.29,down=Math.sin(Math.PI*clamp((t-.24)/.76,0,1));
  return {...p,cameraLift:jump-down*.43,pitch:clamp(p.pitch+(.12*jump-.64*down)*p.crash.force,-1,1.24),bob:0};
 }
@@ -295,16 +304,23 @@ export const PEDESTRIAN_LOOKS=8;
 export const WALK_JOINTS=Object.freeze({hip:.865,knee:.489,ankle:.113,shoulder:1.234,elbow:.984});
 const RIG_ZERO=Object.freeze([0,0,0,0]);
 const RIG_NEUTRAL=Object.freeze({legs:RIG_ZERO,arms:RIG_ZERO,offset:0,lean:0});
+export const FIRE_CREW_RIG=Object.freeze({legs:RIG_ZERO,arms:Object.freeze([-1.23,-1.20,-.29,-.38])});
 function solveLeg(delta,z){
  const a=WALK_JOINTS.hip-WALK_JOINTS.knee,b=WALK_JOINTS.knee-WALK_JOINTS.ankle;
  const d=Math.min(a+b,Math.hypot(delta,z)),k=Math.acos(clamp((d*d-a*a-b*b)/(2*a*b),-1,1));
  return [Math.atan2(-z,delta)-Math.atan2(b*Math.sin(k),a+b*Math.cos(k)),k];
 }
-export function pedestrianRig(o,index,motion,recoil){
+export function pedestrianRig(o,index,motion,recoil,pose){
+ if(pose?.tilt)return {legs:RIG_ZERO,arms:motion?[-.83,-.41,-.58,-.43]:RIG_ZERO,offset:.15*Math.abs(Math.sin(pose.tilt)),lean:0,tilt:pose.tilt};
+ if(pose?.angry){
+  const shake=motion?Math.sin(pose.reactionTime*9)*.35:0;
+  return {legs:RIG_ZERO,arms:[-1.77-shake,-.89+shake,-.83,-1.16],offset:0,lean:0};
+ }
+ if(pose?.gathered)return RIG_NEUTRAL;
  if(!motion)return RIG_NEUTRAL;
  if(recoil>.01)return {legs:RIG_ZERO,arms:[-.30-recoil*.58,-.37-recoil*.64,-.52-recoil*.55,-.57-recoil*.49],offset:-recoil*.06,lean:recoil};
  if(o.onCross&&(o.p<=0||o.p>=o.path.length))return RIG_NEUTRAL;
- const cycle=1.01+.035*(index%5),phase=(o.p/cycle+index*.173)%1;
+ const cycle=1.01+.035*(index%5),phase=((pose?.walkingDistance??o.p)/cycle+index*.173)%1;
  const foot=s=>{
   const stance=.59,step=cycle*stance*.5,swing=(s-stance)/(1-stance),swinging=s>=stance;
   const z=swinging?step*(2*smooth(swing)-1):step*(1-2*s/stance);
@@ -350,18 +366,30 @@ export function bendPedestrianYZ(y,z,part,right,chains,out=[0,0]){
 }
 // Fictional arcade action. A swing resolves once and cannot target through a facade.
 export const SWING_TIME=.36,SWING_COOLDOWN=.58;
+export const REACTION_TIME=3.9;
 export function beginSwing(p,time){
  if(time-p.swingAt<SWING_COOLDOWN)return false;
  p.swingAt=time;p.swingPending=true;
  return true;
 }
-export function posedPedestrian(o,time){
+function witnessPose(o,time){
  const a=personPose(o);
+ const w=o.watch;if(!w)return a;
+ const t=time-w.at-w.delay,arrive=clamp(t/w.travel,0,1),leave=clamp((time-w.at-w.until+w.travel)/w.travel,0,1);
+ const f=arrive*(1-leave),x=a.x+(w.x-a.x)*f,z=a.z+(w.z-a.z)*f;
+ const gathered=t>=w.travel&&leave===0;
+ if(t<=0)return a;
+ return {x,z,yaw:gathered?w.yaw:Math.atan2((w.x-a.x)*(leave>0?-1:1),(w.z-a.z)*(leave>0?-1:1)),
+  gathered,walkingDistance:(arrive+leave)*w.travel*w.speed};
+}
+export function posedPedestrian(o,time){
+ const a=witnessPose(o,time);
  if(!o.recoil)return {...a,recoil:0};
- const t=Math.max(0,time-o.recoil.at),offset=smooth(t/.18)*(1-smooth((t-.36)/.96));
- const x=a.x+o.recoil.x*offset,z=a.z+o.recoil.z*offset;
- if(canStand(x,z,.14)){a.x=x;a.z=z}
- return {...a,recoil:Math.sin(Math.min(t/.50,1)*Math.PI)*.27};
+ const r=o.recoil,t=Math.max(0,time-r.at),fall=smooth(t/.30)*(1-smooth((t-.91)/.67)),angry=t>=1.50&&t<3.62;
+ const displaced=smooth(t/.25)*(1-smooth((t-3.16)/.74)),yawMix=smooth(t/.15)*(1-smooth((t-3.37)/.53));
+ const x=a.x+r.x*displaced,z=a.z+r.z*displaced;
+ if(canStand(x,z,.16)){a.x=x;a.z=z}
+ return {...a,yaw:yawWrap(a.yaw+yawWrap(r.yaw-a.yaw)*yawMix),tilt:-1.50*fall,angry,reactionTime:t,recoil:.16*Math.sin(Math.min(t/.30,1)*Math.PI)};
 }
 export function swingFocus(p,s){
  const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
@@ -378,7 +406,7 @@ export function swingFocus(p,s){
  }
  if(Math.abs(p.pitch)<=.64)for(const o of s.people){
   if(o.recoil)continue;
-  const a=personPose(o),x=a.x-p.x,z=a.z-p.z,f=x*sn+z*cs,l=Math.abs(x*cs-z*sn);
+  const a=posedPedestrian(o,s.time),x=a.x-p.x,z=a.z-p.z,f=x*sn+z*cs,l=Math.abs(x*cs-z*sn);
   if(f<.20||f>1.9||f-.17>carDepth*reach||l>.31+f*.17||!open(a.x,a.z))continue;
   const v=f+l*2.15;if(v<score){best=o;score=v}
  }
@@ -396,29 +424,131 @@ export function resolveSwing(p,s){
   const hits=(target.damage?.hits??0)+1;
   target.damage={hits,at:s.time,x:point.x,z:point.z,nx:point.nx,nz:point.nz};
   target.speed=0;p.carStrike={at:s.time,hits,car:target};
+  if(hits===CAR_BREAK_HITS)breakoutIncident(s,target);
   return hits===CAR_BREAK_HITS?'break':'car';
  }
- const a=personPose(target),dx=a.x-p.x,dz=a.z-p.z,d=Math.max(.1,Math.hypot(dx,dz));
- target.recoil={at:s.time,x:.64*dx/d,z:.64*dz/d};
+ const a=posedPedestrian(target,s.time),dx=a.x-p.x,dz=a.z-p.z,d=Math.max(.1,Math.hypot(dx,dz));
+ const le=.68,q=slide(a.x,a.z,le*dx/d,le*dz/d);
+ target.recoil={at:s.time,x:q.x-a.x,z:q.z-a.z,yaw:Math.atan2(-dx,-dz)};
+ p.personStrike={actor:target,at:s.time};
  return 'hit';
 }
-// A small, bounded burst on the struck panel and a lingering puff above the wreck.
+const POLICE_AT=5.1,FIRE_AT=7.7,COOL_AT=15.8;
+export function incidentPhase(age){
+ return age<.65?'blast':age<POLICE_AT?'dispatch':age<FIRE_AT?'police':age<COOL_AT?'suppression':'clear';
+}
+export function fireIntensity(age){
+ return age<0||age>=COOL_AT?0:smooth(age/.44)*(1-.88*smooth((age-FIRE_AT)/(COOL_AT-FIRE_AT)))*(1-smooth((age-14.0)/1.8));
+}
+function breakoutIncident(s,car){
+ const a=carPose(car),incident={...a,car,at:s.time,watchers:0};
+ s.incidents??=[];
+ if(s.incidents.length>=3)return;
+ s.incidents.push(incident);
+ const candidates=[];
+ for(let i=0;i<40;i++){
+  const angle=i*2.39996,r=7.2+(i%8)*1.12,x=a.x+r*Math.cos(angle),z=a.z+r*Math.sin(angle);
+  if(!canStand(x,z,.52)||Math.abs(x)<10.38||Math.abs(z)<9.31)continue;
+  candidates.push({x,z,used:false,yaw:Math.atan2(a.x-x,a.z-z)});
+ }
+ const people=s.people.filter(o=>!o.watch&&!o.recoil&&(!o.onCross||o.p>0))
+  .map(o=>({o,p:personPose(o)})).map(o=>({...o,d:Math.hypot(o.p.x-a.x,o.p.z-a.z)}))
+  .filter(o=>o.d<30).sort((l,r)=>l.d-r.d).slice(0,38);
+ for(const {o,p} of people){
+  if(incident.watchers>=10)break;
+  const slots=candidates.filter(c=>!c.used).map(c=>({c,d:Math.hypot(c.x-p.x,c.z-p.z)})).sort((a,b)=>a.d-b.d);
+  const slot=slots.find(({c,d})=>d<13.9&&d>1.0&&[.1,.2,.3,.4,.5,.6,.7,.8,.9].every(t=>canStand(p.x+(c.x-p.x)*t,p.z+(c.z-p.z)*t,.29)));
+  if(!slot)continue;
+  const {c,d}=slot,speed=1.6+(incident.watchers%3)*.19;
+  o.watch={x:c.x,z:c.z,yaw:c.yaw,at:s.time,delay:.80+(incident.watchers%5)*.32,travel:d/speed,speed,until:WRECK_TIME};
+  c.used=true;incident.watchers++;
+ }
+}
+export function emergencyVehicles(s){
+ const out=[];
+ for(const i of s.incidents??[]){
+  const t=s.time-i.at,direction=Math.sign(i.car.offset)||-1;
+  for(const [role,delay,arrive,stop,approach] of [['police',1.3,POLICE_AT,-5.4,32],['fire',2.8,FIRE_AT,4.5,37]]){
+   if(t<delay)continue;
+   const drive=smooth((t-delay)/(arrive-delay)),pull=stop-approach*(1-drive),lane=(role==='fire'?-direction:direction);
+   const ns=i.car.axis==='ns',x=ns?lane*8.14:i.x+i.car.sign*pull,z=ns?i.z+i.car.sign*pull:-lane*7.24;
+   out.push({x,z,yaw:i.yaw,role,arrived:t>=arrive,at:i.at,incident:i});
+  }
+ }
+ return out;
+}
+export const beaconActive=(a,time,motion=true)=>!motion||((time-a.at+(a.role==='fire'?.27:0))%1.05)<.62;
+export function emergencyCrewPose(a,time){
+ if(!a.arrived)return null;
+ const settle=time-a.at-(a.role==='fire'?FIRE_AT:POLICE_AT);
+ if(settle<.18)return null;
+ const dx=a.incident.x-a.x,dz=a.incident.z-a.z,len=Math.hypot(dx,dz)||1;
+ const t=smooth((settle-.18)/.82),offset=1.04+.81*t;
+ return {x:a.x+dx/len*offset,z:a.z+dz/len*offset,yaw:Math.atan2(dx,dz),role:a.role};
+}
+export function incidentLights(s,p,motion=true,vehicles=emergencyVehicles(s)){
+ const points=[];
+ for(const i of s.incidents??[]){
+  const t=s.time-i.at,flame=fireIntensity(t),flash=motion?2.3*Math.max(0,1-t/.27)**2:0;
+  if(flame||flash)points.push({x:i.x,z:i.z,power:flame*(motion?.78+.17*Math.sin(t*17):.82)+flash,red:false});
+ }
+ for(const a of vehicles){
+  const wave=motion?Math.max(.12,Math.sin((s.time-a.at)*(a.role==='fire'?6.9:8.5))**3):.43;
+  points.push({x:a.x,z:a.z,power:wave*(a.role==='fire'?.39:.49),red:true});
+ }
+ return points.filter(l=>Math.hypot(l.x-p.x,l.z-p.z)<55).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)).slice(0,3);
+}
+export function hoseEffects(vehicle,time,motion=true){
+ const i=vehicle.incident,t=time-i.at;
+ const crew=emergencyCrewPose(vehicle,time);
+ if(vehicle.role!=='fire'||!crew||t>=COOL_AT)return [];
+ const dx=i.x-crew.x,dz=i.z-crew.z,out=[],count=motion?18:11;
+ for(let j=0;j<count;j++){
+  const p=(j/count+(motion?t*2.0:0))%1,spread=Math.sin(j*2.7)*.11*p;
+  out.push({type:'water',x:crew.x+dx*p+spread,z:crew.z+dz*p,y:1.24+Math.sin(Math.PI*p)*1.37-p*.58,
+   yaw:crew.yaw,scale:.58+p*.43});
+ }
+ return out;
+}
+// Rendered debris is analytical and decorative. No loose physics bodies remain in traffic.
 export function carDamageEffects(car,time,motion=true){
  const d=car.damage;if(!d)return [];
  const age=time-d.at,broken=d.hits===CAR_BREAK_HITS,effects=[];
- if(motion&&age<.46)for(let i=0;i<(broken?12:6);i++){
-  const spread=Math.sin(i*12.8),speed=1.0+(i%4)*.72,side=spread*(.8+age*1.9);
-  effects.push({type:'spark',x:d.x+(d.nx*speed-d.nz*side)*age,z:d.z+(d.nz*speed+d.nx*side)*age,
-   y:.78+(1.4+(i%5)*.44)*age-2.55*age*age,yaw:i*.92,scale:(1-age/.46)*(.48+(i%3)*.22)});
- }
- if(broken){
-  const a=carPose(car),sn=Math.sin(a.yaw),cs=Math.cos(a.yaw);
-  for(let i=0;i<(motion?6:2);i++){
-   const t=motion?((age+i*.31)%1.86)/1.86:.35+i*.22;
-   const f=(car.van?1.65:1.34)-t*.30;
-   effects.push({type:'smoke',x:a.x+sn*f+cs*(t*.59+Math.sin(i*4.1)*.15),z:a.z+cs*f-sn*(t*.59+Math.sin(i*4.1)*.15),
-    y:1.08+t*1.77,yaw:i*1.8,scale:Math.sin(Math.PI*t)*(.62+t*.76)});
+ if(!broken){
+  if(motion&&age<.32)for(let i=0;i<6;i++){
+   const side=Math.sin(i*12.8),speed=1.0+(i%4)*.72;
+   effects.push({type:'spark',x:d.x+(d.nx*speed-d.nz*side)*age,z:d.z+(d.nz*speed+d.nx*side)*age,
+    y:.78+(1.4+(i%5)*.44)*age-2.55*age*age,yaw:i*.92,scale:(1-age/.32)*(.48+(i%3)*.22)});
   }
+  return effects;
+ }
+ const a=carPose(car),sn=Math.sin(a.yaw),cs=Math.cos(a.yaw),flame=fireIntensity(age);
+ if(motion&&age<1.80){
+  for(let i=0;i<28;i++){
+   const ang=2.4*i,speed=2.9+(i%8)*.92,v=3+(i%7)*.88,r=speed*age*(1-age*.13);
+   const y=.82+v*age-5.2*age*age,type=i%3===0?'shard':'spark';
+   if(y>.18)effects.push({type,x:a.x+Math.sin(ang)*r,z:a.z+Math.cos(ang)*r,y,yaw:ang+age*6,scale:(1-age/1.8)*(.65+(i%4)*.18)});
+  }
+  if(age<.52){
+   const e=clamp(age/.52,0,1);
+   for(let i=0;i<4;i++)effects.push({type:'blast',x:a.x+Math.sin(i*2.4)*e*1.0,z:a.z+Math.cos(i*2.4)*e*.9,
+    y:1.2+e*1.6+(i%2)*e*.62,yaw:0,scale:(.67+e*2.4)*(1-Math.pow(e,3))});
+  }
+ }
+ if(flame>.02){
+  for(let i=0;i<(motion?14:7);i++){
+   const f=(i%5-2)*.57,g=Math.sin(i*3.3)*.57,u=motion?(age*(.95+(i%3)*.26)+i*.173)%1:.32+(i%4)*.12;
+   const height=(.64+1.11*flame)*u;
+   effects.push({type:i%4===0?'core':'fire',x:a.x+sn*f+cs*g,z:a.z+cs*f-sn*g,
+    y:.85+height,yaw:i*.36,scale:(.38+flame*.96)*Math.sin(Math.PI*(u*.86+.065))});
+  }
+ }
+ const smokeWeight=1-smooth((age-18)/4.5);
+ if(smokeWeight>.01)for(let i=0;i<(motion?12:5);i++){
+  const t=motion?(age*.43+i*.149)%1:.15+i*.15;
+  const swirl=Math.sin(i*3.6+(motion?age*.66:0))*.39,f=(i%3-1)*.60+t*.63;
+  effects.push({type:'smoke',x:a.x+sn*f+cs*(t*2.08+swirl),z:a.z+cs*f-sn*(t*2.08+swirl),
+   y:1.58+t*6.0,yaw:i*1.8,scale:(.66+t*1.53)*Math.sin(Math.PI*t)*smokeWeight});
  }
  return effects;
 }

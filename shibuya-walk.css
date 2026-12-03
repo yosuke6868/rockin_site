@@ -55,6 +55,14 @@ button:disabled{opacity:.45;cursor:default}
 .car-strike-meter{display:flex;align-items:center;gap:3px}.car-strike-meter i{height:16px;width:4px;background:#754e42;border-radius:2px;transform:skewX(-14deg)}
 .car-strike[data-stage="1"] i:first-child,.car-strike[data-stage="2"] i:nth-child(-n+2),.car-strike[data-stage="3"] i{background:#ffa957}
 .car-strike[data-stage="3"]{border-color:#ffab62;background:#2a1c24e8}
+.incident-board{position:absolute;z-index:2;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;width:max-content;max-width:48%;padding:6px 10px;border:1px solid #ff925c9c;border-radius:9px;background:#221d28e8;color:#ffe8d6;box-shadow:0 3px 14px #07121ab2;pointer-events:none;line-height:1.26}
+.incident-board[hidden],.person-reaction[hidden]{display:none}
+.incident-board span{font-size:.58rem;color:#ff914f;text-shadow:0 0 8px #ee714f}
+.incident-board strong,.incident-board small{display:block}.incident-board strong{font-size:.91rem}.incident-board small{font-size:.71rem;color:#e1c0ac}
+.incident-board[data-phase=clear]{background:#133530e8;border-color:#8dd3ae9c}.incident-board[data-phase=clear] span{color:#9fe1bd}
+.person-reaction{position:absolute;z-index:2;left:50%;top:45%;transform:translate(-50%,-100%);padding:5px 10px;border-radius:10px;border:1px solid #a0c9dd80;background:#172a3eea;color:#e7f4fa;line-height:1.20;pointer-events:none;font-size:.83rem}
+.person-reaction[data-angry=true]{border-color:#f3a96e;color:#ffe1bd;background:#351f2bf3}
+@media(max-width:640px) and (orientation:portrait){.incident-board{top:81px;max-width:73%}}
 .arcade-strike{position:absolute;z-index:3;right:max(15px,env(safe-area-inset-right));bottom:14px;display:grid;place-content:center;justify-items:center;gap:4px;min-width:65px;min-height:65px;padding:5px;background:#172535e0;border-color:#ffc8899e;border-radius:22px;color:#ffe6c3;font-size:.70rem;font-weight:800;line-height:1.1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .arcade-strike svg{width:23px;height:23px}
 .arcade-strike[data-swing=true]{color:#252031;background:#ffd299}

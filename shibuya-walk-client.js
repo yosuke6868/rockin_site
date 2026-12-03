@@ -1,6 +1,6 @@
 import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
-import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,beginSwing,resolveSwing,swingFocus,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS} from '/shibuya-walk-world.mjs';
+import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,beginSwing,resolveSwing,swingFocus,incidentPhase,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS} from '/shibuya-walk-world.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
@@ -19,6 +19,7 @@ let manualImmersed=standApp,keepLandscapePage=false,nativeActive=false;
 let movePointer=null,lookPointer=null,dragX=0,dragY=0,joyX=0,joyY=0,stickLimit=31,visibleUntil=-1,spotList=new Map();
 let styleChanged=true;
 let impactAt=-Infinity;
+let lastSiren=-Infinity,lastIncidentNotice='',lastAngryAt=-1;
 
 try{
  const saved=JSON.parse(localStorage.getItem(seenKey)||'[]');
@@ -86,7 +87,38 @@ function updateUI(){
  if(!panel.hidden){
   panel.dataset.stage=String(hits);
   write('carStrikeTitle',hits===CAR_BREAK_HITS?'車両破壊':hits===2?'あと1発':hits===1?'ボディに命中':'車をパンチ');
-  write('carStrikeDetail',hits===CAR_BREAK_HITS?'車が煙を上げて停止':'ダメージ '+hits+' / '+CAR_BREAK_HITS);
+  write('carStrikeDetail',hits===CAR_BREAK_HITS?'爆発して走行不能':'ダメージ '+hits+' / '+CAR_BREAK_HITS);
+ }
+ updateIncidentUI();
+}
+const STREET_ALERTS={blast:['車両が爆発！','炎上中'],dispatch:['車両炎上','警察・消防が現場へ向かっています'],police:['警察が到着','消防が接近中'],suppression:['消防が消火中','警察が現場にいます'],clear:['鎮火','現場を片付けています']};
+function updateIncidentUI(){
+ const board=$('incidentBoard'),reaction=$('personReaction');
+ let near=null,dist=38;
+ for(const a of traffic.incidents){
+  const d=Math.hypot(a.x-player.x,a.z-player.z);
+  if(d<dist){dist=d;near=a}
+ }
+ board.hidden=!near;
+ if(near){
+  const phase=incidentPhase(traffic.time-near.at),[head,copy]=STREET_ALERTS[phase],tag=near.at+':'+phase;
+  board.dataset.phase=phase;
+  write('incidentTitle',head);write('incidentDetail',copy);
+  if(tag!==lastIncidentNotice){lastIncidentNotice=tag;write('liveWalk',head+(head.endsWith('！')?'':'。')+copy+'。')}
+ }
+ const hit=player.personStrike,t=traffic.time-(hit?.at??-Infinity);
+ reaction.hidden=t>=3.62||!$('trafficCrash').hidden;
+ if(!reaction.hidden){
+  write('personReactionCopy',t<.92?'歩行者が転倒':t<1.49?'起き上がり中':'「何すんだよ！」');
+  reaction.dataset.angry=String(t>=1.49);
+  if(t>=1.49&&lastAngryAt!==hit.at){lastAngryAt=hit.at;write('liveWalk','歩行者が立ち上がって怒っています。')}
+ }
+ if(snd&&near&&traffic.time-lastSiren>.96){
+  const moving=emergencyVehicles(traffic).filter(o=>!o.arrived).reduce((d,o)=>Math.min(d,Math.hypot(o.x-player.x,o.z-player.z)),34);
+  if(moving<34){
+   lastSiren=traffic.time;
+   arcadeSound([['sine',590,835,.47,.08*(1-moving/34)]],.002);
+  }
  }
 }
 function punch(){
@@ -100,13 +132,13 @@ function showImpact(impact){
  styleChanged=true;
  arcadeSound([['triangle',92,39,.24,.12],['triangle',850,340,.34,.045]]);
 }
-function arcadeSound(tones){
+function arcadeSound(tones,min=.001){
  if(!snd||!sound)return;
  const ctx=sound.ctx,t=ctx.currentTime;
  for(const [type,start,end,duration,level] of tones){
   const tone=ctx.createOscillator(),gain=ctx.createGain();tone.type=type;tone.frequency.setValueAtTime(start,t);
   tone.frequency.exponentialRampToValueAtTime(end,t+duration);gain.gain.setValueAtTime(level,t);
-  gain.gain.exponentialRampToValueAtTime(.001,t+duration);tone.connect(gain).connect(ctx.destination);
+  gain.gain.exponentialRampToValueAtTime(Math.min(level,min),t+duration);tone.connect(gain).connect(ctx.destination);
   tone.start(t);tone.stop(t+duration);
  }
 }
@@ -148,6 +180,11 @@ function mapView(){
   const a=x(s.x),b=z(s.z);
   g.beginPath();g.arc(a,b,6.7,0,Math.PI*2);g.fillStyle=player.seen.has(s.id)?'#9ce7d7':'#344f66';g.fill();
   g.fillStyle=player.seen.has(s.id)?'#183846':'#e3eef4';g.fillText(String(i+1),a,b+.5);
+ }
+ for(const event of traffic.incidents){
+  const a=x(event.x),b=z(event.z),clear=incidentPhase(traffic.time-event.at)==='clear';
+  g.beginPath();g.arc(a,b,6.3,0,Math.PI*2);g.fillStyle=clear?'#86d9a9':'#ffad66';g.fill();
+  g.fillStyle='#2a2331';g.fillText(clear?'✓':'!',a,b+.2);
  }
  g.save();g.translate(x(player.x),z(player.z));g.rotate(player.yaw);
  g.beginPath();g.moveTo(0,-8);g.lineTo(5.7,6);g.lineTo(0,3);g.lineTo(-5.7,6);g.closePath();
@@ -355,11 +392,14 @@ function frame(now){
  const result=resolveSwing(player,traffic);
  if(result){
   $('strike').dataset.result=result;
-  if(result==='hit'){impactAt=traffic.time;write('liveWalk','ヒット。歩行者がよろけた。')}
+  if(result==='hit'){
+   impactAt=traffic.time;lastUI=-Infinity;write('liveWalk','ヒット。歩行者が倒れた。');
+   arcadeSound([['triangle',214,58,.19,.077]]);
+  }
   if(result==='car'||result==='break'){
    impactAt=traffic.time;lastUI=-Infinity;styleChanged=true;
    write('liveWalk',result==='break'?'車両を破壊しました。':`車に命中。あと${CAR_BREAK_HITS-player.carStrike.hits}発。`);
-   arcadeSound(result==='break'?[['triangle',146,41,.36,.15],['square',492,86,.25,.035]]:[['triangle',270,81,.16,.10],['square',950,355,.105,.027]]);
+   arcadeSound(result==='break'?[['sine',118,29,.72,.21],['triangle',455,54,.57,.16],['square',785,129,.25,.045]]:[['triangle',270,81,.16,.10],['square',950,355,.105,.027]]);
   }
  }
  animatePunch(traffic.time);
