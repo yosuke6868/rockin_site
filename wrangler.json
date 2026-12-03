@@ -33,6 +33,8 @@
         "**/observation-client.js",
         "**/crab-client.js",
         "**/crab-maze.mjs",
+        "**/phase-lock-client.js",
+        "**/phase-lock.mjs",
         "**/shibuya-client.js",
         "**/shibuya-walk-client.js",
         "**/shibuya-walk-world.mjs",

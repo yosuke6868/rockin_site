@@ -1,0 +1,157 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
+import {STAGES, compileStage, move, outcome, restore, startRun, transition} from '../phase-lock.mjs';
+
+function shortest(stage, dirs = [4, 0, 1, 2, 3]) {
+  // BFS on both positions, gate phase and completed links. Never prune by turn budget.
+  const first = startRun(stage);
+  const key = r => [r.a, r.b, r.phase, r.link].join('/');
+  const queue = [{run: first, path: ''}];
+  const seen = new Set([key(first)]);
+  for (let i = 0; i < queue.length; i++) {
+    const {run, path} = queue[i];
+    if (run.link === stage.links) return path;
+    for (const dir of dirs) {
+      const next = transition(stage, run, dir);
+      const id = key(next);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      queue.push({run: next, path: path + dir});
+    }
+  }
+  throw new Error('unreachable stage ' + stage.id);
+}
+
+test('all boards are valid and shortest solutions prove the display targets and real budgets', () => {
+  const depths = [];
+  for (const stage of STAGES) {
+    for (const rows of stage.maps) {
+      assert.equal(rows.length, stage.height);
+      assert.ok(rows.every(row => row.length === stage.width && /^[.#S+\-1-4]+$/.test(row)));
+      const joined = rows.join('');
+      for (const label of ['S', ...Array.from({length: stage.links}, (_, i) => String(i + 1))]) {
+        assert.equal(joined.split(label).length, 2, 'unique start and ordered links');
+      }
+    }
+    const path = shortest(stage);
+    depths.push(path.length);
+    assert.equal(path.length, stage.par);
+    const state = restore(stage, path);
+    assert.equal(state.moves, path);
+    assert.equal(outcome(stage, state.history.at(-1)), 'clear');
+    assert.equal(state.history.at(-1).turns, path.length);
+    if (stage.phased) {
+      assert.ok(state.history.some(({a, b}) => /[+-]/.test(stage.layouts[0][a] + stage.layouts[1][b])));
+    }
+    const exactStage = {...stage, budget: path.length};
+    assert.equal(outcome(exactStage, restore(exactStage, path).history.at(-1)), 'clear', 'win on the final turn');
+    const shortStage = {...stage, budget: path.length - 1};
+    const short = restore(shortStage, path.slice(0, -1)).history.at(-1);
+    assert.equal(outcome(shortStage, short), 'out', 'one turn below the minimum cannot win');
+    assert.equal(move(shortStage, short, Number(path.at(-1))), short);
+  }
+  assert.deepEqual(depths, [8, 34, 77]);
+  assert.equal(STAGES.at(-1).budget - depths.at(-1), 2);
+  assert.equal(shortest(STAGES.at(-1), [0, 1, 2, 3]).length, 81, 'the final budget forces a pulse');
+});
+
+test('horizontal mirror, blocked moves and pulse are deterministic and do not mutate snapshots', () => {
+  const stage = compileStage({maps: [['S+1', '...'], ['1-S', '...']], links: 1, budget: 8});
+  const first = Object.freeze(startRun(stage));
+  assert.equal(move(stage, first, 3), first, 'both hit the outside edge');
+  assert.equal(move(stage, first, 9), first);
+  const one = move(stage, first, 1);
+  assert.deepEqual(one, {a: 1, b: 2, phase: 1, link: 0, turns: 1});
+  const two = move(stage, one, 1);
+  assert.deepEqual(two, {a: 2, b: 1, phase: 0, link: 0, turns: 2}, 'A can leave a closed gate');
+  const three = move(stage, two, 1);
+  assert.deepEqual(three, {a: 2, b: 0, phase: 1, link: 1, turns: 3}, 'A can wait on the target while B arrives');
+  assert.equal(move(stage, three, 4), three, 'clear is terminal');
+  const pulse = move(stage, first, 4);
+  assert.deepEqual(pulse, {...first, phase: 1, turns: 1});
+  assert.deepEqual(move(stage, pulse, 2), {a: 3, b: 5, phase: 0, link: 0, turns: 2});
+  const intro = startRun(STAGES[0]);
+  assert.equal(move(STAGES[0], intro, 4), intro, 'no pulse in an unphased level');
+});
+
+test('a future pair does not count until its predecessor has synchronized', () => {
+  const stage = compileStage({maps: [['S21'], ['12S']], links: 2, budget: 8});
+  const first = startRun(stage);
+  const onFuture = move(stage, first, 1);
+  assert.deepEqual([onFuture.a, onFuture.b, onFuture.link], [1, 1, 0]);
+  const linked = move(stage, onFuture, 1);
+  assert.equal(linked.link, 1);
+  assert.equal(outcome(stage, move(stage, linked, 3)), 'clear');
+});
+
+test('replay provides exact undo state and discards invalid, blocked or overlong data', () => {
+  const stage = STAGES[2];
+  const path = shortest(stage);
+  const mid = path.slice(0, 37);
+  const restored = restore(stage, mid);
+  assert.deepEqual(restored.history.at(-2), restore(stage, mid.slice(0, -1)).history.at(-1));
+  for (const bad of [null, {}, '0x', '4'.repeat(stage.budget + 1), path + '4']) {
+    assert.deepEqual(restore(stage, bad), {history: [startRun(stage)], moves: ''});
+  }
+  const intro = STAGES[0];
+  assert.equal(restore(intro, '4').moves, '');
+});
+
+test('Worker serves the game, its browser modules and both site entry points', async () => {
+  const root = new URL('../', import.meta.url);
+  const config = JSON.parse(readFileSync(new URL('wrangler.json', root), 'utf8'));
+  const rules = config.rules.filter(rule => rule.type === 'Text').flatMap(rule => rule.globs);
+  const isText = path => rules.some(glob => glob.startsWith('**/') && (glob.startsWith('**/*')
+    ? path.endsWith(glob.slice(4)) : path === glob.slice(3)));
+  const hooks = registerHooks({
+    resolve(spec, context, next) {
+      if (spec === 'cloudflare:workers' || spec === './build-commit.generated.mjs') {
+        return {url: 'data:text/javascript,' + (spec === 'cloudflare:workers'
+          ? 'export class DurableObject {}' : 'export default null'), shortCircuit: true};
+      }
+      const resolved = next(spec, context);
+      if (context.parentURL === new URL('worker.js', root).href &&
+          resolved.url.startsWith(root.href) && isText(resolved.url.slice(root.href.length))) {
+        return {...resolved, url: resolved.url + '?worker-text'};
+      }
+      return resolved;
+    },
+    load(url, context, next) {
+      if (!url.startsWith(root.href)) return next(url, context);
+      const path = url.slice(root.href.length);
+      let source;
+      if (/\.(webp|png)$/.test(path)) source = 'export default new Uint8Array();';
+      else if (url.endsWith('?worker-text')) {
+        source = 'export default ' + JSON.stringify(readFileSync(new URL(url), 'utf8'));
+      } else return next(url, context);
+      return {format: 'module', source, shortCircuit: true};
+    },
+  });
+  let worker;
+  try { worker = (await import('../worker.js')).default; } finally { hooks.deregister(); }
+  const get = path => worker.fetch(new Request('https://local.example' + path), {});
+  for (const path of ['/phase-lock', '/phase-lock/', '/phase-lock.html']) {
+    const page = await get(path);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /id="siteHeader"/);
+    assert.match(html, /src="\/phase-lock\.js"/);
+    assert.match(html, /href="\/phase-lock\.css"/);
+  }
+  for (const [path, source, mime] of [
+    ['/phase-lock.css', 'phase-lock.css', 'text/css'],
+    ['/phase-lock.js', 'phase-lock-client.js', 'text/javascript'],
+    ['/phase-lock.mjs', 'phase-lock.mjs', 'text/javascript'],
+  ]) {
+    const response = await get(path);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Content-Type'), mime + '; charset=utf-8');
+    assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.equal(await response.text(), readFileSync(new URL(source, root), 'utf8'));
+  }
+  assert.equal(((await (await get('/')).text()).match(/href="\/phase-lock"/g) ?? []).length, 2);
+  assert.equal((await get('/crab')).status, 200);
+  assert.equal((await get('/phase-lock-typo')).status, 404);
+});

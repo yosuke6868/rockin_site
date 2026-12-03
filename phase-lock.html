@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<meta name="description" content="左右反転で動く2機を、開閉するゲートの先で合流させる高難度パズル。">
+<title>位相封鎖 | Mentor Desk</title>
+<link rel="stylesheet" href="/phase-lock.css">
+</head>
+<body>
+<!-- SHARED_HEADER -->
+<main class="pl-shell" id="phase-main">
+  <header class="pl-hero">
+    <div>
+      <p class="pl-kicker"><span></span> MENTOR DESK / LOGIC LAB</p>
+      <h1>位相封鎖<span>PHASE LOCK</span></h1>
+    </div>
+    <p>1つの入力で2機を操作。<br>同じ番号に、同時に立て。</p>
+  </header>
+
+  <nav class="pl-stages" id="phase-stages" aria-label="ステージを選ぶ"></nav>
+
+  <div class="pl-console">
+    <section class="pl-play" aria-labelledby="phase-title">
+      <div class="pl-heading">
+        <div><p class="pl-kicker" id="phase-index"></p><h2 id="phase-title"></h2></div>
+        <div class="pl-phase" id="phase-signal"></div>
+      </div>
+      <div class="pl-hud">
+        <ol class="pl-links" id="phase-links" aria-label="リンクの進み具合"></ol>
+        <div class="pl-gauge" id="phase-gauge">
+          <div>残り <strong id="phase-left"></strong> 手</div>
+          <progress id="phase-charge" aria-label="残り手数"></progress>
+        </div>
+      </div>
+      <div class="pl-boards" id="phase-boards" tabindex="0" role="region" aria-label="双子の盤面。矢印キーで操作できます">
+        <section class="pl-bay" aria-labelledby="phase-a">
+          <header><h3 id="phase-a"><i class="pl-a-icon" aria-hidden="true"></i> A機</h3><span>入力どおり</span></header>
+          <div class="pl-grid" id="phase-grid-a" aria-hidden="true"></div>
+          <p class="pl-coord" id="phase-coord-a"></p>
+          <pre class="pl-sr" id="phase-map-a"></pre>
+        </section>
+        <section class="pl-bay pl-bay-b" aria-labelledby="phase-b">
+          <header><h3 id="phase-b"><i class="pl-b-icon" aria-hidden="true"></i> B機</h3><span>左右が逆</span></header>
+          <div class="pl-grid" id="phase-grid-b" aria-hidden="true"></div>
+          <p class="pl-coord" id="phase-coord-b"></p>
+          <pre class="pl-sr" id="phase-map-b"></pre>
+        </section>
+      </div>
+      <p class="pl-status" id="phase-status" role="status" aria-atomic="true"></p>
+      <div class="pl-actions">
+        <div class="pl-directions" id="phase-directions" role="group" aria-label="移動">
+          <button type="button" data-action="3" aria-label="左へ移動。A機は左、B機は右">←</button>
+          <button type="button" data-action="0" aria-label="上へ移動">↑</button>
+          <button type="button" data-action="2" aria-label="下へ移動">↓</button>
+          <button type="button" data-action="1" aria-label="右へ移動。A機は右、B機は左">→</button>
+        </div>
+        <button type="button" class="pl-pulse" id="phase-pulse" data-action="4"><span aria-hidden="true">±</span> パルス</button>
+      </div>
+      <div class="pl-tools">
+        <button type="button" id="phase-undo">1手戻す</button>
+        <button type="button" id="phase-reset">やり直す</button>
+        <button type="button" id="phase-next" hidden>次の区画へ</button>
+      </div>
+    </section>
+
+    <aside class="pl-sidebar" aria-label="進行とルール">
+      <section class="pl-panel">
+        <h2>区画ブリーフィング</h2>
+        <div class="pl-best"><span>自己ベスト</span><strong id="phase-best">—</strong></div>
+        <p class="pl-brief" id="phase-brief"></p>
+      </section>
+      <details class="pl-panel pl-rules" open>
+        <summary>ルール</summary>
+        <ol>
+          <li>上下は2機とも同じ。左右は<strong>B機だけ反転</strong>。壁に当たった機体だけ止まる。両方止まる入力は手数に入らない。</li>
+          <li>2機が同時に同じ番号の上に立つと接続。<strong>1から順番に</strong>リンクする。先の番号は床として通れる。</li>
+          <li>ゲートは表示が合う位相のときだけ入れる。1手ごとに <strong>＋ と −</strong> が反転。パルスなら移動せずに反転できる。</li>
+        </ol>
+        <p><kbd>矢印</kbd> / <kbd>WASD</kbd> 移動　<kbd>Space</kbd> パルス　<kbd>Z</kbd> 戻す</p>
+        <p>途中の手順と自己ベストはこの端末に保存。時間制限はなし。</p>
+      </details>
+    </aside>
+  </div>
+  <noscript>位相封鎖を遊ぶにはJavaScriptを有効にしてください。</noscript>
+</main>
+<script type="module" src="/phase-lock.js"></script>
+</body>
+</html>
