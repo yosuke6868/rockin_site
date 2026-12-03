@@ -229,8 +229,8 @@ export function stepTraffic(s,dt,player=null){
  }
  if(player)street.add(player,player,'player',{r:PLAYER_RADIUS,w:PLAYER_RADIUS,h:PLAYER_RADIUS});
  for(const u of units){
-  const pose=emergencyCrewPose(u,before);
-  if(pose){
+  for(const pose of emergencyCrewPoses(u,before)){
+   if(pose.exiting)continue;
    if(pose.actor.streetPose)street.add(pose.actor,pose,'person',personShape(pose.actor));
    else spawnPerson(street,pose.actor,pose);
   }
@@ -301,26 +301,39 @@ export function stepTraffic(s,dt,player=null){
    ...(hunting?{yaw:wish.yaw,encounter:'counter'}:{})};
  }
  for(const a of emergencyVehicles(s)){
-  const raw=wishCrew(a,s.time);
-  if(!raw)continue;
-  const o=raw.actor,b=street.bodies.get(o)??spawnPerson(street,o,raw);
-  if(!b){o.streetHidden=true;continue}
-  o.streetHidden=false;
-  let wish=raw,pace=raw.tilt||raw.recoil>0?4.65:1.65,role=null;
-  if(raw.reactionTime===undefined){
-   if(isPolice(a.role)&&player&&!player.custody&&wantedNow(s)&&gap(a,player)<42&&gap(s.wanted,player)<38){
-    wish=confront(s,player,o,b,street,'arrest');pace=a.role==='riot'?ENCOUNTER.riotPace:ENCOUNTER.policePace;role='arrest';
-   }else if(a.role==='fire'){
-    pace=ENCOUNTER.firePace;
-   }else if(a.role==='ambulance'){
-    wish=updateTransport(s,a,b,street,step)??raw;
-    if(wish.assisting){pace=2.34;role='medic'}
-   }
-   if(role!=='arrest')o.action=null;
-  }else o.action=null;
-  const progress=moveStreetPerson(street,b,wish,pace,step,!raw.tilt);
-  updateGait(o,step,progress);
-  o.streetPose={x:b.x,z:b.z,...(role?{yaw:wish.yaw,encounter:role}:{})};
+  if(riotDoorsOpen(a)&&a.actor.squad&&a.actor.riotExitSide===undefined)chooseRiotExit(a,street);
+  for(const raw of wishCrews(a,s.time)){
+   if(raw.exiting)continue;
+   const o=raw.actor;
+   const b=street.bodies.get(o)??(a.role==='riot'&&!o.streetPose?
+    spawnRiotOfficer(street,o,raw):spawnPerson(street,o,raw));
+   if(!b){o.streetHidden=true;continue}
+   o.streetHidden=false;
+   let wish=raw,pace=raw.tilt||raw.recoil>0?4.65:1.65,role=null;
+   if(raw.reactionTime===undefined){
+    if(a.role==='riot'&&!o.riotCleared){
+     const target=riotStaging(a,o);
+     if(!o.riotExitAt)o.riotExitAt=s.time;
+     o.riotCleared=gap(b,target)<.35||s.time-o.riotExitAt>1.25;
+     wish={...target,yaw:faces(b,target)};pace=2.85;
+    }else if(isPolice(a.role)&&player&&!player.custody&&wantedNow(s)&&(a.role==='riot'?gap(b,player)<56:gap(a,player)<42)&&gap(s.wanted,player)<38){
+     role=a.role==='riot'&&o.riotIndex%3===2?'counter':'arrest';
+     wish=confront(s,player,o,b,street,role);pace=a.role==='riot'?ENCOUNTER.riotPace:ENCOUNTER.policePace;
+    }else if(a.role==='riot'&&a.actor.squad){
+     const target=riotStaging(a,o,true);
+     wish={...target,yaw:faces(b,target)};pace=1.55;
+    }else if(a.role==='fire'){
+     pace=ENCOUNTER.firePace;
+    }else if(a.role==='ambulance'){
+     wish=updateTransport(s,a,b,street,step)??raw;
+     if(wish.assisting){pace=2.34;role='medic'}
+    }
+    if(role!=='arrest'&&role!=='counter')o.action=null;
+   }else o.action=null;
+   const progress=moveStreetPerson(street,b,wish,pace,step,!raw.tilt);
+   updateGait(o,step,progress);
+   o.streetPose={x:b.x,z:b.z,...(role?{yaw:wish.yaw,encounter:role}:{})};
+  }
  }
  s.street=street;
 }
@@ -775,7 +788,7 @@ export function swingFocus(p,s){
    const v=f+l*2.15;if(v<score){best={actor:o,pose:a,kind:'person'};score=v}
   };
   for(const o of s.people)if(!o.streetHidden&&!o.carriedPose&&!o.injury?.loaded)checkPerson(o,posedPedestrian(o,s.time));
-  for(const a of responders){const crew=emergencyCrewPose(a,s.time);if(crew)checkPerson(crew.actor,crew)}
+  for(const a of responders)for(const crew of emergencyCrewPoses(a,s.time))if(!crew.exiting)checkPerson(crew.actor,crew)
  }
  return best??atCar;
 }
@@ -924,7 +937,8 @@ function dispatchReinforcement(s,p){
  if(wave&&route.opposite>15){route.sign*=-1;route.approach=route.opposite}
  const {axis,sign,side}=route;
  const yaw=axis==='ns'?(sign>0?0:Math.PI):(sign>0?Math.PI/2:-Math.PI/2);
- const riot={role:'riot',axis,van:true,crew:{crewRole:'riot',scale:1.04}};
+ const squad=Array.from({length:RIOT_SQUAD_SIZE},(_,i)=>({crewRole:'riot',riotIndex:i,scale:1.04-(i%3)*.029}));
+ const riot={role:'riot',axis,van:true,crew:squad[0],squad};
  s.incidents.push({kind:'reinforcement',x:p.x,z:p.z,at:s.time,yaw,axis,sign,
   offset:-side*5.6,route,teams:{riot},wave});
  w.nextUnit=s.time+3.6;
@@ -1293,18 +1307,86 @@ function wishCrew(a,time){
  if(!canStand(base.x,base.z,.20))return null;
  return reactPerson(base.actor,base,time);
 }
-export function emergencyCrewPose(a,time){
- const wish=wishCrew(a,time);
- if(!wish||wish.actor.streetHidden)return null;
- const o=wish.actor;
- return o.streetPose?{...wish,...o.streetPose,walkingDistance:o.gaitDistance,gaitBlend:o.gaitBlend}:wish;
+export const RIOT_SQUAD_SIZE=10;
+const RIOT_EXIT_START=.20, RIOT_EXIT_GAP=.43, RIOT_EXIT_LENGTH=.70;
+export function riotDoorsOpen(unit){
+ return Boolean(unit.role==='riot'&&unit.arrived&&!unit.wrecked&&
+  unit.routeTime>=RESPONSE_ROLES.riot.arrive+.14);
 }
+function wishCrews(a,time){
+ if(a.role!=='riot'||!a.actor.squad){
+  const who=wishCrew(a,time);return who?[who]:[];
+ }
+ if(!riotDoorsOpen(a))return [];
+ const t=a.routeTime-RESPONSE_ROLES.riot.arrive,out=[],blocked=[false,false];
+ for(const [i,actor] of a.actor.squad.entries()){
+  const elapsed=t-RIOT_EXIT_START-i*RIOT_EXIT_GAP;
+  if(elapsed<0)break;
+  const lane=i%2;
+  if(blocked[lane]&&!actor.streetPose)continue;
+  const u=clamp(elapsed/RIOT_EXIT_LENGTH,0,1);
+  // Start inside the rear threshold, walk out, then join the collision grid.
+  const side=a.actor.riotExitSide??0,exit=riotExitPoint(a,lane,u,side);
+  const yaw=yawWrap(a.yaw+(side?side*Math.PI/2:Math.PI));
+  const firstExit=!actor.streetPose;
+  const base={...exit,yaw,actor,role:'riot',lift:.42*(1-u),gaitBlend:1,walkingDistance:u*.91,
+   exitPast:2.42+u*.91,exiting:firstExit&&u<1};
+  if(firstExit){out.push(base);if(u>=1)blocked[lane]=true}
+  else out.push(reactPerson(actor,{...base,x:actor.streetPose.x,z:actor.streetPose.z,yaw:actor.streetPose.yaw??yaw},time));
+ }
+ return out;
+}
+function riotExitPoint(unit,lane,u,side){
+ const sn=Math.sin(unit.yaw),cs=Math.cos(unit.yaw);
+ const lateral=side?side*(.82+u*.68):(lane?1:-1)*.44;
+ const rear=side?.8+lane*.86:2.42+u*.91;
+ return {x:unit.x+cs*lateral-sn*rear,z:unit.z-sn*lateral-cs*rear};
+}
+function chooseRiotExit(unit,street){
+ const shape=personShape(unit.actor.squad[0]);
+ const score=side=>[0,1].filter(lane=>{
+  const p=riotExitPoint(unit,lane,1,side);
+  return canStand(p.x,p.z,.30)&&!street.occupied(shape,p.x,p.z);
+ }).length;
+ const options=[0,1,-1].map(side=>[side,score(side)]).sort((a,b)=>b[1]-a[1]);
+ if(options[0][1]>0)unit.actor.riotExitSide=options[0][0];
+}
+function riotStaging(unit,actor,spread=false){
+ const sn=Math.sin(unit.yaw),cs=Math.cos(unit.yaw),chosen=unit.actor.riotExitSide,side=chosen||(actor.riotIndex%2?1:-1);
+ const offset=side*(chosen?(spread?2.18+Math.floor(actor.riotIndex/2)*.69:2.42):(spread?1.55+Math.floor(actor.riotIndex/2)*.79:1.6));
+ const rear=chosen?.8+(actor.riotIndex%2)*.86:3.53;
+ return {x:unit.x+cs*offset-sn*rear,z:unit.z-sn*offset-cs*rear};
+}
+function spawnRiotOfficer(street,actor,exit){
+ const shape=personShape(actor);
+ // A blocked door holds the officer at the threshold rather than making them
+ // pop onto the roof or through a building. Try small offsets to either side.
+ for(const offset of [0,.21,-.21,.42,-.42]){
+  const x=exit.x+Math.cos(exit.yaw)*offset,z=exit.z-Math.sin(exit.yaw)*offset;
+  if(canStand(x,z,.30)&&!street.occupied(shape,x,z))return street.add(actor,{x,z},'person',shape);
+ }
+ return null;
+}
+export function emergencyCrewPoses(a,time){
+ const poses=[];
+ for(const who of wishCrews(a,time)){
+  const o=who.actor;
+  if(a.role==='riot'&&a.actor.squad&&!o.streetPose){
+   // Keep each person hidden until they cross the rear silhouette. Occupied
+   // exits still display someone on the threshold without adding a collider.
+   if(who.exitPast>=2.60)poses.push({...who,exiting:true});
+  }else if(!o.streetHidden){
+   poses.push(o.streetPose?{...who,...o.streetPose,walkingDistance:o.gaitDistance,gaitBlend:o.gaitBlend}:who);
+  }
+ }
+ return poses;
+}
+export function emergencyCrewPose(a,time){return emergencyCrewPoses(a,time)[0]??null}
 // A responder on foot may be in view even if the vehicle has left the camera.
 export function visibleEmergencyCrews(units,time,visible){
  const crew=[];
- for(const unit of units){
-  const who=emergencyCrewPose(unit,time);
-  if(who&&visible(who,95))crew.push({unit,who});
+ for(const unit of units)for(const who of emergencyCrewPoses(unit,time)){
+  if(visible(who,95))crew.push({unit,who});
  }
  return crew;
 }

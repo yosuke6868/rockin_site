@@ -108,3 +108,48 @@ test('all 20 scenes render in WebGL and Canvas, including a pursuit whose start 
   assert.deepEqual(Object.entries(out.cases).filter(([,shown])=>!shown),[]);
  }finally{await browser.close()}
 });
+
+test('stopped riot van visibly opens and dispatches ten officers in both renderers',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,args:['--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage();
+  await page.route(new URL('/riot-test-shell',base).href,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Riot squad</title>'}));
+  await page.goto(new URL('/riot-test-shell',base).href);
+  const result=await page.evaluate(async()=>{
+   const [{newWalker,newTraffic,stepTraffic,emergencyVehicles,emergencyCrewPoses,riotDoorsOpen},{createWalkRenderer},{createSoftwareRenderer}]=await Promise.all([
+    import('/shibuya-walk-world.mjs'),import('/shibuya-walk-render.mjs'),import('/shibuya-walk-software.mjs')
+   ]);
+   const make=()=>Object.assign(document.createElement('canvas'),{width:180,height:140});
+   const web=make(),soft=make(),g=web.getContext('webgl',{preserveDrawingBuffer:true});
+   const gpu=createWalkRenderer(web),cpu=createSoftwareRenderer(soft),pixels=new Uint8Array(180*140*4);
+   const hash=bytes=>bytes.reduce((n,v)=>(Math.imul(n,31)+v)|0,0);
+   const world=newTraffic(),player=newWalker({x:25,z:-24,yaw:0});
+   world.cars=[];world.people=[];world.wanted={x:25,z:-24,score:5,until:35,deployed:0};
+   let count=0,doorChange=null;
+   for(let i=0;i<400;i++){
+    stepTraffic(world,1/30,player);
+    const van=emergencyVehicles(world).find(a=>a.role==='riot');
+    if(!van)continue;
+    count=Math.max(count,emergencyCrewPoses(van,world.time).filter(o=>!o.exiting).length);
+    if(doorChange||!riotDoorsOpen(van))continue;
+    const old=van.actor.parked,parkedAt=world.time-(van.routeTime-6.1);
+    const camera=newWalker({x:van.x-Math.sin(van.yaw)*6,z:van.z-Math.cos(van.yaw)*6,yaw:van.yaw});
+    const draw=()=>{
+     gpu(camera,world,1,false);cpu(camera,world,1,false);
+     g.readPixels(0,0,180,140,g.RGBA,g.UNSIGNED_BYTE,pixels);
+     return [hash(pixels),hash(soft.getContext('2d').getImageData(0,0,180,140).data)];
+    };
+    van.actor.parked={x:van.x,z:van.z,at:world.time};
+    const closed=draw();
+    van.actor.parked={x:van.x,z:van.z,at:parkedAt};
+    const open=draw();
+    van.actor.parked=old;
+    doorChange=closed.map((value,index)=>value!==open[index]);
+   }
+   return {count,doorChange,error:g.getError()};
+  });
+  assert.equal(result.count,10);
+  assert.deepEqual(result.doorChange,[true,true]);
+  assert.equal(result.error,0);
+ }finally{await browser.close()}
+});
