@@ -20,6 +20,20 @@ import ferryJS from './ferry-client.js';
 import ferrySim from './ferry-sim.mjs';
 import ferryWorld from './ferry-world.mjs';
 import ferryRender from './ferry-render.mjs';
+import studio from './sim-lab.html';
+import studioCSS from './sim-lab.css';
+import studioClient from './sim-lab-client.js';
+import studioHome from './sim-lab-home.js';
+import studioCatalog from './sim-lab-catalog.mjs';
+import studioCommon from './sim-lab-common.mjs';
+import studioMotion from './sim-lab-motion.mjs';
+import studioOperations from './sim-lab-operations.mjs';
+import studioModel from './sim-lab-model.mjs';
+import studioPaint from './sim-lab-paint.mjs';
+import studioDrive from './sim-lab-draw-drive.mjs';
+import studioRooms from './sim-lab-draw-rooms.mjs';
+import studioRender from './sim-lab-render.mjs';
+import studioPreview from './sim-lab-preview.mjs';
 import train from './train.html';
 import trainCSS from './train.css';
 import trainJS from './train-client.js';
@@ -64,6 +78,23 @@ const homePreviews = {
   '/home-media/aquarium.webp': homeAquarium,
 };
 
+const studioAssets = {
+  '/sim-lab.css': [studioCSS, 'text/css'],
+  '/sim-lab.js': [studioClient, 'text/javascript'],
+  '/sim-lab-home.js': [studioHome, 'text/javascript'],
+  '/sim-lab-catalog.mjs': [studioCatalog, 'text/javascript'],
+  '/sim-lab-common.mjs': [studioCommon, 'text/javascript'],
+  '/sim-lab-motion.mjs': [studioMotion, 'text/javascript'],
+  '/sim-lab-operations.mjs': [studioOperations, 'text/javascript'],
+  '/sim-lab-model.mjs': [studioModel, 'text/javascript'],
+  '/sim-lab-paint.mjs': [studioPaint, 'text/javascript'],
+  '/sim-lab-draw-drive.mjs': [studioDrive, 'text/javascript'],
+  '/sim-lab-draw-rooms.mjs': [studioRooms, 'text/javascript'],
+  '/sim-lab-render.mjs': [studioRender, 'text/javascript'],
+  '/sim-lab-preview.mjs': [studioPreview, 'text/javascript'],
+};
+const studioRoutes = new Set(['bus','pushback','balloon','snow','crane','lock','tram','bags','scope','greenhouse']);
+
 const ferryAssets = {
   '/ferry.css': [ferryCSS, 'text/css'],
   '/ferry.js': [ferryJS, 'text/javascript'],
@@ -102,6 +133,17 @@ function versionResponse(method, env) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (request.method==='GET') {
+      const route = url.pathname.match(/^\/simulators(?:\/([a-z]+))?\/?$/);
+      if (route && (!route[1] || studioRoutes.has(route[1]))) {
+        const page=route[1]?studio.replace('<section id="collection">','<section id="collection" hidden>').replace('class="paper load-note" hidden','class="paper load-note"'):studio;
+        return html(page,env);
+      }
+      if (Object.hasOwn(studioAssets,url.pathname)) {
+        const [asset,type]=studioAssets[url.pathname];
+        return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+      }
+    }
     if (url.pathname==='/city-facade.mjs' && request.method==='GET') {
       return new Response(cityFacade,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }

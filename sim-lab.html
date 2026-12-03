@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja" data-fixed-theme="studio" data-theme="studio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1425">
+<title>街のプレイスタジオ | Mentor Desk</title>
+<meta name="description" content="操縦、管制、ミニゲーム、観察。暮れゆく街のあちこちで、ひとつずつ違う遊びを。">
+<link rel="stylesheet" href="/experience.css">
+<link rel="stylesheet" href="/sim-lab.css">
+</head>
+<body>
+<!-- SHARED_HEADER -->
+<main class="experience studio" id="studio">
+ <section id="collection">
+  <header class="studio-hero">
+   <div class="hero-copy"><p class="kicker"><i></i> MENTOR DESK · PLAY STUDIO</p>
+    <h1>街の<br><em>プレイスタジオ</em></h1>
+    <p>空港の裏側から、星を追う山の上まで。<br>今日は街のどこで遊ぶ？</p>
+    <a class="solid" href="#studio-library">体験を選ぶ</a>
+   </div>
+   <div class="hero-view" aria-label="スタジオの体験プレビュー"><canvas id="cover" width="980" height="530" aria-hidden="true"></canvas>
+    <div class="hero-caption"><span id="coverCategory">管制室</span><strong id="coverTitle">港のガントリークレーン</strong></div>
+   </div>
+  </header>
+  <div class="catalog-head" id="studio-library" tabindex="-1"><div><p class="kicker">THE COLLECTION</p><h2>体験を探す</h2></div>
+   <nav id="categoryLinks" class="chips" aria-label="分類へ移動"></nav>
+  </div>
+  <div id="catalog"></div>
+ </section>
+ <p id="routeLoading" class="paper load-note" hidden>体験を読み込み中</p>
+ <noscript><p class="paper">体験にはJavaScriptが必要です。<a href="/bayshore">首都高へ</a> · <a href="/aquarium">水族館へ</a></p></noscript>
+ <section id="playStage" hidden>
+  <header class="play-head">
+   <div><a id="back" href="/simulators" class="minor">プレイスタジオ一覧</a><p id="playTag" class="kicker"></p><h1 id="playTitle"></h1><p id="playGoal"></p></div>
+   <div class="levels" role="group" aria-label="難易度"><button type="button" id="normal" aria-pressed="true">基本</button><button type="button" id="hard" aria-pressed="false">上級</button></div>
+  </header>
+  <section class="machine" aria-labelledby="machineTitle">
+   <div class="machine-bar"><div><span class="lamp" aria-hidden="true"></span><h2 id="machineTitle">体験画面</h2><span id="phaseLabel">準備中</span></div><div class="machine-actions"><button id="pause" type="button" disabled>一時停止</button><button id="restart" type="button">やり直す</button></div></div>
+   <div class="machine-view"><canvas id="stage" width="960" height="510" aria-label="体験の現在の様子"></canvas>
+    <div class="stage-start" id="stageStart"><p id="stageBrief"></p><button class="solid" id="begin" type="button">はじめる</button></div>
+   </div>
+   <div class="machine-status" id="statusLine"></div>
+   <dl id="meters" class="meters"></dl>
+   <progress id="progress" max="100" value="0" aria-label="達成率"></progress>
+   <div id="controls" class="controls" aria-label="操作パネル"></div>
+  </section>
+  <section id="result" class="paper result" hidden aria-labelledby="resultTitle" tabindex="-1">
+   <div class="result-top"><div><p class="kicker">SESSION REPORT</p><h2 id="resultTitle"></h2><p id="resultNote"></p></div><div class="score-box"><strong id="grade"></strong><span id="score"></span></div></div>
+   <dl id="resultDetails" class="result-stats"></dl><div class="result-actions"><button id="retry" class="solid" type="button">もう一度</button><a id="next" class="minor" href="/simulators">次の体験</a></div>
+  </section>
+  <section class="paper manual" aria-labelledby="briefHeading">
+   <div><p class="kicker">FIELD NOTES</p><h2 id="briefHeading">遊び方</h2></div>
+   <div><p id="instruction"></p><p id="expertNote" class="expert"></p><p id="keyboardNote" class="keys"></p></div>
+   <p id="best" class="best"></p>
+  </section>
+ </section>
+ <p id="announce" class="sr-only" aria-live="polite"></p>
+ <footer class="experience-footer"><p>架空の場所・設備を使ったブラウザ体験です。記録は端末内に保存されます。</p><div class="experience-footer-links"><a href="/simulators">体験一覧</a><a href="/">Mentor Desk ホーム</a></div></footer>
+</main>
+<script type="module" src="/sim-lab.js"></script>
+</body>
+</html>

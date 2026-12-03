@@ -168,7 +168,7 @@ footer.site-version-footer{display:block;width:min(calc(100% - 2 * var(--desk-gu
  <nav class="site-nav" aria-label="メインナビゲーション">
   <a class="site-brand" href="/" aria-label="Mentor Desk ホーム"><span class="site-name">Mentor Desk</span></a>
   <div class="site-categories">
-   <a class="site-tab" href="/bayshore" id="simulatorTab">シミュレータ</a>
+   <a class="site-tab" href="/simulators" id="simulatorTab">シミュレータ</a>
    <a class="site-tab" href="/aquarium" id="observationTab">観察</a>
    <details class="site-menu" id="leisureMenu" name="mentor-desk-categories">
     <summary class="site-tab">暇つぶし</summary>
@@ -220,7 +220,7 @@ const path=cleanPath==='/index'?'/' : cleanPath||'/';
 for(const link of header.querySelectorAll('a')){
  if(link.getAttribute('href')===path)link.setAttribute('aria-current','page');
 }
-if(['/train','/flight','/ferry'].includes(path))document.getElementById('simulatorTab').dataset.categoryActive='';
+if(['/bayshore','/train','/flight','/ferry'].includes(path)||path.startsWith('/simulators/'))document.getElementById('simulatorTab').dataset.categoryActive='';
 if(['/shibuya','/savanna'].includes(path))document.getElementById('observationTab').dataset.categoryActive='';
 for(const menu of menus){
  menu.addEventListener('toggle',()=>{
