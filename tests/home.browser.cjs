@@ -986,3 +986,51 @@ test('Shibuya quake shows an all-red signal and resumes the same cycle',async()=
   assert.ok(Number(await page.locator('#seconds').textContent())>=12);
  });
 });
+
+test('Shibuya walk rotates in place, supports two touch contacts and keeps an exit in landscape',async()=>{
+ await withPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'},async(page,go)=>{
+  const stage=page.locator('#walkStage'),stick=page.locator('#stick'),toolbar=page.locator('#immerse');
+  const mode=async value=>page.waitForFunction(v=>document.querySelector('#walkStage').dataset.immersed===String(v),value);
+  await go('/shibuya/walk');await mode(false);
+  await page.locator('#hold').tap();
+  await page.locator('#mapToggle').tap();
+
+  for(const [width,height] of [[568,320],[844,390],[932,430]]){
+   await page.setViewportSize({width,height});await mode(true);
+   const [box,view,joystick,exit,map]=await Promise.all([
+    stage.boundingBox(),page.locator('#view').boundingBox(),stick.boundingBox(),toolbar.boundingBox(),page.locator('#streetMap').boundingBox(),
+   ]);
+   assert.equal(box.width,width);assert.equal(box.height,height);assert.ok(view.height>=height*.78);
+   assert.ok(joystick.x>=0&&joystick.y+joystick.height<=height&&joystick.x+joystick.width<width/2);
+   assert.ok(exit.height>=44&&exit.x+exit.width<=width&&exit.y>=0);
+   assert.ok(map.x>width/2&&map.x+map.width<=width);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+  }
+
+  const cdp=await page.context().newCDPSession(page);
+  const dispatch=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const s=await stick.boundingBox(),v=await page.locator('#view').boundingBox();
+  const move={x:s.x+s.width/2,y:s.y+s.height*.17,id:1};
+  const look={x:v.x+v.width*.62,y:v.y+v.height*.40,id:2};
+  const oldBearing=await page.locator('#bearing').textContent();
+  await dispatch('touchStart',move);
+  await page.waitForFunction(()=>parseFloat(document.querySelector('#stick').style.getPropertyValue('--sz'))<-10);
+  await dispatch('touchStart',move,look);
+  await dispatch('touchMove',move,{...look,x:look.x+105});
+  await page.waitForFunction(old=>document.querySelector('#bearing').textContent!==old,oldBearing);
+  assert.ok(await stick.evaluate(e=>parseFloat(e.style.getPropertyValue('--sz'))<-10));
+  const bearing=await page.locator('#bearing').textContent();
+  await page.setViewportSize({width:390,height:844});await mode(false);
+  assert.equal(await stick.evaluate(e=>parseFloat(e.style.getPropertyValue('--sz'))),0);
+  assert.equal(await page.locator('#bearing').textContent(),bearing);
+  await dispatch('touchEnd');
+  assert.equal(await page.locator('#hold').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#mapToggle').getAttribute('aria-pressed'),'true');
+
+  await page.setViewportSize({width:844,height:390});await mode(true);
+  assert.equal(await toolbar.textContent(),'ページ表示');
+  await toolbar.tap();await mode(false);
+  assert.equal(await toolbar.textContent(),'全画面表示');
+  await toolbar.tap();await mode(true);
+ });
+});

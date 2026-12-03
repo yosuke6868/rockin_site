@@ -7,11 +7,13 @@ const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat')
 const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
 const write=(id,v)=>{const a=$(id);if(a.textContent!==v)a.textContent=v};
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),clock=createDrawClock();
+const landscape=matchMedia('(orientation: landscape) and (max-height: 520px) and (max-width: 1100px)');
 const keys=new Set(),stopScrolling=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','q','e','r','f','Shift']);
 const lightValues={day:1,dusk:.47,night:0},seenKey='mentor-desk:shibuya-walk:v1';
 let traffic=newTraffic(),player=newWalker(),drawScene=null,cpu=null,compatMode=false,lastDraw=-Infinity;
 let light='night',snd=false,sound=null,immersed=false,mapOpen=false,onscreen=true,raf=0,last=0,lastUI=-Infinity,lastMap=-Infinity;
-let movePointer=null,lookPointer=null,dragX=0,dragY=0,joyX=0,joyY=0,visibleUntil=-1,spotList=new Map();
+let manualImmersed=false,keepLandscapePage=false;
+let movePointer=null,lookPointer=null,dragX=0,dragY=0,joyX=0,joyY=0,stickLimit=31,visibleUntil=-1,spotList=new Map();
 let styleChanged=true;
 
 try{
@@ -101,13 +103,28 @@ function setMap(value){
  mapOpen=value;$('streetMap').hidden=!value;press($('mapToggle'),value);
  if(value)mapView();
 }
-function setImmersed(value){
+function syncImmersed(scrollBack=false){
+ const value=Boolean(drawScene&&(manualImmersed||landscape.matches&&!keepLandscapePage));
+ if(immersed!==value)clearPointer();
  immersed=value;stage.dataset.immersed=String(value);document.body.classList.toggle('roam-immersed',value);
- press($('immerse'),value);write('immerse',value?'没入表示を終了':'没入表示');
- fit();if(!value)stage.scrollIntoView({block:'nearest'});
+ press($('immerse'),value);write('immerse',value?(landscape.matches?'ページ表示':'没入表示を終了'):(landscape.matches?'全画面表示':'没入表示'));
+ if(value)onscreen=true;
+ fit();wake();
+ if(!value&&scrollBack)stage.scrollIntoView({block:'nearest'});
+}
+function setImmersed(value){
+ if(landscape.matches){
+  keepLandscapePage=!value;
+  if(!value)manualImmersed=false;
+ }else manualImmersed=value;
+ syncImmersed(!value);
 }
 function clearPointer(){
+ const move=movePointer,look=lookPointer;
  keys.clear();movePointer=null;lookPointer=null;setStick(0,0);last=0;
+ const stick=$('stick');
+ if(move!==null&&stick.hasPointerCapture(move))stick.releasePointerCapture(move);
+ if(look!==null&&surface.hasPointerCapture(look))surface.releasePointerCapture(look);
 }
 function reset(){
  const seen=player.seen;player=newWalker();player.seen=seen;
@@ -120,10 +137,12 @@ function look(dx,dy,f=.0044){
 }
 function setStick(h,v){
  joyX=h;joyY=v;
- const a=$('stick');a.style.setProperty('--sx',(h*31)+'px');a.style.setProperty('--sz',(v*31)+'px');
+ const a=$('stick');a.style.setProperty('--sx',(h*stickLimit)+'px');a.style.setProperty('--sz',(v*stickLimit)+'px');
 }
 function trackStick(e){
- const b=$('stick').getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,k=Math.max(29,Math.hypot(x,y));
+ const b=$('stick').getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
+ stickLimit=Math.min(35,b.width*.29);
+ const k=Math.max(stickLimit,Math.hypot(x,y));
  setStick(x/k,y/k);
 }
 $('stick').addEventListener('pointerdown',e=>{
@@ -223,8 +242,8 @@ function frame(now){
  }
  wake();
 }
-surface.addEventListener('webglcontextlost',e=>{e.preventDefault();openRenderer(false);clock.reset();fit();wake()});
-surface.addEventListener('webglcontextrestored',()=>{openRenderer();styleChanged=true;clock.reset();fit();wake()});
+surface.addEventListener('webglcontextlost',e=>{e.preventDefault();openRenderer(false);clock.reset();syncImmersed()});
+surface.addEventListener('webglcontextrestored',()=>{openRenderer();styleChanged=true;clock.reset();syncImmersed()});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){clearPointer();refreshAudio(false)}
  else{clock.reset();last=0;refreshAudio();wake()}
@@ -233,4 +252,7 @@ if('ResizeObserver' in window)new ResizeObserver(fit).observe(view);else window.
 if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
  onscreen=entries[0].isIntersecting||immersed;if(!onscreen)clearPointer();refreshAudio();wake();
 }).observe(view);
-openRenderer();fit();updateUI();wake();
+landscape.addEventListener('change',()=>{
+ keepLandscapePage=false;clearPointer();syncImmersed();
+});
+openRenderer();syncImmersed();updateUI();
