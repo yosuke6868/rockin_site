@@ -1,5 +1,5 @@
-import {eyeHeight,verticalTan,terrain,phaseOf,carPose,vehicleType,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,FIRE_CREW_RIG,incidentLights,hoseEffects,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,pedestrianUpper,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
-import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
+import {eyeHeight,verticalTan,terrain,phaseOf,carPose,vehicleType,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,roadBarricades,FIRE_CREW_RIG,incidentLights,hoseEffects,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,pedestrianUpper,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
+import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
 
 // Same geometry and atlas as WebGL. The compatibility path has its own
 // small perspective-correct depth buffer, so it can still render and walk
@@ -43,7 +43,11 @@ export function createSoftwareRenderer(canvas){
  const city=prepare(buildCityMesh().data),people=[false,'mid',true].map(lod=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>prepare(pedestrianMesh(lod,i).data)));
  const cars=Array.from({length:3},(_,i)=>[false,true].map(close=>prepare(carMesh(i===1,close,i===2).data)));
  const damage=Array.from({length:3},()=>[]),effects=Object.fromEntries(['spark','shard','smoke','blast','core','fire','water','flare'].map(k=>[k,prepare(carDamageParticleMesh(k).data)]));
- const responders=Object.fromEntries(['police','fire'].map(k=>[k,{body:prepare(emergencyVehicleMesh(k).data),damage:[],beacon:prepare(emergencyBeaconMesh(k).data),crew:prepare(emergencyCrewMesh(k).data)}]));
+ const responders=Object.fromEntries(['police','fire','ambulance'].map(k=>[k,{
+  body:[false,true].map(close=>prepare(emergencyVehicleMesh(k,close).data)),damage:[],
+  beacon:prepare(emergencyBeaconMesh(k).data),crew:prepare(emergencyCrewMesh(k).data),
+ }]));
+ const barricade=prepare(roadBarricadeMesh().data);
  const hazard=Array.from({length:3},(_,i)=>prepare(carHazardMesh(i===1,i===2).data));
  const shoeShadow=prepare(contactMesh().data),carShadow=prepare(contactMesh(true).data);
  const lamps=Object.fromEntries(Object.entries({red:'#ff757c',green:'#81f8bd',amber:'#ffd68b'}).map(([k,v])=>[k,prepare(lampMesh(v).data)]));
@@ -263,22 +267,24 @@ export function createSoftwareRenderer(canvas){
   }
   for(const a of emergency){
    const m=responders[a.role],y=terrain(a.x,a.z)+CAR_RIDE_HEIGHT;
-   const level=a.actor.damage?.hits??0;
-   const damaged=level?(m.damage[level]??=prepare(damagedCarMesh(m.body.data,a.role==='fire',level,false,a.role==='fire').data)):m.body;
+   const level=a.actor.damage?.hits??0,lod=Number((a.x-ex)**2+(a.z-ez)**2<14**2),van=a.actor.van;
+   const key=level*2+lod,damaged=level?(m.damage[key]??=prepare(damagedCarMesh(m.body[lod].data,van,level,false,van).data)):m.body[lod];
    draw(damaged,damaged.quads,a.x,y,a.z,a.yaw);
    stageDamage(a.actor,a);
    if(beaconActive(a,s.time,motion)){
     draw(m.beacon,m.beacon.quads,a.x,y,a.z,a.yaw);
-    const fire=a.role==='fire',f=fire?.53:-.04;
-    translucent.push({type:'flare',x:a.x+Math.sin(a.yaw)*f,z:a.z+Math.cos(a.yaw)*f,y:fire?2.15:1.60,scale:fire?.73:.62});
+    const [f,y,scale]=a.role==='fire'?[.53,2.15,.73]:a.role==='ambulance'?[.06,2.37,.71]:[-.04,1.60,.62];
+    translucent.push({type:'flare',x:a.x+Math.sin(a.yaw)*f,z:a.z+Math.cos(a.yaw)*f,y,scale});
    }
    const who=emergencyCrewPose(a,s.time);
    if(who){
-    draw(m.crew,m.crew.quads,who.x,terrain(who.x,who.z)+.06,who.z,who.yaw,1,WHITE,who.role==='fire'?FIRE_CREW_RIG:null);
+    const rig=who.role==='fire'&&!who.reactionTime&&who.gaitBlend<.02?FIRE_CREW_RIG:pedestrianRig(who.actor,0,motion,who.recoil,who);
+    draw(m.crew,m.crew.quads,who.x,terrain(who.x,who.z)+PED_RIDE_HEIGHT+(rig.offset??0),who.z,who.yaw,1,WHITE,rig);
     shadows.push([shoeShadow,who,1]);
    }
-   translucent.push(...hoseEffects(a,s.time,motion));shadows.push([carShadow,a,a.role==='fire'?1.12:1]);
+   translucent.push(...hoseEffects(a,s.time,motion));shadows.push([carShadow,a,a.actor.van?1.12:1]);
   }
+  for(const a of roadBarricades(s))if(seen(a,78))draw(barricade,barricade.quads,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
   const visiblePeople=[];
   for(const [i,o] of s.people.entries()){
    const a=posedPedestrian(o,s.time),d=Math.hypot(a.x-ex,a.z-ez);

@@ -5,9 +5,9 @@ import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepT
 import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,carHazardMesh,CAR_RIDE_HEIGHT,SIGNALS} from '../shibuya-walk-mesh.mjs';
 import {clipWalkFace,walkSoftwareSize,createSoftwareRenderer} from '../shibuya-walk-software.mjs';
 import {createWalkRenderer} from '../shibuya-walk-render.mjs';
-import {swingFocus,carDamageEffects,carStoppedByPunch,CAR_BREAK_HITS,PUNCH_BRAKE,WRECK_TIME,SWING_COOLDOWN,VEHICLE_DIMENSIONS,vehicleType,REACTION_TIME,incidentPhase,emergencyVehicles,emergencyCrewPose,hoseEffects,incidentLights} from '../shibuya-walk-world.mjs';
+import {swingFocus,carDamageEffects,carStoppedByPunch,CAR_BREAK_HITS,PUNCH_BRAKE,INCIDENT_TIME,SWING_COOLDOWN,VEHICLE_DIMENSIONS,vehicleType,REACTION_TIME,incidentPhase,emergencyVehicles,emergencyCrewPose,hoseEffects,incidentLights} from '../shibuya-walk-world.mjs';
 import {damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh} from '../shibuya-walk-mesh.mjs';
-import {positionOn,yawWrap,pedestrianFootContacts,incidentStatus,beaconActive} from '../shibuya-walk-world.mjs';
+import {positionOn,yawWrap,pedestrianFootContacts,incidentStatus,beaconActive,queueSwing,drainSwing,roadBarricades} from '../shibuya-walk-world.mjs';
 const tick=(s,secs)=>{for(let i=0;i<secs*30;i++)stepTraffic(s,1/30)};
 function walkTo(p,x,z){
  for(let k=0;k<3400;k++){
@@ -249,7 +249,7 @@ test('arcade targeting ignores actors behind the camera or inside solid geometry
  s.people=[make(-25,8.7),make(-25,11.25),make(-20,10)];
  assert.equal(swingTarget(p,s),null);
 });
-test('three aimed punches break one car, hold its queue, and replace the wreck outside the map',()=>{
+test('three aimed punches break one car, and leave a solid wreck and barricades after the incident ends',()=>{
  const s=newTraffic(),car={lane:0,axis:'ns',sign:1,offset:-2.7,p:-13.5,speed:0},follow={...car,p:-21.9};
  s.cars=[car,follow];s.people=[];
  const p=newWalker({x:-.98,z:-12.1,yaw:-Math.PI/2,pitch:-.17});
@@ -270,8 +270,22 @@ test('three aimed punches break one car, hold its queue, and replace the wreck o
  const brokenAt=car.damage.at;s.signalTime=28;tick(s,1.5);
  assert.equal(car.p,-13.5);assert.equal(car.speed,0);assert.ok(follow.p<=car.p-7.3);
  assert.equal(hit(),'wreck');assert.equal(car.damage.at,brokenAt);
- tick(s,WRECK_TIME-2);assert.equal(car.p,-13.5);
- tick(s,1);assert.equal(car.damage,null);assert.ok(car.p<MAP.south-35&&car.speed>0);
+ tick(s,INCIDENT_TIME-2);assert.equal(car.p,-13.5);
+ tick(s,45);
+ assert.equal(s.incidents.length,0);assert.equal(car.damage.hits,CAR_BREAK_HITS);
+ assert.equal(car.damage.at,brokenAt);assert.ok(carStoppedByPunch(car,s.time));
+ assert.equal(car.p,-13.5);assert.ok(follow.p<=car.p-7.3);assert.equal(follow.speed,0);
+ assert.deepEqual(carDamageEffects(car,s.time),[]);
+ assert.equal(s.roadblocks.length,1);
+ const barricades=[...roadBarricades(s)];
+ assert.equal(barricades.length,2);
+ const block=barricades[0],walk=newWalker({x:block.x,z:block.z-1.3,yaw:0});
+ for(let i=0;i<30;i++)stepWalkTraffic(walk,s,0,1,.04);
+ assert.ok(walk.z<block.z-.48);
+ const other={...car,lane:1,offset:-5.6,p:-20,damage:null,speed:0};
+ s.cars.push(other);s.signalTime=27;tick(s,3);
+ assert.ok(other.p>car.p);
+ trafficHold(s,true);tick(s,5);assert.equal(phaseOf(s).walk,true);
 });
 test('a wreck attracts nearby pedestrians, then police and a fire truck arrive and the flames subside',()=>{
  const s=newTraffic(),car={lane:0,axis:'ns',sign:1,offset:-2.7,p:-13.5,speed:0,damage:{hits:2,at:0}};
@@ -283,13 +297,13 @@ test('a wreck attracts nearby pedestrians, then police and a fire truck arrive a
  const p=newWalker({x:-.98,z:-12.1,yaw:-Math.PI/2,pitch:-.17});
  assert.ok(beginSwing(p,s.time));tick(s,.135);assert.equal(resolveSwing(p,s),'break');
  assert.equal(s.incidents.length,1);
- const scene=s.incidents[0];assert.ok(scene.watchers>=3&&scene.watchers<=10);assert.equal(incidentPhase(s.time-scene.at),'blast');
+ const scene=s.incidents[0];assert.ok(scene.watchers>=11&&scene.watchers<=22);assert.equal(incidentPhase(s.time-scene.at),'blast');
  assert.deepEqual(emergencyVehicles(s),[]);
  const watchers=s.people.filter(o=>o.watch);
  for(const o of watchers){
   assert.ok(canStand(o.watch.x,o.watch.z,.30));
   assert.ok(Math.abs(o.watch.x)>10.3&&Math.abs(o.watch.z)>9.3);
-  assert.ok(Math.hypot(o.watch.x-scene.x,o.watch.z-scene.z)>7.1);
+  assert.ok(Math.hypot(o.watch.x-scene.x,o.watch.z-scene.z)>6.6);
  }
  tick(s,5.5);
  assert.equal(incidentPhase(s.time-scene.at),'police');
@@ -308,9 +322,10 @@ test('a wreck attracts nearby pedestrians, then police and a fire truck arrive a
  assert.ok(carDamageEffects(car,s.time).every(e=>e.type==='smoke'));
  tick(s,7);
  assert.deepEqual(emergencyVehicles(s),[]);assert.ok(s.people.every(o=>!o.watch));
- for(const role of ['fire','police']){
-  const m=emergencyVehicleMesh(role),b=emergencyBeaconMesh(role),c=emergencyCrewMesh(role);
-  assert.ok(m.data.length>b.data.length&&[m,b,c].every(x=>x.data.length>0&&x.data.every(Number.isFinite)));
+ for(const role of ['fire','police','ambulance']){
+  const m=emergencyVehicleMesh(role),far=emergencyVehicleMesh(role,false),b=emergencyBeaconMesh(role),c=emergencyCrewMesh(role);
+  assert.ok(m.data.length>far.data.length&&far.data.length>b.data.length);
+  assert.ok([m,far,b,c].every(x=>x.data.length>0&&x.data.every(Number.isFinite)));
  }
 });
 test('both emergency vehicles can be damaged and destroyed without dispatching another incident',()=>{
@@ -339,6 +354,84 @@ test('both emergency vehicles can be damaged and destroyed without dispatching a
  }
  assert.equal(incidentStatus(i,s.time),'interrupted');
  assert.deepEqual(hoseEffects(emergencyVehicles(s).find(a=>a.role==='fire'),s.time),[]);
+ const snapshot=emergencyVehicles(s).map(a=>[a.role,a.x,a.z]);
+ tick(s,INCIDENT_TIME+40);
+ assert.equal(s.incidents.length,0);assert.equal(s.roadblocks.length,3);
+ assert.deepEqual(emergencyVehicles(s).map(a=>[a.role,a.x,a.z]),snapshot);
+ assert.ok(emergencyVehicles(s).every(a=>carDamageEffects(a.actor,s.time,true,a).length===0));
+});
+test('fast taps buffer two punches on a slow frame and wreck a car in under six tenths of a second',()=>{
+ const s=newTraffic(),car={lane:0,axis:'ns',sign:1,offset:-2.7,p:-13.5,speed:0};
+ s.cars=[car];s.people=[];
+ const p=newWalker({x:-.98,z:-12.1,yaw:-Math.PI/2,pitch:-.17}),hits=[];
+ for(let i=0;i<10;i++)queueSwing(p,s.time);
+ assert.equal(p.swingQueued,2);
+ for(let i=0;i<60;i++){
+  stepTraffic(s,.01);
+  const result=resolveSwing(p,s);if(result)hits.push([result,s.time]);
+  drainSwing(p,s.time);
+ }
+ assert.deepEqual(hits.map(h=>h[0]),['car','car','break']);
+ assert.ok(hits[2][1]<.60&&hits[1][1]-hits[0][1]>.19);
+ tick(s,.22);assert.equal(drainSwing(p,s.time),false);assert.equal(resolveSwing(p,s),null);
+});
+test('a traffic impact attracts a sidewalk crowd without making an ordinary crash a permanent closure',()=>{
+ const {s,car,player}=crashFixture(0,-13.5);
+ assert.equal(stepWalkTraffic(player,s,0,0,.055).impact?.car,car);
+ const event=s.incidents[0];
+ assert.equal(event.kind,'crash');assert.ok(event.watchers>=10);
+ assert.equal(incidentStatus(event,s.time),'crashDispatch');assert.equal(s.roadblocks.length,0);
+ const candidates=s.people.filter(o=>o.watch);
+ for(const o of candidates){
+  assert.ok(Math.abs(o.watch.x)>10.38&&Math.abs(o.watch.z)>9.31);
+  assert.ok(candidates.every(q=>q===o||Math.hypot(o.watch.x-q.watch.x,o.watch.z-q.watch.z)>.80));
+ }
+ tick(s,8);
+ assert.ok(s.people.filter(o=>posedPedestrian(o,s.time).gathered).length>=6);
+ assert.equal(incidentStatus(event,s.time),'crashOnSite');
+ assert.equal(s.roadblocks.length,0);assert.ok(car.p>-13);
+});
+test('punching a civilian calls police and an ambulance, with one dispatch for nearby repeated hits',()=>{
+ const s=newTraffic();s.cars=[];
+ const o={path:{length:7,list:[{x:25,z:-23.1,a:25,b:-16.1,d:7,start:0,yaw:0}]},p:0,speed:0,layer:0,scale:1};
+ s.people=[o];
+ const p=newWalker({x:25,z:-24,yaw:0});
+ const hit=()=>{assert.ok(beginSwing(p,s.time));tick(s,.09);return resolveSwing(p,s)};
+ assert.equal(hit(),'hit');
+ assert.equal(s.incidents.length,1);const event=s.incidents[0];
+ assert.equal(event.kind,'medical');assert.equal(incidentStatus(event,s.time),'medicalDispatch');
+ tick(s,.15);assert.equal(hit(),'hit');assert.equal(s.incidents.length,1);
+ tick(s,7.7);
+ const units=emergencyVehicles(s);
+ assert.deepEqual(units.map(u=>u.role),['police','ambulance']);
+ assert.ok(units.every(u=>u.arrived&&emergencyCrewPose(u,s.time)));
+ assert.equal(incidentStatus(event,s.time),'medicalOnSite');
+ assert.equal(s.roadblocks.length,0);assert.ok(incidentLights(s,p,true,units).every(l=>l.red));
+});
+test('police officers and firefighters use the same hit reactions, and a fallen firefighter drops the hose',()=>{
+ const s=newTraffic(),car={lane:0,axis:'ns',sign:1,offset:-2.7,p:-13.5,speed:0,damage:{hits:2,at:0}};
+ s.cars=[car];s.people=[];
+ const p=newWalker({x:-.98,z:-12.1,yaw:-Math.PI/2,pitch:-.17});
+ assert.ok(beginSwing(p,s.time));tick(s,.09);assert.equal(resolveSwing(p,s),'break');tick(s,8.8);
+ for(const role of ['police','fire']){
+  const a=emergencyVehicles(s).find(v=>v.role===role),person=emergencyCrewPose(a,s.time);
+  assert.ok(person);if(role==='fire')assert.ok(hoseEffects(a,s.time).length>0);
+  const side=Math.sign(person.x-a.x);
+  p.x=person.x+side*1.02;p.z=person.z;p.yaw=-side*Math.PI/2;p.pitch=-.17;
+  assert.equal(swingFocus(p,s)?.actor,person.actor);
+  assert.ok(beginSwing(p,s.time));tick(s,.09);assert.equal(resolveSwing(p,s),'hit');
+  tick(s,.33);
+  const fallen=emergencyCrewPose(a,s.time);
+  assert.ok(fallen.tilt< -1.4&&pedestrianRig(fallen.actor,0,true,0,fallen).tilt< -1.4);
+  assert.equal(a.actor.damage,undefined);
+  if(role==='fire'){
+   assert.equal(incidentStatus(a.incident,s.time),'crewDown');
+   assert.deepEqual(hoseEffects(a,s.time),[]);
+  }
+  tick(s,1.31);assert.ok(emergencyCrewPose(a,s.time).angry);
+  if(role==='fire')assert.ok(hoseEffects(a,s.time).length>0);
+ }
+ assert.ok(s.incidents.some(i=>i.kind==='medical'&&i.teams.ambulance));
 });
 test('punches respect reach, face direction, building walls, and cars between the avatar and pedestrians',()=>{
  const s=newTraffic(),car={lane:4,axis:'ew',sign:1,offset:0,p:1,speed:0};
