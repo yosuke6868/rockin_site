@@ -47,6 +47,7 @@ import walkWorld from './shibuya-walk-world.mjs';
 import walkMesh from './shibuya-walk-mesh.mjs';
 import walkRender from './shibuya-walk-render.mjs';
 import walkSoftware from './shibuya-walk-software.mjs';
+import walkBillboard from './shibuya-walk-billboard.mjs';
 import walkIcon from './shibuya-media/walk-icon.png';
 import walkSurfaces from './shibuya-media/street-surfaces.webp';
 import shibuyaCSS from './shibuya.css';
@@ -100,6 +101,7 @@ const walkAssets = {
   '/shibuya-walk-mesh.mjs':[walkMesh,'text/javascript'],
   '/shibuya-walk-render.mjs':[walkRender,'text/javascript'],
   '/shibuya-walk-software.mjs':[walkSoftware,'text/javascript'],
+  '/shibuya-walk-billboard.mjs':[walkBillboard,'text/javascript'],
 };
 const walkManifest = {
   id:'/shibuya/walk',name:'渋谷さんぽ',short_name:'渋谷さんぽ',lang:'ja',

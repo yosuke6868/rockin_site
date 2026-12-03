@@ -314,8 +314,9 @@ export function crashView(p,time,motion){
 // A single ground-plane contact model for both renderers. Vehicles/barriers use
 // cardinal rectangles, people use circles, and every displacement is swept.
 const PERSON_RADIUS=.33,PLAYER_RADIUS=.28,CONTACT_GAP=.012;
+const RESPONSE_VANS={fire:{length:5.52,width:2.04},ambulance:{length:5.46,width:1.98}};
 const vehicleShape=actor=>{
- const {length,width}=actor.dimensions??VEHICLE_DIMENSIONS[vehicleType(actor.van,actor.taxi)];
+ const {length,width}=actor.dimensions??RESPONSE_VANS[actor.role]??VEHICLE_DIMENSIONS[vehicleType(actor.van,actor.taxi)];
  return {w:(actor.axis==='ns'?width:length)*.5,h:(actor.axis==='ns'?length:width)*.5,r:0};
 };
 const personShape=o=>{
@@ -924,15 +925,20 @@ export function incidentLights(s,p,motion=true,vehicles=emergencyVehicles(s)){
  }
  return points.filter(l=>Math.hypot(l.x-p.x,l.z-p.z)<55).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)).slice(0,3);
 }
+export function fireNozzlePose(vehicle,time,crew=emergencyCrewPose(vehicle,time)){
+ const i=vehicle.incident;
+ if(vehicle.role!=='fire'||!crew||crew.reactionTime<1.55||onSceneTime(i,vehicle.actor,time)>=COOL_AT||time-i.at>=22.4)return null;
+ const yaw=crew.yaw,sn=Math.sin(yaw),cs=Math.cos(yaw);
+ return {x:crew.x+sn*.51,z:crew.z+cs*.51,y:1.12,yaw,sn,cs};
+}
 export function hoseEffects(vehicle,time,motion=true){
- const i=vehicle.incident,t=time-i.at;
- const crew=emergencyCrewPose(vehicle,time);
- if(vehicle.role!=='fire'||!crew||crew.reactionTime<1.55||onSceneTime(i,vehicle.actor,time)>=COOL_AT||t>=22.4)return [];
- const dx=i.x-crew.x,dz=i.z-crew.z,out=[],count=motion?18:11;
+ const i=vehicle.incident,t=time-i.at,tip=fireNozzlePose(vehicle,time);
+ if(!tip)return [];
+ const x=tip.x+tip.sn*.25,z=tip.z+tip.cs*.25,dx=i.x-x,dz=i.z-z,out=[],count=motion?18:11;
  for(let j=0;j<count;j++){
   const p=(j/count+(motion?t*2.0:0))%1,spread=Math.sin(j*2.7)*.11*p;
-  out.push({type:'water',x:crew.x+dx*p+spread,z:crew.z+dz*p,y:1.24+Math.sin(Math.PI*p)*1.37-p*.58,
-   yaw:crew.yaw,scale:.58+p*.43});
+  out.push({type:'water',x:x+dx*p+spread,z:z+dz*p,y:tip.y+Math.sin(Math.PI*p)*1.37-p*.52,
+   yaw:tip.yaw,scale:.42+p*.54});
  }
  return out;
 }

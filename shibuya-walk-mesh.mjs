@@ -1,4 +1,5 @@
 import {DISTRICT,MAP,ROADS,PLAZAS,PEDESTRIAN_LOOKS,VEHICLE_DIMENSIONS,vehicleType,seeded,terrain} from './shibuya-walk-world.mjs';
+import {BILLBOARD_BUILDING} from './shibuya-walk-billboard.mjs';
 
 const AT=8,PIX=128,STRIDE=13,SAMPLING=2;
 export const WALK_ATLAS_SIZE=AT*PIX*SAMPLING;
@@ -73,6 +74,26 @@ export function makeAtlas(doc){
   text(['TOKYO AFTER DARK','SHIBUYA CROSSING','WALK THE CITY'][i],64,104,11,accent);
   text(['2026 — NIGHT EDITION','渋谷駅前ライブ','TOKYO 24H'][i],64,119,6,'#f6efde');
   fill(0,0,128,1.3,accent);fill(0,126,128,1.7,accent);
+ });
+ for(let i=0;i<3;i++)cell(16+i,()=>{
+  const bg=['#321a55','#351e53','#1a3556'][i],hot=['#f673a7','#fd9368','#81ded1'][i],cool=['#9f76fa','#ff749f','#6e8df9'][i];
+  fill(0,0,128,128,gradient(0,0,124,[bg,bg,hot]));
+  for(let j=0;j<9;j++){
+   const x=(i*20+j*17)%151-16;
+   g.beginPath();g.moveTo(x,0);g.lineTo(x+24,0);g.lineTo(x-12,128);g.lineTo(x-36,128);g.closePath();
+   g.fillStyle=(j%2?cool:hot)+'27';g.fill();
+  }
+  g.beginPath();g.ellipse(100-19*i,53,48,21,-.36,0,2*Math.PI);
+  g.strokeStyle='#ffefee91';g.lineWidth=1.1;g.stroke();
+  fill(10,9,44,13,'#19152dcc');
+  text('SHIBU WORK',32,16,6.5,'#fff2ef');
+  text(['転職なら','シブワーク','次の仕事へ'][i],64,59,i===1?23:28,'#fff6eb');
+  text(['♪ CITY JINGLE','渋谷で、次の一歩を。','シブワークで検索'][i],64,81,9.6,'#fbdfed');
+  fill(0,96,128,32,'#171b36');
+  fill(0,94,128,1.9,hot);fill(0,126,128,2,hot);
+  text(['FIND YOUR NEXT','SHIBU WORK','YOUR NEXT STOP'][i],64,106,10,hot);
+  text('FICTIONAL AD / 架空CM',64,120,6.1,'#e3cfdf');
+  for(let y=0;y<128;y+=3)fill(0,y,128,.36,'#130c1d26');
  });
  for(const [i,name] of SIGNS.entries())cell(i+20,()=>{
   const accent=COLORS[i%COLORS.length],bg=['#1e2854','#4b2f59','#31466a','#244761'][i%4];
@@ -276,6 +297,16 @@ function diagonal(m,x,z,tx,tz){
   m.quad(at(i+1.03,1.21),at(i+1.03,-1.21),at(i,-1.21),at(i,1.21),'#cbced2',{tile:48,em:.22});
  }
 }
+function screenBounds({x,z,w,base,h}){
+ return {x:x+w*.076,z:z-.734,y:base+h*.25,w:w*.85,h:h*.47};
+}
+const AD_SCREEN=screenBounds(DISTRICT.buildings.find(b=>b.id===BILLBOARD_BUILDING));
+export const billboardPosition={x:AD_SCREEN.x+AD_SCREEN.w*.5,y:AD_SCREEN.y+AD_SCREEN.h*.5,z:AD_SCREEN.z};
+export function billboardMesh(frame){
+ const m=new Mesh(),{x,y,z,w,h}=AD_SCREEN;
+ m.wallZ(x,z-.015,y,w,h,15+frame,2.32,3,false,'#fff1ef');
+ return m;
+}
 function geometry(m,b,distant=false){
  const {x,z,w,d,h,base}=b,seed=b.seed??0,glass=1+b.facade,tint=['#c2c6ca','#d6ccd0','#b8c9d3','#c8c1ce'][b.texture??0];
  // The mass extends below the inclined pavement so no gap appears on uphill streets.
@@ -336,9 +367,9 @@ function geometry(m,b,distant=false){
   m.box(x+w*.064,base+.20,z-.25,.32,.061,.28,'#75909a');
  }
  if(b.screen){
-  const xx=x+w*.076,ww=w*.85,yy=base+h*.25,hh=h*.47;
+  const {x:xx,w:ww,y:yy,h:hh,z:zz}=screenBounds(b);
   m.box(xx-.24,yy-.27,z-.71,ww+.48,hh+.54,.81,'#53517e',{em:.32});
-  m.wallZ(xx,z-.734,yy,ww,hh,12+b.screen,1.72,3);
+  m.wallZ(xx,zz,yy,ww,hh,12+b.screen,1.72,3);
   m.box(xx,yy-.16,z-.79,ww,.12,.10,lit,{em:2.1});
  }
  const sw=Math.min(w*.87,b.id==='station'?19:10.2),sx=x+(w-sw)*.50;
@@ -606,10 +637,10 @@ function head(m,l,detail,j,medium=false){
   ribbon(m,G(1.533,.116),G(1.533,.118),.002,'#4e5057');
  }
 }
-export function pedestrianMesh(level=true,style=0){
- const close=level===true,medium=level==='mid',m=new Mesh(),j=style%PEDESTRIAN_LOOKS,l=LOOKS[j],b=l.build;
+export function pedestrianMesh(level=true,style=0,uniform=null){
+ const close=level===true,medium=level==='mid',m=new Mesh(),j=style%PEDESTRIAN_LOOKS,l=uniform??LOOKS[j],b=l.build;
  const n=close?18:medium?10:6,legKind=.403,shoeKind=.415,armKind=.38;
- const wr=FIBER[l.cut],opts={tile:close?wr:0,em:.22,grain:close?.032:0,style:j,detail:close};
+ const wr=l.fiber??FIBER[l.cut],opts={tile:close?wr:0,em:.22,grain:close?.032:0,style:j,detail:close};
  const strip=(rings,sides,c,o={})=>tailored(m,rings,sides,c,{...opts,...o});
  const shape=(x,y,z,rx,ry,rz,c,o={})=>oval(m,x,y,z,rx,ry,rz,c,{sides:close?10:medium?7:5,rows:close?5:3,em:.18,kind:.31,...o});
  const torso=[
@@ -652,7 +683,7 @@ export function pedestrianMesh(level=true,style=0){
    for(let k=0;k<3;k++)ribbon(m,[L(.106*b)-.025,.119-k*.011,.066+k*.022],[L(.106*b)+.025,.119-k*.011,.066+k*.022],.003,l.trim,{kind:shoeKind});
   }
  }
- if(!close)return m;
+ if(!close||uniform)return m;
  if(l.cut==='hoodie'){
   shape(0,1.253,-.126,.141,.125,.081,l.top,{rows:7,sides:11});
   for(const s of [-1,1])ribbon(m,[s*.041,1.292,.080],[s*.031,1.091,.153],.006,'#e3cbbc');
@@ -1071,6 +1102,42 @@ function coachPanel(m,center,size,radius,c,opts={},detail=2){
   }
  }
 }
+// Loft measured-width coach sections. Unlike a cuboid with trim, the shell
+// has a crowned roof, rounded shoulders and quarter panels that taper at both ends.
+function responseCoach(m,medical,close,color,coat){
+ const keys=medical?[
+  [-2.60,.75,1.24,1.96],[-2.55,.88,1.17,2.08],[-2.40,.943,1.14,2.178],
+  [-1.98,.960,1.11,2.23],[-.63,.953,1.11,2.25],[.46,.937,1.14,2.22],
+  [.82,.883,1.20,2.13],[1.03,.750,1.32,1.94],
+ ]:[
+  [-2.61,.78,1.12,1.99],[-2.55,.900,1.04,2.09],[-2.34,.972,1.005,2.157],
+  [-1.92,.981,1.005,2.188],[-.8,.98,1.005,2.187],[.09,.958,1.024,2.164],
+  [.29,.905,1.07,2.104],[.38,.781,1.18,1.982],
+ ];
+ const profile=autoCurve(keys),start=keys[0][0],end=keys.at(-1)[0];
+ const span=sampleGrid(start,end,close?24:9,keys.map(a=>a[0])),ring=sampleGrid(0,2*Math.PI,close?40:24,[Math.PI/2,Math.PI,Math.PI*1.5]);
+ const point=(z,t)=>{
+  const [width,bottom,roof]=profile(z),c=Math.cos(t),s=Math.sin(t);
+  const side=Math.sign(c)*Math.abs(c)**.38,top=Math.sign(s)*Math.abs(s)**.56;
+  return [width*side*(1-.045*Math.max(0,top)**3),(roof+bottom)*.5+(roof-bottom)*.5*top,z];
+ };
+ autoPatch(m,span,ring,point,()=>({...coat,c:color}));
+ for(const [z,sign] of [[start,-1],[end,1]]){
+  const [,bottom,roof]=profile(z),center=(roof+bottom)*.5;
+  autoPatch(m,[0,.42,.72,1],ring,(q,t)=>{
+   const v=point(z,t);
+   return [v[0]*q,center+(v[1]-center)*q,z+sign*.040*(1-q*q)];
+  },()=>({...coat,c:color}),-sign);
+ }
+}
+function rearChevrons(m,z,y,w,h){
+ const bands=8;
+ for(let i=0;i<bands;i++){
+  const a=i/bands*w,b=(i+1)/bands*w,middle=w*.5;
+  const line=(x,dy)=>[x-middle,y+Math.min(.16,Math.abs(x-middle)*.32)+dy,z];
+  m.quad(line(a,0),line(b,0),line(b,h),line(a,h),i%2?'#ffe189':'#bd2935',{em:.46,kind:5.12,normals:[[0,0,-1]]});
+ }
+}
 export function emergencyVehicleMesh(role,close=true){
  const fire=role==='fire',medical=role==='ambulance',van=fire||medical,m=carMesh(van,close);
  const data=m.data,detail=close?4:2;
@@ -1081,45 +1148,66 @@ export function emergencyVehicleMesh(role,close=true){
  }
  const metal={kind:5.23,em:.13},paint={kind:5,em:.13},trim={kind:5.42,em:.11};
  if(fire){
-  coachPanel(m,[0,1.565,-1.17],[1.95,1.13,2.86],[.18,.17,.24],'#bd3330',paint,detail);
-  coachPanel(m,[0,2.11,-1.15],[1.96,.122,2.88],[.17,.055,.22],'#a4afb2',metal,detail);
+  responseCoach(m,false,close,'#b3232b',paint);
+  coachPanel(m,[0,2.157,-1.18],[1.34,.087,2.35],[.105,.041,.19],'#a6b0b5',metal,detail);
+  coachPanel(m,[0,.54,2.39],[1.67,.22,.25],[.21,.10,.095],'#29343d',trim,detail);
+  coachPanel(m,[0,.757,2.42],[1.10,.235,.09],[.13,.084,.042],'#24313e',trim,detail);
+  for(let k=0;k<4;k++)coachPanel(m,[0,.69+k*.045,2.477],[.89,.016,.024],[.008,.007,.010],'#98a6ad',metal);
+  coachPanel(m,[0,.47,-2.66],[.54,.105,.047],[.033,.029,.023],'#c9cebf',metal);
+  rearChevrons(m,-2.686,.54,.67,.17);
   for(const side of [-1,1]){
    for(const z of [-1.82,-.60]){
-    coachPanel(m,[side*.969,1.54,z],[.050,.79,1.048],[.022,.07,.08],'#98a0a3',metal,2);
-    for(let j=0;j<10;j++)m.box(side*.995-.004,1.212+j*.071,z-.443,.009,.014,.886,'#505d64',metal);
+    coachPanel(m,[side*.967,1.54,z],[.074,.755,1.042],[.034,.09,.10],'#929da2',metal,detail);
+    for(let j=0;j<10;j++)m.box(side*1.007-.003,1.229+j*.066,z-.428,.008,.012,.856,'#505d64',metal);
     m.box(side*.998-.009,1.184,z-.11,.018,.035,.22,'#d1d8db',metal);
    }
    coachPanel(m,[side*.968,1.014,-1.12],[.046,.107,2.57],[.021,.043,.13],'#f2d7a2',{em:.47});
-   coachPanel(m,[side*.77,2.20,-1.12],[.082,.088,2.46],[.036,.035,.09],'#b8c4c9',metal);
+   coachPanel(m,[side*.67,2.23,-1.13],[.082,.08,2.38],[.037,.037,.09],'#b8c4c9',metal);
    for(const y of [1.12,1.36])oval(m,side*.70,y,-2.57,.10,.051,.032,y<1.2?'#fa8742':'#d13338',{rows:4,sides:10,kind:8,em:.58});
   }
-  for(let k=0;k<8;k++)m.box(-.75,2.189,-2.22+k*.31,1.5,.041,.046,'#a7afb5',metal);
+  for(let k=0;k<8;k++)coachPanel(m,[0,2.253,-2.16+k*.292],[1.31,.047,.060],[.024,.021,.025],'#a7afb5',metal,1);
   coachPanel(m,[0,.46,-2.62],[1.67,.18,.25],[.13,.075,.11],'#bec4c7',metal,detail);
-  coachPanel(m,[0,1.55,-2.57],[.88,.78,.11],[.09,.08,.051],'#8c999c',metal,2);
-  for(let k=0;k<7;k++)m.box(-.365,1.27+k*.091,-2.63,.73,.018,.013,'#525d64',metal);
+  coachPanel(m,[0,1.57,-2.660],[.98,.79,.094],[.10,.09,.043],'#394a55',metal,detail);
+  coachPanel(m,[0,1.57,-2.709],[.86,.69,.052],[.08,.066,.024],'#7c8b93',metal,detail);
+  for(let k=0;k<8;k++)m.box(-.35,1.297+k*.071,-2.739,.70,.011,.012,'#394550',metal);
+  coachPanel(m,[0,1.29,-2.75],[.185,.042,.025],[.017,.019,.011],'#d5dfdf',metal);
+  for(const side of [-1,1]){
+   coachPanel(m,[side*.57,1.64,-2.676],[.046,.65,.071],[.021,.053,.031],'#b9b2a3',metal);
+   coachPanel(m,[side*.62,2.010,-2.656],[.205,.084,.072],[.035,.031,.032],'#b82632',{em:.32,kind:8});
+  }
  }
  if(medical){
-  coachPanel(m,[0,1.90,-.63],[1.80,.59,3.44],[.18,.17,.29],'#f1eee1',paint,detail);
+  responseCoach(m,true,close,'#f2f1e7',paint);
+  coachPanel(m,[0,1.85,-2.652],[1.39,.36,.087],[.13,.094,.036],'#314654',{kind:5.12,em:.13},detail);
+  coachPanel(m,[0,1.84,-2.705],[.047,.43,.053],[.02,.04,.024],'#e5e5d8',paint);
+  coachPanel(m,[0,1.30,-2.634],[.22,.072,.061],[.031,.023,.026],'#d6d8d2',metal);
+  for(const side of [-1,1])coachPanel(m,[side*.705,.765,-2.65],[.195,.16,.085],[.054,.05,.037],'#cc3137',{kind:8,em:.58});
   for(const side of [-1,1]){
    coachPanel(m,[side*.91,1.042,-.47],[.051,.11,2.94],[.024,.041,.17],'#dd353e',{kind:5,em:.25});
-   coachPanel(m,[side*.899,1.70,-1.76],[.043,.42,.66],[.02,.076,.081],'#283e4b',{kind:5.12,em:.11});
-   coachPanel(m,[side*.91,1.46,-.68],[.036,.38,.38],[.016,.037,.037],'#e9f0ed',paint);
-   m.box(side*.932-.003,1.293,-.718,.007,.33,.076,'#447b96',{em:.22});
-   m.box(side*.934-.003,1.423,-.845,.007,.073,.33,'#447b96',{em:.22});
+   coachPanel(m,[side*.944,1.685,-1.71],[.057,.43,.71],[.02,.076,.081],'#283e4b',{kind:5.12,em:.11});
+   coachPanel(m,[side*.952,1.51,-.65],[.043,.37,.39],[.016,.037,.037],'#e9f0ed',paint);
+   m.box(side*.978-.003,1.358,-.689,.007,.29,.074,'#447b96',{em:.22});
+   m.box(side*.98-.003,1.465,-.807,.007,.072,.32,'#447b96',{em:.22});
   }
   coachPanel(m,[0,1.05,-2.57],[1.56,.12,.08],[.07,.048,.036],'#d93240',{em:.38});
  }
- const [top,front]=fire?[1.945,.53]:medical?[2.162,.06]:[1.374,-.04];
+ const [top,front]=fire?[1.945,.53]:medical?[2.236,.06]:[1.374,-.04];
  coachPanel(m,[0,top+.074,front],[fire?1.20:1.06,.15,.263],[.095,.069,.088],'#2c3e4a',trim,detail);
  coachPanel(m,[0,top+.112,front],[fire?1.12:1.00,.118,.228],[.085,.055,.081],fire?'#8c242a':'#9c2a30',{em:.30,kind:5.12},detail);
  if(role==='police'){
-  for(const side of [-1,1])m.box(side*.884-.012,.721,-.61,.025,.043,1.08,'#d8dce2',metal);
+  for(const side of [-1,1]){
+   coachPanel(m,[side*.896,.730,-.07],[.033,.055,1.05],[.014,.026,.10],'#c8d7dd',metal);
+   oval(m,side*.925,.661,.36,.020,.072,.065,'#a6acb1',{sides:12,rows:5,kind:5.23,em:.12});
+   oval(m,side*.938,.661,.36,.008,.044,.043,'#bec2b4',{sides:10,rows:4,kind:5.23,em:.16});
+  }
+  coachPanel(m,[0,.629,2.257],[.92,.14,.08],[.115,.06,.035],'#202c37',trim);
+  coachPanel(m,[0,.549,2.286],[.37,.093,.046],[.025,.023,.02],'#dbe4e2',metal);
   coachPanel(m,[0,.472,-2.28],[.44,.126,.078],[.038,.029,.035],'#dfe8e8',metal);
  }
  return m;
 }
 export function emergencyBeaconMesh(role){
- const m=new Mesh(),fire=role==='fire',medical=role==='ambulance',y=fire?2.092:medical?2.309:1.521,z=fire?.53:medical?.06:-.04;
+ const m=new Mesh(),fire=role==='fire',medical=role==='ambulance',y=fire?2.092:medical?2.383:1.521,z=fire?.53:medical?.06:-.04;
  for(const s of [-1,1])oval(m,s*.39,y,z,.143,.064,.109,'#ff3547',{rows:4,sides:12,kind:8,em:2.6});
  if(fire||medical)for(const s of [-1,1])oval(m,s*.70,fire?2.15:2.04,fire?-2.53:-2.33,.108,.060,.090,'#fa3d47',{rows:4,sides:10,kind:8,em:2.35});
  return m;
@@ -1140,27 +1228,76 @@ export function roadBarricadeMesh(){
  for(const x of [-1.03,1.03])oval(m,x,.96,0,.094,.085,.080,'#ff9250',{em:1.16,kind:8,rows:4,sides:8});
  return m;
 }
-export function emergencyCrewMesh(role){
- const m=pedestrianMesh(false,0),fire=role==='fire',medical=role==='ambulance';
- const data=m.data;
- for(let i=0;i<data.length;i+=VERTEX_FLOATS){
-  const y=data[i+1],kind=data[i+9];
-  if(y<.165||y>1.37||kind===.38&&y<.821)continue;
-  const f=.59+(data[i+3]+data[i+4]+data[i+5])*.33;
-  const highVis=fire&&(Math.abs(y-1.146)<.018||Math.abs(y-.31)<.02);
-  const ink=highVis?[.87,.91,.51]:fire?[.88,.41,.13]:medical?(y>.789?[.75,.86,.88]:[.16,.31,.44]):[.18,.26,.39];
-  for(let c=0;c<3;c++)data[i+3+c]=ink[c]*f;
- }
+const UNIFORMS={
+ police:{...LOOKS[1],top:'#263852',trim:'#415a73',pants:'#263449',shoe:'#242932',cut:'suit',build:1.04,hairline:'short'},
+ fire:{...LOOKS[5],top:'#b66335',trim:'#7f4734',fiber:54,pants:'#925135',shoe:'#373138',cut:'coat',build:1.08,hairline:'short'},
+ ambulance:{...LOOKS[4],top:'#c5d6d2',trim:'#54898e',pants:'#365368',shoe:'#38434b',cut:'coat',build:.96,hairline:'tail'},
+};
+export function emergencyCrewMesh(role,close=true){
+ const l=UNIFORMS[role],fire=role==='fire',medical=role==='ambulance',m=pedestrianMesh(close?true:'mid',medical?4:1,l);
+ const sides=close?26:16,rows=close?8:5;
+ const gear=(x,y,z,rx,ry,rz,c,ink={})=>oval(m,x,y,z,rx,ry,rz,c,{sides,rows,kind:.31,em:.14,...ink});
+ const weave={kind:.31,tile:close?54:0,em:.19,detail:close},helmet=fire?'#e3b950':'#25394f';
  if(!medical){
- oval(m,0,1.647,.019,.125,.045,.141,fire?'#ffd37d':'#253042',{rows:3,sides:10,em:.22});
- oval(m,0,1.666,-.013,.105,fire?.069:.042,.113,fire?'#e99232':'#34465c',{rows:4,sides:10,em:.20});
+  const visor=fire?'#52616b':'#242e3c';
+  tailored(m,[
+   [1.587,fire?.132:.111,.108,0,-.008],[1.621,fire?.141:.121,.124,0,-.009],
+   [1.65,fire?.135:.126,.125,0,-.006],[1.683,fire?.125:.113,.112,0,-.013],
+   [1.716,fire?.100:.082,.092,0,-.019],[fire?1.754:1.728,.049,.055,0,-.015],
+   [fire?1.765:1.737,.003,.007,0,-.015],
+  ],sides,helmet,{kind:5.23,em:.18,detail:close});
+  gear(0,fire?1.616:1.627,.084,fire?.132:.109,.017,fire?.137:.103,visor,{kind:5.12});
+  if(fire){
+   gear(0,1.668,.131,.114,.037,.032,'#687e89',{kind:5.12,em:.24});
+   gear(0,1.717,.07,.034,.025,.049,'#f5d37d',{kind:5.23});
+   for(const side of [-1,1]){
+    gear(side*.119,1.544,-.023,.035,.080,.063,'#7a4850');
+    ribbon(m,[side*.104,1.578,.066],[side*.063,1.417,.076],.010,'#594950',{kind:.31});
+   }
+  }else gear(0,1.674,.113,.028,.024,.015,'#c3b38b',{kind:5.23});
  }
- const stripe=fire?'#f3df73':medical?'#4c9aa6':'#95aac0';
- for(const y of (fire?[1.089,1.155]:[1.168])){
-  m.quad([-.187,y,.153],[.187,y,.153],[.185,y+.025,.152],[-.185,y+.025,.152],stripe,{em:fire?.42:.20});
-  m.quad([.189,y,-.143],[-.189,y,-.143],[-.190,y+.025,-.143],[.190,y+.025,-.143],stripe,{em:fire?.42:.20});
+ const stripe=fire?'#e4d579':medical?'#57989c':'#6f8aa2';
+ // These bands use the body part IDs so they bend with sleeves and knees.
+ for(const y of (fire?[.946,1.104]:medical?[1.050]:[1.128])){
+  const rx=(y>.98?.207:.183)*l.build,rz=y>.98?.150:.137;
+  tailored(m,[[y,rx,rz],[y+.027,rx+.006,rz+.002]],close?20:12,stripe,{...weave,detail:false,em:fire?.42:.18});
  }
- if(fire)m.box(-.081,.99,-.211,.162,.32,.091,'#68707a',{kind:5.42,em:.15});
+ for(const side of [-1,1]){
+  if(fire||medical){
+   tailored(m,[[.877,.060,.055,side*.242*l.build,.016],[.905,.063,.058,side*.245*l.build,.015]],
+    close?14:10,stripe,{...weave,kind:.38,detail:false});
+   if(fire)tailored(m,[[.315,.076,.080,side*.110*l.build,-.017],[.343,.077,.089,side*.111*l.build,-.013]],
+    close?14:10,stripe,{...weave,kind:.403,detail:false});
+  }
+  if(close){
+   ribbon(m,[side*.165*l.build,1.246,.069],[side*.194*l.build,1.16,.115],.012,'#9eabb4',{kind:.31});
+   ribbon(m,[side*.037,1.091,.154],[side*.130*l.build,1.075,.131],.011,l.trim,{kind:.31});
+  }
+ }
+ gear(.092,1.157,.141,.028,.030,.010,fire?'#58545b':medical?'#3d8791':'#b5ac8b',{kind:5.23,sides:10,rows:5});
+ if(fire){
+  gear(0,1.083,-.180,.140,.200,.082,'#56535a');
+  gear(0,1.065,-.257,.078,.213,.081,'#a6967b',{kind:5.23});
+  gear(0,1.269,-.251,.046,.045,.043,'#4a4f5a',{kind:5.42});
+  for(const side of [-1,1])ribbon(m,[side*.121,1.280,.074],[side*.135,.948,.119],.027,'#52434a',{kind:.31});
+ }else if(medical){
+  ribbon(m,[-.127,1.268,.084],[.154,.944,.127],.023,'#536a72',{kind:.31});
+  gear(.186,.920,.054,.075,.112,.075,'#4c6e7b');
+  ribbon(m,[.147,.970,.116],[.220,.959,.116],.009,'#abbfbf',{kind:.31});
+ }else{
+  gear(-.141,1.184,.108,.034,.071,.024,'#2b343d');
+  ribbon(m,[-.145,1.239,.123],[-.154,1.307,.105],.009,'#202932',{kind:.31});
+  tailored(m,[[.805,.203*l.build,.133],[.850,.206*l.build,.140]],close?18:12,'#212936',{...weave,detail:false});
+ }
+ return m;
+}
+export function fireNozzleMesh(){
+ const m=new Mesh(),metal={kind:5.23,em:.16};
+ coachPanel(m,[0,0,0],[.13,.105,.36],[.060,.049,.082],'#333743',metal,2);
+ coachPanel(m,[0,0,.18],[.19,.17,.09],[.045,.049,.033],'#a4adb1',metal,2);
+ coachPanel(m,[0,0,.23],[.109,.095,.034],[.043,.041,.016],'#303e4f',metal,2);
+ coachPanel(m,[0,-.075,-.038],[.065,.17,.087],[.026,.027,.026],'#424950',metal,2);
+ coachPanel(m,[0,0,-.27],[.11,.101,.29],[.046,.040,.039],'#913b3a',metal,2);
  return m;
 }
 export function lampMesh(c){
