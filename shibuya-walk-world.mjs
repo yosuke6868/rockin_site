@@ -10,10 +10,11 @@ const ENCOUNTER={policePace:2.72,riotPace:3.02,firePace:2.90,crowdPace:1.28,arre
  counterGuard:1.08,maxCrowd:2};
 export const ELECTION_STAND={x:17.4,z:-16.0,yaw:Math.PI};
 const ELECTION_SHAPE={w:1.12,h:.63,r:0};
-export function electionSpeaker(time,motion){
+export function electionSpeaker(time,motion,world){
  const gesture=motion?.46+.35*Math.sin(time*2.1)*Math.sin(time*.56)**2:0;
- return {x:ELECTION_STAND.x+.07,z:ELECTION_STAND.z+.23,yaw:ELECTION_STAND.yaw,
+ const pose={x:ELECTION_STAND.x+.07,z:ELECTION_STAND.z+.23,yaw:ELECTION_STAND.yaw,
   rig:{legs:[0,0,0,0],arms:[-.73-gesture,-.40,-1.02+.31*gesture,-.72],torso:[.04*gesture,0,0,.09*gesture],offset:0}};
+ return world?.speaker?physicalCastPose(world.speaker,pose,time,motion):pose;
 }
 export const SIGHTS=[
  {id:'hachi',name:'駅前広場',x:25,z:-23,r:12,tip:'待ち合わせの広場。正面にスクランブル交差点。'},
@@ -228,6 +229,7 @@ export function stepTraffic(s,dt,player=null){
   }
  }
  if(player)street.add(player,player,'player',{r:PLAYER_RADIUS,w:PLAYER_RADIUS,h:PLAYER_RADIUS});
+ const cast=registerStreetCast(s,street);
  for(const u of units){
   for(const pose of emergencyCrewPoses(u,before)){
    if(pose.exiting)continue;
@@ -263,6 +265,7 @@ export function stepTraffic(s,dt,player=null){
   }
  }
  stepResponders(s,before,step,street);
+ for(const o of cast)stepCastActor(s,o,street,step);
  const bold=aggressors(s,player,street);
  for(const o of s.people){
   if(o.carriedPose||o.injury?.loaded)continue;
@@ -327,6 +330,14 @@ export function stepTraffic(s,dt,player=null){
     }else if(a.role==='ambulance'){
      wish=updateTransport(s,a,b,street,step)??raw;
      if(wish.assisting){pace=2.34;role='medic'}
+     else if(!a.incident.rescue&&a.routeTime>RESPONSE_ROLES.ambulance.arrive+1.35){
+      // Even for a car-only incident, the medic walks up to check the scene.
+      const target=a.incident,d=gap(b,target);
+      if(d>1.9){
+       const targetX=target.x+(b.x-target.x)*1.7/d,targetZ=target.z+(b.z-target.z)*1.7/d;
+       if(canStand(targetX,targetZ,.31)){wish={x:targetX,z:targetZ,yaw:faces(b,target)};pace=2.15}
+      }
+     }
     }
     if(role!=='arrest'&&role!=='counter')o.action=null;
    }else o.action=null;
@@ -463,9 +474,9 @@ class StreetGrid{
    if(cell)for(const b of cell)if(b!==a)yield b;
   }
  }
- occupied(a,x,z){
+ occupied(a,x,z,accept=()=>true){
   const probe={...a,x,z};
-  for(const b of this.near(probe,probe))if(b!==a&&overlapsBody(a,x,z,b))return true;
+  for(const b of this.near(probe,probe))if(b!==a&&accept(b)&&overlapsBody(a,x,z,b))return true;
   return false;
  }
  hit(a,goal,accept=()=>true,relative=false){
@@ -492,13 +503,73 @@ function spawnPerson(grid,actor,wish){
  }
  return null;
 }
-function moveStreetPerson(grid,b,wish,speed,dt,detour){
+function registerStreetCast(s,street){
+ const e=s.streetEvent;
+ if(s.activeCast!==e){
+  for(const o of s.activeCast?.castBodies??[])if(o?.injury&&!o.injury.loaded)(s.detachedCast??=new Set()).add(o);
+  s.activeCast=e;
+ }
+ const marks=e?.castPose?.(e,s.time,false)??[],active=[];
+ for(const [i,mark] of marks.entries()){
+  if(!mark)continue;
+  const pool=e.castBodies??=[];
+  const o=pool[i]??={p:0,scale:1,crewRole:mark.role==='police'?'police':null};
+  o.lastMark={...mark,raised:e.type==='live'?.17:0};
+  active.push(o);
+ }
+ for(const o of s.detachedCast??[]){
+  if(o.carriedPose||downed(o,s.time))active.push(o);
+  else s.detachedCast.delete(o);
+ }
+ // The speaker stands on the podium, so that single supporting slab must
+ // not prevent their body from occupying or stepping off it.
+ const speaker=s.speaker??={p:0,scale:1,onPodium:true};
+ speaker.lastMark={...electionSpeaker(s.time,false),raised:.28};
+ active.unshift(speaker);
+ for(const o of active){
+  if(o.carriedPose||o.injury?.loaded)continue;
+  const mark=o.lastMark,shape=personShape(o);
+  if(o.streetPose)street.add(o,o.streetPose,'person',shape);
+  else if(o.onPodium&&!street.occupied(shape,mark.x,mark.z,b=>b.actor!==ELECTION_STAND))
+   street.add(o,mark,'person',shape);
+  else if(!o.onPodium)spawnPerson(street,o,mark);
+ }
+ return active;
+}
+function stepCastActor(s,o,street,step){
+ if(o.carriedPose||o.injury?.loaded)return;
+ const b=street.bodies.get(o);
+ o.streetHidden=!b;
+ if(!b)return;
+ const mark=o.lastMark,injured=downed(o,s.time),reacting=injured||o.recoil&&s.time-o.recoil.at<REACTION_TIME;
+ if(!injured)o.injury=null;
+ if(!reacting)o.recoil=null;
+ const wish=injuredPose(o,reactPerson(o,mark,s.time),s.time);
+ const pace=reacting?4.65:mark.role==='runner'||mark.role==='police'?4.9:1.7;
+ const travel=moveStreetPerson(street,b,wish,pace,step,!reacting,o.onPodium?x=>x.actor!==ELECTION_STAND:undefined);
+ updateGait(o,step,travel);
+ o.streetPose={x:b.x,z:b.z,yaw:travel>.00001&&gap(b,wish)>.18?Math.atan2(b.x-b.oldX,b.z-b.oldZ):wish.yaw};
+}
+export function physicalCastPose(actor,mark,time,motion=true){
+ if(actor.injury?.loaded||actor.streetHidden&&!actor.carriedPose)return null;
+ const raw=injuredPose(actor,reactPerson(actor,{...mark},time),time);
+ const a=actor.carriedPose?raw:{...raw,...actor.streetPose};
+ const reacting=raw.reactionTime!==undefined||raw.injured;
+ const moving=!reacting&&(actor.gaitBlend??0)>.05;
+ const rig=reacting||moving||!mark.rig?pedestrianRig(actor,mark.look??1,motion,raw.recoil,{...a,gaitBlend:reacting?0:actor.gaitBlend,walkingDistance:actor.gaitDistance}):mark.rig;
+ const raised=actor.carriedPose?0:actor.lastMark.raised??0;
+ const onStage=actor.onPodium?Math.abs(a.x-ELECTION_STAND.x)<=1.10&&Math.abs(a.z-ELECTION_STAND.z)<=.62:
+  raised>0&&gap(a,actor.lastMark)<.8;
+ return {...a,look:mark.look,role:mark.role,actor,rig,raised:onStage?raised:0,
+  gaitBlend:reacting?0:mark.gaitBlend?actor.gaitBlend??0:0};
+}
+function moveStreetPerson(grid,b,wish,speed,dt,detour,accept){
  const dx=wish.x-b.x,dz=wish.z-b.z,d=Math.hypot(dx,dz);
  if(d<.001||speed<=0)return 0;
  const scale=Math.min(1,speed*dt/d),ux=dx*scale,uz=dz*scale;
  const tryMove=(x,z)=>{
   const goal=slide(b.x,b.z,x,z);
-  return onSegment(b,goal,castFraction(b,goal,grid.hit(b,goal)));
+  return onSegment(b,goal,castFraction(b,goal,grid.hit(b,goal,accept)));
  };
  let next=tryMove(ux,uz);
  const sidestep=detour?b.actor.sidestep:null;
@@ -752,7 +823,7 @@ function witnessPose(o,time){
 }
 function wishPedestrian(o,time){const a=reactPerson(o,witnessPose(o,time),time);return injuredPose(o,a,time)}
 export function posedPedestrian(o,time){
- const wish=wishPedestrian(o,time);
+ const wish=o.lastMark?injuredPose(o,reactPerson(o,{...o.lastMark},time),time):wishPedestrian(o,time);
  if(o.carriedPose||!o.streetPose)return wish;
  return {...wish,...o.streetPose,walkingDistance:o.gaitDistance,gaitBlend:o.gaitBlend};
 }
@@ -788,6 +859,10 @@ export function swingFocus(p,s){
    const v=f+l*2.15;if(v<score){best={actor:o,pose:a,kind:'person'};score=v}
   };
   for(const o of s.people)if(!o.streetHidden&&!o.carriedPose&&!o.injury?.loaded)checkPerson(o,posedPedestrian(o,s.time));
+  if(s.street)for(const b of s.street.near({...p,w:PLAYER_RADIUS,h:PLAYER_RADIUS},goal)){
+   const o=b.actor;
+   if(b.kind==='person'&&o.lastMark&&!o.streetHidden&&!o.carriedPose&&!o.injury?.loaded)checkPerson(o,b);
+  }
   for(const a of responders)for(const crew of emergencyCrewPoses(a,s.time))if(!crew.exiting)checkPerson(crew.actor,crew)
  }
  return best??atCar;
@@ -1046,7 +1121,7 @@ function trolleySpawn(grid,job,medic,yaw){
  for(const r of [1.28,1.65,2.15,2.65])for(const turn of [0,.72,-.72,1.57,-1.57,Math.PI]){
   const a=yaw+turn,x=medic.x+Math.sin(a)*r,z=medic.z+Math.cos(a)*r;
   if(canStand(x,z,.51)&&!grid.occupied(TROLLEY_SHAPE,x,z)){
-   job.cart={x,z,yaw};return grid.add(job,job.cart,'stretcher',TROLLEY_SHAPE);
+   job.cart={x,z,yaw:a};return grid.add(job,job.cart,'stretcher',TROLLEY_SHAPE);
   }
  }
  return null;
@@ -1093,6 +1168,12 @@ function nextStretcherTarget(job,cart,toward,time){
  while(items.length>1&&(gap(cart,items[0])<.46||clearPavement(cart,items[1])))items.shift();
  return items[0]??toward;
 }
+// Keep the pusher at the rear handle, not merely within a wide circle of the bed.
+export function stretcherHandlePose(cart){
+ const yaw=cart.yaw;
+ return {x:cart.x-Math.sin(yaw)*1.30,z:cart.z-Math.cos(yaw)*1.30,yaw,assisting:true};
+}
+const STRETCHER_GRIP=.39;
 function updateTransport(s,unit,medic,grid,step){
  const j=unit.incident.rescue,o=j?.patient;
  if(!j||!o||j.stage==='departing'||j.stage==='departed'||j.stage==='aborted')return null;
@@ -1107,11 +1188,12 @@ function updateTransport(s,unit,medic,grid,step){
   rescueStage(j,'approach',s.time);
  }
  const parked=behindAmbulance(unit,0),n=Math.sin(unit.yaw),c=Math.cos(unit.yaw);
+ const handle=stretcherHandlePose({...cart,yaw:j.cart.yaw}),gripping=gap(medic,handle)<=STRETCHER_GRIP;
  const t=s.time-j.changed;
  let toward=null;
  if(j.stage==='approach'){
   toward=patient;
-  if(gap(cart,patient)<1.25&&gap(medic,cart)<2&&s.time-o.injury.at>=PATIENT_FLOOR_TIME){
+  if(gap(cart,patient)<1.25&&gripping&&s.time-o.injury.at>=PATIENT_FLOOR_TIME){
    j.loadedFrom={...patient};rescueStage(j,'loading',s.time);
   }
  }else if(j.stage==='loading'&&t>=.84)rescueStage(j,'transport',s.time);
@@ -1124,13 +1206,15 @@ function updateTransport(s,unit,medic,grid,step){
    const alongSafe=clamp(along,-2.94,4.1);
    toward={x:unit.x+n*alongSafe+c*side*2.49,z:unit.z+c*alongSafe-n*side*2.49};
   }
-  if(gap(cart,parked)<.23)rescueStage(j,'boarding',s.time);
+  if(gap(cart,parked)<.23&&gripping)rescueStage(j,'boarding',s.time);
  }
- if(toward&&gap(cart,medic)<2.60&&gap(cart,toward)>.18){
+ if(toward&&gripping&&gap(cart,toward)>.18){
   toward=nextStretcherTarget(j,cart,toward,s.time);
-  const direction=faces(cart,toward);
-  const moved=moveStreetPerson(grid,cart,{...toward,yaw:direction},j.stage==='approach'?1.84:1.61,step,true);
-  if(moved>.001)j.cart.yaw=yawWrap(j.cart.yaw+clamp(yawWrap(direction-j.cart.yaw),-step*3.4,step*3.4));
+  const direction=faces(cart,toward),turn=yawWrap(direction-j.cart.yaw);
+  j.cart.yaw=yawWrap(j.cart.yaw+clamp(turn,-step*2.25,step*2.25));
+  // Turn from the handle before rolling again; wait if the pusher loses the grip.
+  if(Math.abs(turn)<.65)
+   moveStreetPerson(grid,cart,{...toward,yaw:direction},j.stage==='approach'?1.84:1.61,step,true);
  }
  j.cart.x=cart.x;j.cart.z=cart.z;
  if(['loading','transport','boarding'].includes(j.stage)){
@@ -1147,13 +1231,12 @@ function updateTransport(s,unit,medic,grid,step){
   }
   o.carriedPose=pose;
  }
- if(j.stage==='boarding'&&s.time-j.changed>.86){
+ if(j.stage==='boarding'&&s.time-j.changed>.86&&gripping){
   o.injury.loaded=true;o.carriedPose=null;o.streetHidden=true;
   unit.actor.departure={x:unit.x,z:unit.z,d:0,yaw:unit.yaw};
   rescueStage(j,'departing',s.time);return null;
  }
- const yaw=j.cart.yaw,dx=Math.sin(yaw),dz=Math.cos(yaw);
- return {x:cart.x-dx*1.30,z:cart.z-dz*1.30,yaw,assisting:true};
+ return stretcherHandlePose(j.cart);
 }
 export function nearbyPatient(s,p){
  let found=null,d=13;
@@ -1263,7 +1346,9 @@ function stepResponders(s,before,step,street){
   const obstacle=hit.body;
   const permanent=obstacle.kind==='barrier'||obstacle.actor.damage?.hits===CAR_BREAK_HITS||obstacle.actor.parked;
   const distance=Math.hypot(safe.x-i.x,safe.z-i.z);
-  if(permanent&&distance<14||o.role==='riot'&&s.time-o.blockedSince>1.05&&distance<34){
+  const delayed=s.time-o.blockedSince;
+  if(permanent&&distance<14||o.role==='riot'&&delayed>1.05&&distance<34||
+     o.role==='ambulance'&&delayed>1.4&&distance<19){
    // Dismount at the roadblock. The truck does not jump to the intended parking spot.
    o.parked={x:safe.x,z:safe.z,at:s.time};
   }
@@ -1293,6 +1378,31 @@ export function emergencyVehicles(s,time=s.time){
  return out;
 }
 export const beaconActive=(a,time,motion=true)=>!a.wrecked&&(!motion||((time-a.at+(a.role==='fire'?.27:a.role==='ambulance'?.55:0))%1.05)<.62);
+function medicExitPose(unit,progress){
+ const actor=unit.actor.crew, sn=Math.sin(unit.yaw),cs=Math.cos(unit.yaw);
+ const point=(side,along,width)=>({x:unit.x+cs*side*width+sn*along,z:unit.z-sn*side*width+cs*along});
+ const toward=Math.sign((unit.incident.x-unit.x)*cs-(unit.incident.z-unit.z)*sn)||1;
+ // Only choose a side with clearance all the way from the ambulance to the shoulder.
+ // Lock it at arrival so a medic never switches sides mid-step.
+ if(!actor.medicExit){
+  for(const along of [.45,-.58,1.42,-1.52]){
+   for(const side of [toward,-toward]){
+    if([1.12,1.38,1.72,2.14].every(width=>{const p=point(side,along,width);return canStand(p.x,p.z,.27)})){
+     actor.medicExit={side,along};break;
+    }
+   }
+   if(actor.medicExit)break;
+  }
+ }
+ const exit=actor.medicExit;
+ if(exit)return point(exit.side,exit.along,1.15+1.02*progress);
+ // In a narrow spot use an accessible end of the van as a last resort.
+ for(const along of [-3.24,3.17])for(const side of [toward,-toward]){
+  const p=point(side,along,1.29);
+  if(canStand(p.x,p.z,.30))return p;
+ }
+ return actor.streetPose??null;
+}
 function wishCrew(a,time){
  if(!a.arrived||a.wrecked)return null;
  const settle=a.routeTime-RESPONSE_ROLES[a.role].arrive;
@@ -1300,6 +1410,13 @@ function wishCrew(a,time){
  const dx=a.incident.x-a.x,dz=a.incident.z-a.z,len=Math.hypot(dx,dz)||1;
  const brisk=a.role!=='ambulance',t=smooth((settle-.18)/(brisk?.58:.82)),offset=1.15+1.02*t,ns=a.actor.axis==='ns';
  const x=a.x+(ns?(Math.sign(dx)||1)*offset:dx/len*.60),z=a.z+(ns?dz/len*.60:(Math.sign(dz)||1)*offset);
+ if(a.role==='ambulance'){
+  const actor=a.actor.crew,exit=medicExitPose(a,t);
+  if(!exit)return null;
+  const pose={...exit,yaw:Math.atan2(a.incident.x-exit.x,a.incident.z-exit.z),role:a.role,actor,
+   gaitBlend:Math.sin(t*Math.PI),walkingDistance:t*1.02};
+  return reactPerson(actor,pose,time);
+ }
  const advance=a.role==='fire'?smooth((settle-.62)/1.05):0;
  const px=x+(ns?0:clamp(a.incident.x-x,-3.4,3.4)*advance),pz=z+(ns?clamp(a.incident.z-z,-3.4,3.4)*advance:0);
  const base={x:canStand(px,pz,.29)?px:x,z:canStand(px,pz,.29)?pz:z,yaw:Math.atan2(a.incident.x-px,a.incident.z-pz),
@@ -1307,8 +1424,8 @@ function wishCrew(a,time){
  if(!canStand(base.x,base.z,.20))return null;
  return reactPerson(base.actor,base,time);
 }
-export const RIOT_SQUAD_SIZE=10;
-const RIOT_EXIT_START=.20, RIOT_EXIT_GAP=.43, RIOT_EXIT_LENGTH=.70;
+export const RIOT_SQUAD_SIZE=20;
+const RIOT_EXIT_START=.20, RIOT_EXIT_GAP=.38, RIOT_EXIT_LENGTH=.70;
 export function riotDoorsOpen(unit){
  return Boolean(unit.role==='riot'&&unit.arrived&&!unit.wrecked&&
   unit.routeTime>=RESPONSE_ROLES.riot.arrive+.14);
@@ -1386,7 +1503,10 @@ export function emergencyCrewPose(a,time){return emergencyCrewPoses(a,time)[0]??
 export function visibleEmergencyCrews(units,time,visible){
  const crew=[];
  for(const unit of units)for(const who of emergencyCrewPoses(unit,time)){
-  if(visible(who,95))crew.push({unit,who});
+  const job=unit.incident?.rescue,cart=job?.cart;
+  const pushing=who.encounter==='medic'&&cart&&['approach','loading','transport','boarding'].includes(job.stage)&&
+   gap(who,stretcherHandlePose(cart))<.70;
+  if(visible(who,95)||pushing&&visible(cart,56))crew.push({unit,who});
  }
  return crew;
 }

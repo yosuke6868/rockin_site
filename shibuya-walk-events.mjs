@@ -1,4 +1,4 @@
-import {canStand,clamp,gatherStreetAudience,incidentStatus,startStreetFire} from './shibuya-walk-world.mjs';
+import {canStand,clamp,physicalCastPose,gatherStreetAudience,incidentStatus,startStreetFire} from './shibuya-walk-world.mjs';
 
 import {STREET_CATALOG,STREET_EVENT_TYPES} from './shibuya-scene-catalog.mjs';
 export {STREET_EVENT_TYPES};
@@ -39,7 +39,7 @@ export function startStreetEvent(world,plan,venue,source='local'){
  const start=kind==='fire'?v.fire:kind==='theft'?v.route[0]:v.stage;
  if(!canStand(...start,.22))return null;
  const e={...point(start),type:kind,venue,pace:plan.pace,source:source==='ai'?'ai':'local',at:world.time,
-  seedPlan:v,phase:kind==='fire'?'smoke':kind==='theft'?'incident':'setup'};
+  seedPlan:v,castPose:scriptedActors,phase:kind==='fire'?'smoke':kind==='theft'?'incident':'setup'};
  world.streetEvent=e;world.lastStreetEvent=kind;
  if(kind==='fire'){
   // Smoke is visible before the call to the existing response simulation.
@@ -87,7 +87,11 @@ export function advanceStreetEvent(world){
  }else if(e.type==='theft'){
   if(age>.8)e.phase='chase';
   const police=pursuit(e,time,1);
-  if(!police.gaitBlend&&age>7){
+  const [runnerActor,officer]=e.castBodies??[];
+  const end=e.seedPlan.route.at(-1);
+  const reached=o=>o?.streetPose&&!o.streetHidden&&!o.injury&&!o.recoil&&
+   Math.hypot(o.streetPose.x-end[0],o.streetPose.z-end[1])<2.5;
+  if(!police.gaitBlend&&age>7&&(!e.castBodies||reached(runnerActor)&&reached(officer))){
    e.phase='caught';
    if(!e.reported){
     e.reported=true;world.streetReport={text:e.seedPlan.name+'のひったくりで、駆けつけた警察官が容疑者を確保しました。',at:time};
@@ -100,8 +104,7 @@ export function streetEventReport(world){
  const item=world.streetReport;
  return item&&world.time>=item.at&&world.time-item.at<75?item.text:null;
 }
-export function streetEventActors(world,motion=true){
- const e=world.streetEvent,t=world.time;
+function scriptedActors(e,t,motion=true){
  if(!e||e.type==='fire')return [];
  if(e.type==='theft'){
   const runner=pursuit(e,t),police=pursuit(e,t,1),[x,z]=e.seedPlan.route[0];
@@ -112,7 +115,7 @@ export function streetEventActors(world,motion=true){
    police.x-=Math.sin(police.yaw)*1.1;police.z-=Math.cos(police.yaw)*1.1;
    runner.yaw+=Math.PI;
   }
-  return e.phase==='incident'?[runner,victim]:[runner,police,victim];
+  return e.phase==='incident'?[runner,null,victim]:[runner,police,victim];
  }
  if(e.detail)return stagedActors(e,t,motion);
  const beat=motion&&e.phase==='playing'?Math.sin(t*7):0;
@@ -120,6 +123,24 @@ export function streetEventActors(world,motion=true){
   rig:{legs:[0,0,0,0],arms:[-.76,-.91,-.95+beat*.24,-.68],torso:[0,0,beat*.095,0],offset:0}},
  {x:e.x+1.8,z:e.z+.10,yaw:Math.PI,role:'performer',look:6,
   rig:{legs:[0,0,0,0],arms:[-.62+beat*.3,-.35,-.81-beat*.23,-.45],offset:0}}];
+}
+// Use the identical resolved pose for Canvas and WebGL. The authored pose is
+// only a movement target once the simulation has registered an actor.
+export function streetEventActors(world,motion=true){
+ const e=world.streetEvent,out=[];
+ const script=scriptedActors(e,world.time,motion);
+ for(const [i,pose] of script.entries()){
+  if(!pose)continue;
+  const actor=e.castBodies?.[i];
+  if(!actor){if(!world.street)out.push(pose);continue}
+  const a=physicalCastPose(actor,pose,world.time,motion);
+  if(a)out.push(a);
+ }
+ for(const actor of world.detachedCast??[]){
+  const a=physicalCastPose(actor,actor.lastMark,world.time,motion);
+  if(a)out.push(a);
+ }
+ return out;
 }
 export function streetEventParticles(world,motion=true){
  const e=world.streetEvent,t=world.time;

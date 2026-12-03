@@ -1393,11 +1393,11 @@ export function emergencyCrewMesh(role,close=true){
    }
   }else gear(0,1.674,.113,.028,.024,.015,'#c3b38b',{kind:5.23});
  }
- const stripe=fire?'#e4d579':medical?'#57989c':'#6f8aa2';
+ const stripe=fire?'#e4d579':medical?'#a1f5dc':'#6f8aa2';
  // These bands use the body part IDs so they bend with sleeves and knees.
- for(const y of (fire?[.946,1.104]:medical?[1.050]:[1.128])){
+ for(const y of (fire?[.946,1.104]:medical?[1.015,1.145]:[1.128])){
   const rx=(y>.98?.207:.183)*l.build,rz=y>.98?.150:.137;
-  tailored(m,[[y,rx,rz],[y+.027,rx+.006,rz+.002]],close?20:12,stripe,{...weave,detail:false,em:fire?.42:.18});
+  tailored(m,[[y,rx,rz],[y+.027,rx+.006,rz+.002]],close?20:12,stripe,{...weave,detail:false,em:fire?.42:medical?.82:.18});
  }
  for(const side of [-1,1]){
   if(fire||medical){
@@ -1425,6 +1425,10 @@ export function emergencyCrewMesh(role,close=true){
   gear(0,1.269,-.251,.046,.045,.043,'#4a4f5a',{kind:5.42});
   for(const side of [-1,1])ribbon(m,[side*.121,1.280,.074],[side*.135,.948,.119],.027,'#52434a',{kind:.31});
  }else if(medical){
+  // A bright rear patch stays legible in the first-person night scene.
+  gear(0,1.083,-.142,.114,.103,.037,'#ec815b',{em:.54,sides:12,rows:5});
+  ribbon(m,[-.064,1.088,-.176],[.064,1.088,-.176],.013,'#fff3d0',{em:.85,kind:.31});
+  ribbon(m,[0,1.026,-.176],[0,1.149,-.176],.013,'#fff3d0',{em:.85,kind:.31});
   ribbon(m,[-.127,1.268,.084],[.154,.944,.127],.023,'#536a72',{kind:.31});
   gear(.186,.920,.054,.075,.112,.075,'#4c6e7b');
   ribbon(m,[.147,.970,.116],[.220,.959,.116],.009,'#abbfbf',{kind:.31});
@@ -1450,6 +1454,8 @@ export function stretcherMesh(){
   }
  }
  for(const z of [-.78,.78])coachPanel(m,[0,.72,z],[.64,.074,.072],[.033,.035,.034],'#c1cbd0',alloy);
+ for(const s of [-1,1])coachPanel(m,[s*.24,.76,-.94],[.055,.059,.28],[.022,.027,.055],'#cbdbdb',alloy);
+ coachPanel(m,[0,.76,-1.065],[.57,.065,.068],[.024,.027,.027],'#9ce7d7',{...alloy,em:.36});
  return m;
 }
 export function fireNozzleMesh(){

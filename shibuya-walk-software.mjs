@@ -268,10 +268,10 @@ export function createSoftwareRenderer(canvas){
    if(f.type==='spark'||f.type==='shard')drawParticle(f,f.yaw);else translucent.push(f);
   }};
   const sceneEvent=s.streetEvent;
-  if(sceneEvent){
-   const eventVisible=seen(sceneEvent,74);
+  {
+   const eventVisible=sceneEvent&&seen(sceneEvent,74);
    if(eventVisible)translucent.push(...streetEventParticles(s,motion));
-   const raised=sceneEvent.type==='live'?.17:0;
+   const raised=sceneEvent?.type==='live'?.17:0;
    if(raised&&eventVisible)draw(liveStage,liveStage.quads,sceneEvent.x,terrain(sceneEvent.x,sceneEvent.z),sceneEvent.z);
    if(eventVisible)for(const q of streetEventProps(sceneEvent)){
     if(!seen(q,74))continue;
@@ -283,11 +283,11 @@ export function createSoftwareRenderer(canvas){
     if(!seen(a,95))continue;
     const rig=a.rig??pedestrianRig({speed:3.9},a.look,motion,0,a);
     const mesh=a.role==='police'?responders.police.crew[1]:people[1][a.look];
-    draw(mesh,mesh.quads,a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+raised+(rig.offset??0),a.z,a.yaw,1,WHITE,rig);
+    draw(mesh,mesh.quads,a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+(a.raised??raised)+(rig.offset??0),a.z,a.yaw,1,WHITE,rig);
    }
   }
-  const shadows=[],speaker=electionSpeaker(s.time,motion);
-  if(seen(speaker,28))draw(candidate,candidate.quads,speaker.x,terrain(speaker.x,speaker.z)+.28,speaker.z,speaker.yaw,1,WHITE,speaker.rig);
+  const shadows=[],speaker=electionSpeaker(s.time,motion,s);
+  if(speaker&&seen(speaker,28))draw(candidate,candidate.quads,speaker.x,terrain(speaker.x,speaker.z)+(speaker.raised??.28)+speaker.rig.offset,speaker.z,speaker.yaw,1,WHITE,speaker.rig);
   for(const o of s.cars){
    const a=carPose(o),taxi=o.taxi;
    if(seen(a,126)){

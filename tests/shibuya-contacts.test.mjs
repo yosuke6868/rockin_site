@@ -104,3 +104,18 @@ test('the avatar cannot walk through a pedestrian and a moving responder still s
  steps(s,10);
  assert.equal(emergencyVehicles(s).find(a=>a.actor===unit.actor).z,stopped.z);
 });
+
+test('an ambulance in a sustained queue near the scene stops short and lets the medic continue on foot',()=>{
+ const s=newTraffic(),call=scene('ns',-2.7,-12),blocker=car('ns',-17,8.14,0,true);
+ s.cars=[blocker];s.people=[];s.incidents=[call];s.held=true;
+ let waited=false;
+ steps(s,310,()=>{
+  const vehicle=emergencyVehicles(s).find(a=>a.actor===call.teams.ambulance);
+  waited||=Boolean(vehicle?.stopped&&!vehicle.arrived);
+ });
+ const van=emergencyVehicles(s).find(a=>a.actor===call.teams.ambulance);
+ assert.ok(waited);assert.ok(van?.arrived&&van.actor.parked);
+ assert.ok(van.z<blocker.p-4);
+ assert.ok(emergencyCrewPose(van,s.time));
+ assertSolid(s);
+});

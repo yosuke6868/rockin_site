@@ -379,21 +379,21 @@ export function createWalkRenderer(canvas){
   const sceneLights=new Float32Array(12);
   incidentLights(s,p,motion,emergency).forEach((a,i)=>sceneLights.set([a.x,a.z,a.power,a.red?1:0],i*4));
   const sceneEvent=s.streetEvent,activeScene=Boolean(sceneEvent&&onScreen(sceneEvent,74));
+  const cast=streetEventActors(s,motion);
   const mist=activeScene?streetEventParticles(s,motion):[],solid=[];
   function drawLiveScene(){
-   if(!sceneEvent)return;
-   const raised=sceneEvent.type==='live'?.17:0;
+   const raised=sceneEvent?.type==='live'?.17:0;
    if(raised&&activeScene)object(liveStage,sceneEvent.x,terrain(sceneEvent.x,sceneEvent.z),sceneEvent.z);
    if(activeScene)for(const q of streetEventProps(sceneEvent)){
     if(!onScreen(q,74))continue;
     if(!streetProps.has(q.kind))streetProps.set(q.kind,load(streetPropsMesh(q.kind)));
     object(streetProps.get(q.kind),q.x,terrain(q.x,q.z),q.z);
    }
-   for(const a of streetEventActors(s,motion)){
+   for(const a of cast){
     if(!onScreen(a,95))continue;
     const rig=a.rig??pedestrianRig({speed:3.9},a.look,motion,0,a);
     const mesh=a.role==='police'?responders.police.crew[1]:people[1][a.look];
-    object(mesh,a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+raised+(rig.offset??0),a.z,a.yaw,1,null,rig);
+    object(mesh,a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+(a.raised??raised)+(rig.offset??0),a.z,a.yaw,1,null,rig);
    }
   }
   const stageDamage=(o,pose,incident)=>{if(o.damage)for(const f of carDamageEffects(o,s.time,motion,pose,incident)){
@@ -441,8 +441,8 @@ export function createWalkRenderer(canvas){
    }
   }
   syncNews(cue);
-  const ad=ads[cue.frame],speaker=electionSpeaker(s.time,motion);
-  const drawSpeaker=()=>{if(onScreen(speaker,31))object(candidate,speaker.x,terrain(speaker.x,speaker.z)+.28,speaker.z,speaker.yaw,1,null,speaker.rig)};
+  const ad=ads[cue.frame],speaker=electionSpeaker(s.time,motion,s);
+  const drawSpeaker=()=>{if(speaker&&onScreen(speaker,31))object(candidate,speaker.x,terrain(speaker.x,speaker.z)+(speaker.raised??.28)+speaker.rig.offset,speaker.z,speaker.yaw,1,null,speaker.rig)};
   if(reflected){
    setup(mirrorTarget,mirrorWidth,mirrorHeight,true);g.uniform4fv(u['uIncidentLight[0]'],sceneLights);object(city,0,0,0);if(ad)object(ad,0,0,0);drawSpeaker();drawLiveScene();
    for(const {o,a,d} of vc)if(d<46){
