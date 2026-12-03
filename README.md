@@ -64,3 +64,11 @@ npx wrangler@4.170.0 deploy --dry-run
 公開バージョン表示とAPI、ホームとカテゴリ内の導線、ローカルの投票・水槽の接続を確認する。本番データの変更は行わない。
 Workers Buildsをローカルで再現する場合は、ローカルWorkerの起動時に
 `WORKERS_CI=1 WORKERS_CI_COMMIT_SHA=<40文字の検証用SHA>` を指定できる。
+
+### 別館「月白の祈り舎」
+
+`/religion/` は [web-playground の移管時点の main](https://github.com/yosuke6868/web-playground/tree/1dc21833880c963ec29434418b6598757f63c4b3/public) をもとにした架空の宗教団体サイトです。
+`annex-assets/religion/` の静的ファイルを Cloudflare Workers Static Assets で配信します。
+Mentor Desk 本体のテーマや API、データ保存設定は共有しません。ファイルが見つからない場合のみ、Worker が別館専用の 404 ページを返します。更新時は HTML・CSS のルート相対参照を `/religion/` にそろえ、各ページに創作の説明と別館への戻り口を残してください。
+
+ローカルの Wrangler を起動し、Playwright と Chromium が利用できる環境で `SITE_URL=http://127.0.0.1:8788 node --test tests/religion.browser.cjs` を実行すると、全ページ・素材、サイト内リンク、主要操作、既存ルートを確認できます。

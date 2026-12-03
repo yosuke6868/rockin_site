@@ -2,6 +2,9 @@
   "name": "mentor-desk-sync",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./annex-assets"
+  },
   "build": {
     "command": "node scripts/build-version.mjs"
   },

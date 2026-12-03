@@ -18,7 +18,7 @@ const fixedThemes = {
 const shelves = {
   animals: ['/aquarium'],
   'small-plays': ['/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune'],
-  annex: ['/cutie'],
+  annex: ['/cutie', '/religion/'],
 };
 let browser;
 
@@ -112,7 +112,7 @@ test('home keeps the original design and one starting card per experience group'
       assert.equal(await page.locator('#community, #communityMenu, a[href="/coaching"], a[href="/lexicon"]').count(), 0);
       assert.equal(await page.locator('.closing, .closing-links').count(), 0);
       assert.equal(await page.getByText('少し遊んで、ひとつ気づく。', { exact: false }).count(), 0);
-      assert.equal(await page.locator('main .project-visual svg').count(), actual.length - 2);
+      assert.equal(await page.locator('main .project-visual svg').count(), actual.length - 3);
       assert.deepEqual(await page.locator('main .project-visual--preview img').evaluateAll(images =>
         images.map(img => [img.closest('a').getAttribute('href'), img.getAttribute('src')])
       ), [['/aquarium', '/home-media/aquarium.webp']]);
@@ -173,8 +173,8 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
     assert.equal(await leisureLinks.first().isVisible(), false);
     assert.equal(await annexLinks.first().isVisible(), false);
     const routes = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
-    assert.deepEqual(await routes(leisureLinks), ['/game', '/crab', '/lab', '/travel', '/fortune']);
-    assert.deepEqual(await routes(annexLinks), ['/cutie']);
+    assert.deepEqual(await routes(leisureLinks), ['/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune']);
+    assert.deepEqual(await routes(annexLinks), ['/cutie', '/religion/']);
     async function assertVertical(links) {
       const boxes = await Promise.all((await links.all()).map(item => item.boundingBox()));
       for (const [i, box] of boxes.entries()) {
@@ -208,7 +208,7 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
     await page.getByRole('link', { name: 'Mentor Desk ホーム', exact: true }).click();
     await page.waitForURL(new URL('/', base).href);
     await page.getByRole('link', { name: 'シミュレータ', exact: true }).click();
-    await page.waitForURL('**/bayshore');
+    await page.waitForURL('**/simulators');
     await page.getByRole('link', { name: '観察', exact: true }).click();
     await page.waitForURL('**/aquarium');
   });

@@ -1,0 +1,35 @@
+.mast nav {gap:clamp(.65rem,2vw,2rem)}
+.grounds,.chronicle,.creed,.collection-layout {padding-block:clamp(3rem,6vw,6rem)}
+.exhibit-head {display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1.6rem}
+.exhibit-head>p,.intro-note,.museum figcaption,.source,.place-copy small {color:var(--muted);font-size:.83rem}
+.tour {display:grid;grid-template-columns:minmax(0,1.92fr) minmax(0,1fr);gap:clamp(1rem,2vw,2rem);align-items:start}
+.atlas {position:relative;border:1px solid #88714c;box-shadow:0 4px 16px #45432a20;background:#d6c397}
+.atlas>img {width:100%;aspect-ratio:3/2;display:block}
+.map-pin {position:absolute;display:flex;align-items:center;justify-content:center;gap:.3rem;transform:translate(-50%,0);min-height:44px;font:bold clamp(.68rem,1vw,.88rem)/1.2 var(--serif);color:white;white-space:nowrap;isolation:isolate;padding:0 .6em}
+.map-pin:before {content:"";position:absolute;inset:6px 0;z-index:-1;background:#263f36;border:1px solid #fae8b9;border-radius:2px;box-shadow:0 2px 5px #2f281a66}
+.map-pin[aria-current]:before,.map-pin:hover:before {background:#764324}
+.map-pin span {color:#ffe6a4;font:600 .85em Georgia,serif;border-right:1px solid #dcc78b;padding-right:.35em}
+.pin-hall {left:72%;top:33%}.pin-basin {left:29%;top:58%}.pin-library {left:65%;top:77%}
+.place {background:#eeece1;border-bottom:2px solid #a99771;scroll-margin-top:1rem}
+.place+.place {margin-top:1rem}.place[hidden]+.place {margin-top:0}
+.place img,.reading-image img,.season-art,.chronicle img {width:100%;display:block;object-fit:cover}
+.place img {aspect-ratio:1.8}.place-copy {padding:clamp(.9rem,2vw,1.6rem)}.place-copy h3 {font-size:1.6rem;margin:.15rem 0 .4rem}.place-copy p {font-size:.92rem;line-height:1.9}
+.grounds+.opening {border-top:1px solid var(--line)}
+.season-art {aspect-ratio:2.32;margin-bottom:1rem}
+.moon-widget {border:1px solid #adb8a8;margin-top:1.4rem;background:#f4f4eb;max-width:30rem}
+.moon-sky {position:relative;display:grid;place-items:center;height:clamp(130px,16vw,190px);overflow:hidden;background:radial-gradient(1px 1px at 16% 33%,#d1d1b9 80%,transparent),radial-gradient(1px 1px at 82% 23%,#e7dfcc 75%,transparent),radial-gradient(1px 1px at 29% 68%,#e7dfcc 70%,transparent),radial-gradient(1px 1px at 91% 63%,#d4d4bc 70%,transparent),radial-gradient(ellipse at 55% 110%,#415853,#1d333a 68%,#192a32)}
+.orb {width:clamp(96px,11vw,146px);aspect-ratio:1;background:url('/religion/images/moon-cycle.webp') 40% 50% / 600% 500% no-repeat}
+.sky-label {position:absolute;left:1rem;bottom:.65rem;color:#e8dfb9;font:.69rem var(--serif);letter-spacing:.14em}
+.moon-controls {padding:.85rem 1.1rem 1.1rem}.moon-heading {display:flex;align-items:baseline;justify-content:space-between}.moon-heading h3 {font-size:1.35rem}.moon-heading output,.moon-controls label,.moon-controls small,.moon-scale {font-size:.74rem;color:var(--muted)}.moon-controls input {width:100%;margin:0;display:block;min-height:34px;accent-color:#315649;cursor:pointer}.moon-scale {display:flex;justify-content:space-between}.moon-controls p {font-family:var(--serif);margin-top:.75rem}.moon-controls small {font-size:.66rem}
+.collection-strip {background:#293f38;color:#f4f1df}.collection-layout,.museum-portrait,.creed {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(2rem,6vw,6rem)}
+.collection-strip .eyebrow {color:#e4cb96}.portrait-link {display:block;background:#152b25}.portrait-link img {width:100%;aspect-ratio:1.2;object-fit:cover;object-position:50% 29%;display:block}
+.collection-text>p:not(.eyebrow) {margin:1rem 0 1.3rem}.exhibit-links {border-top:1px solid #89998b}.exhibit-links a {display:flex;justify-content:space-between;align-items:center;min-height:48px;border-bottom:1px solid #89998b}.exhibit-links span {color:#dfc993}
+.museum {padding-bottom:4rem}.museum h1 {font-size:clamp(2.3rem,5.2vw,4.9rem);line-height:1.4}.museum .crumb {margin-bottom:2rem}.exhibit-nav {display:flex;gap:1.4rem;border-block:1px solid var(--line);margin:1.5rem 0 2rem}.exhibit-nav a {display:inline-flex;align-items:center;min-height:46px;font-size:.88rem}
+.museum-portrait {padding:1rem 0 3rem}.museum-portrait img {width:100%;height:auto;max-height:620px;display:block;object-fit:contain;background:#263830}.museum figcaption {margin-top:.45rem;font-size:.76rem}.museum-portrait h3 {margin:1.4rem 0 .75rem;font-size:1.6rem}.museum-portrait h3 small {display:inline-block;font:.75rem var(--sans);color:var(--muted)}.museum-portrait blockquote {border-left:2px solid #ab8655;margin:1.5rem 0 .4rem;padding:.4rem 1rem;font:1.1rem/1.8 var(--serif)}
+.chronicle,.creed {border-top:1px solid var(--line)}.chronicle ol {padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,2.5vw,3rem);margin:1.6rem 0 0}.chronicle li {border-top:2px solid #96865f;padding-top:.85rem}.chronicle img {aspect-ratio:1.55}.chronicle li small {display:block;color:#775b34;font-size:.8rem;margin-top:.9rem}.chronicle li h3 {font-size:1.35rem;margin-bottom:.4rem}.chronicle li p,.creed li {font-size:.93rem}
+.creed h2 {margin-bottom:.8rem}.creed ul {list-style:none;margin:1rem 0 0;padding:0}.creed li {padding:.55rem 0;border-top:1px solid var(--line)}.creed li strong {font-family:var(--serif)}.calligraphy {padding:clamp(.5rem,1.1vw,1rem);background:repeating-linear-gradient(3deg,#483527 0 4px,#543f2a 6px,#614a31 9px);box-shadow:0 .45rem 1.2rem #33351f27}.calligraphy>div {display:flex;position:relative;justify-content:center;align-items:center;flex-direction:row-reverse;gap:8%;padding:2rem 1rem;min-height:255px;border:4px double #9a8054;background:radial-gradient(ellipse at center,#f9f1d8,#e5d6ad);color:#292c24}
+.calligraphy b {writing-mode:vertical-rl;letter-spacing:.14em;font:600 clamp(1.7rem,3.2vw,3.2rem)/1.25 "Yu Kyokasho","Hiragino Mincho ProN",var(--serif);letter-spacing:.12em}.calligraphy i {position:absolute;left:5%;bottom:9%;writing-mode:vertical-rl;font:normal .65rem var(--serif);border:2px double #985344;color:#985344;padding:.15rem}
+.reading-image {margin:1.6rem 0}.reading-image img {aspect-ratio:2}
+@media(max-width:800px){.mast-inner {gap:.5rem}.mast nav {gap:.6rem}.tour {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+@media(max-width:700px){.mast nav {gap:.3rem;flex-wrap:wrap}.tour,.collection-layout,.museum-portrait,.creed,.chronicle ol {grid-template-columns:1fr}.exhibit-head {display:block}.exhibit-head>p {margin-top:.5rem}.collection-layout,.museum-portrait,.creed {gap:1.45rem}.collection-layout .portrait-link {max-width:32rem}.portrait-link img {aspect-ratio:1.35}.moon-widget {max-width:none}.map-pin {min-height:44px;font-size:.69rem}.place img {aspect-ratio:2.2}.chronicle ol {gap:1.6rem}.museum-portrait img {max-height:520px}.chronicle img {aspect-ratio:1.9}.creed .calligraphy {grid-row:2}.atlas {width:100%}.calligraphy>div {min-height:220px}}
+@media(max-width:380px){.mast nav {display:grid;grid-template-columns:repeat(3,1fr);gap:0 .8rem}.mast nav a {min-height:38px}}
