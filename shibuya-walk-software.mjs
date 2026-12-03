@@ -1,4 +1,4 @@
-import {eyeHeight,verticalTan,terrain,phaseOf,carPose,posedPedestrian,clamp} from './shibuya-walk-world.mjs';
+import {eyeHeight,verticalTan,terrain,phaseOf,carPose,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
 import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
 
 // Same geometry and atlas as WebGL. The compatibility path has its own
@@ -40,8 +40,8 @@ export function createSoftwareRenderer(canvas){
  const at=makeAtlas(canvas.ownerDocument);
  const pixelsOfAtlas=()=>new Uint32Array(at.getContext('2d').getImageData(0,0,T,T).data.buffer);
  let tex=pixelsOfAtlas();addPhotographicSurfaces(at,()=>{tex=pixelsOfAtlas()});
- const city=prepare(buildCityMesh().data),people=Array.from({length:4},(_,i)=>prepare(pedestrianMesh(true,i).data));
- const crowd=prepare(pedestrianMesh(false).data),cars=Array.from({length:3},(_,i)=>prepare(carMesh(i===1,false,i===2).data));
+ const city=prepare(buildCityMesh().data),people=Array.from({length:2},(_,lod)=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>prepare(pedestrianMesh(Boolean(lod),i).data)));
+ const cars=Array.from({length:3},(_,i)=>prepare(carMesh(i===1,false,i===2).data));
  const shoeShadow=prepare(contactMesh().data),carShadow=prepare(contactMesh(true).data);
  const lamps=Object.fromEntries(Object.entries({red:'#ff757c',green:'#81f8bd',amber:'#ffd68b'}).map(([k,v])=>[k,prepare(lampMesh(v).data)]));
  // Near geometry first saves work in the depth test. Put the huge ground
@@ -98,21 +98,20 @@ export function createSoftwareRenderer(canvas){
    l0+=ldy;m0+=mdy;iz+=dzy;iu+=duy;iv+=dvy;
   }
  }
- const tmp=[],screen=[[],[],[],[],[],[]];
- function draw(mesh,faces,x=0,y=0,z=0,yaw=0,scale=1,t=WHITE,stride=0,lean=0){
-  const co=Math.cos(yaw)*scale,si=Math.sin(yaw)*scale,arr=mesh.data;
+ const tmp=[],bend=[0,0],screen=[[],[],[],[],[],[]];
+ function draw(mesh,faces,x=0,y=0,z=0,yaw=0,scale=1,t=WHITE,rig=null){
+  const co=Math.cos(yaw)*scale,si=Math.sin(yaw)*scale,arr=mesh.data,lean=rig?.lean??0;
+  const chains=rig?preparePedestrianRig(rig):null;
   for(const q of faces){
    const qx=x+q.x*co+q.z*si,qy=y+q.y*scale,qz=z+q.z*co-q.x*si;
    project(qx-ex,qy-ey,qz-ez,tmp);
-   const d=tmp[2],r=q.r*scale+(stride?.24:0);
+   const d=tmp[2],r=q.r*scale+(chains?.42:0);
    if(d+r<NEAR||d-r>310||Math.abs(tmp[0])-r>(d+r)*fx||Math.abs(tmp[1])-r>(d+r)*fy)continue;
    const ids=[q.a,q.b,q.c,q.d];
    for(let j=0;j<4;j++){
     const i=ids[j];let ax=arr[i],ay=arr[i+1],az=arr[i+2];
-    if((stride||lean)&&q.kind>.36&&q.kind<.42){
-     const leg=q.kind>.39,pivot=leg?.84:1.29,ang=stride*Math.sign(ax)*(leg?.39:-.43)-(leg?0:lean*1.60);
-     const ca=Math.cos(ang),sa=Math.sin(ang),dy=ay-pivot;
-     ay=pivot+dy*ca-az*sa;az=dy*sa+az*ca;
+    if(chains&&q.kind>.36&&q.kind<.425){
+     bendPedestrianYZ(ay,az,q.kind,ax>=0,chains,bend);ay=bend[0];az=bend[1];
     }
     const tip=Math.max(0,ay-.29)*lean;ax+=tip*.32;az-=tip*.68;
     const v=project(x+ax*co+az*si-ex,y+ay*scale-ey,z+az*co-ax*si-ez,corners[j]);
@@ -204,9 +203,8 @@ export function createSoftwareRenderer(canvas){
   for(const [i,o] of s.people.entries()){
    const a=posedPedestrian(o,s.time),d=Math.hypot(a.x-ex,a.z-ez);
    if(d<.37||!seen(a,i%2?57:91))continue;
-   const wait=a.recoil>.01||o.onCross&&(o.p<=0||o.p>=o.path.length),stride=motion&&!wait?Math.sin(o.p*4.7+i*.36):0;
-   const m=d<16?people[i%people.length]:crowd;
-   draw(m,m.quads,a.x,terrain(a.x,a.z)+.066,a.z,a.yaw,o.scale,tint(o.color),stride,motion?a.recoil:0);
+   const rig=pedestrianRig(o,i,motion,a.recoil),m=people[Number(d<10.5)][i%PEDESTRIAN_LOOKS];
+   draw(m,m.quads,a.x,terrain(a.x,a.z)+.066+rig.offset*o.scale,a.z,a.yaw,o.scale,WHITE,rig);
    if(d<28)shadows.push([shoeShadow,a,o.scale]);
   }
   const phase=phaseOf(s);

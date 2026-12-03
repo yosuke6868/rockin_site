@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepTraffic,trafficHold,phaseOf,trafficPhase,carPose,personPose,terrain,verticalTan,beginSwing,resolveSwing,swingTarget,posedPedestrian} from '../shibuya-walk-world.mjs';
+import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepTraffic,trafficHold,phaseOf,trafficPhase,carPose,personPose,terrain,verticalTan,beginSwing,resolveSwing,swingTarget,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,WALK_JOINTS,PEDESTRIAN_LOOKS} from '../shibuya-walk-world.mjs';
 import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,SIGNALS} from '../shibuya-walk-mesh.mjs';
 import {clipWalkFace,walkSoftwareSize,createSoftwareRenderer} from '../shibuya-walk-software.mjs';
 import {createWalkRenderer} from '../shibuya-walk-render.mjs';
@@ -72,6 +72,38 @@ test('procedural city and models have finite WebGL vertices and bounded batches'
  assert.ok(carMesh(false,false).data.length<carMesh().data.length);
  assert.ok(pedestrianMesh(false).data.length<pedestrianMesh().data.length*.4);
  assert.equal(WALK_ATLAS_SIZE,2048);
+});
+test('eight original pedestrian silhouettes have varied fabrics and cheaper distant meshes',()=>{
+ const close=[],far=[];
+ for(let i=0;i<PEDESTRIAN_LOOKS;i++){
+  const a=pedestrianMesh(true,i).data,b=pedestrianMesh(false,i).data;
+  assert.ok(a.length/ VERTEX_FLOATS<9500&&b.length/VERTEX_FLOATS<1850);
+  assert.equal(a.length%(VERTEX_FLOATS*6),0);
+  assert.ok(a.every(Number.isFinite)&&b.every(Number.isFinite));
+  const part=new Set(),tiles=new Set();
+  for(let k=0;k<a.length;k+=VERTEX_FLOATS){
+   part.add(a[k+9]);tiles.add(Math.floor(a[k+6]*8)+8*Math.floor(a[k+7]*8));
+  }
+  assert.ok(part.has(.38)&&part.has(.403)&&part.has(.415));
+  assert.ok(tiles.has(53)&&tiles.has(57)&&tiles.has(58));
+  close.push(a.slice(0,VERTEX_FLOATS*6).join(','));far.push(b.slice(0,VERTEX_FLOATS*6).join(','));
+ }
+ assert.equal(new Set(close).size,8);assert.equal(new Set(far).size,8);
+});
+test('pedestrian stance keeps a foot on the ground while the other swings, and stops in reduced motion',()=>{
+ const h=WALK_JOINTS.ankle,actor={onCross:false,p:0},swing=[];
+ for(let i=0;i<=100;i++){
+  actor.p=(i/100)*1.01;
+  const rig=pedestrianRig(actor,0,true,0),chains=preparePedestrianRig(rig);
+  const left=bendPedestrianYZ(h,0,.415,false,chains),right=bendPedestrianYZ(h,0,.415,true,chains);
+  assert.ok(Math.abs(Math.min(left[0],right[0])+rig.offset-h)<.019);
+  swing.push(Math.max(left[0],right[0])+rig.offset-h);
+  assert.ok(rig.legs[2]>=0&&rig.legs[3]>=0&&rig.arms.every(Number.isFinite));
+ }
+ assert.ok(Math.max(...swing)>.095);
+ assert.equal(preparePedestrianRig(pedestrianRig({onCross:true,p:0},0,true,0)),null);
+ assert.equal(preparePedestrianRig(pedestrianRig(actor,0,false,.2)),null);
+ assert.ok(pedestrianRig(actor,0,true,.25).arms[2]<-.5);
 });
 test('an arcade swing resolves once, pauses a fictional actor briefly, and cools down',()=>{
  const s=newTraffic(),p=newWalker({x:25,z:-24,yaw:0}),path={length:8,list:[{x:25,z:-22.7,a:25,b:-14.7,d:8,start:0,yaw:0}]};
