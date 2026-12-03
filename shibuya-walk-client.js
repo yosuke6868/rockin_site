@@ -1,9 +1,11 @@
 import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
 import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS} from '/shibuya-walk-world.mjs';
+import {bindWalkDrag} from '/shibuya-walk-input.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
+const stick=$('stick');
 const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
 const write=(id,v)=>{const a=$(id);if(a.textContent!==v)a.textContent=v};
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),clock=createDrawClock();
@@ -16,7 +18,7 @@ const lightValues={day:1,dusk:.47,night:0},seenKey='mentor-desk:shibuya-walk:v1'
 let traffic=newTraffic(),player=newWalker(),drawScene=null,cpu=null,compatMode=false,lastDraw=-Infinity;
 let light='night',snd=false,sound=null,immersed=false,mapOpen=false,onscreen=true,raf=0,last=0,lastUI=-Infinity,lastMap=-Infinity;
 let manualImmersed=standApp,keepLandscapePage=false,nativeActive=false;
-let movePointer=null,lookPointer=null,dragX=0,dragY=0,joyX=0,joyY=0,stickLimit=31,visibleUntil=-1,spotList=new Map();
+let dragX=0,dragY=0,joyX=0,joyY=0,stickLimit=31,visibleUntil=-1,spotList=new Map();
 let styleChanged=true;
 let impactAt=-Infinity;
 let lastSiren=-Infinity,lastIncidentNotice='',lastAngryAt=-1;
@@ -273,6 +275,7 @@ function fallbackFullscreen(){
 }
 function nativeChanged(){
  const active=isNative();
+ if(nativeActive!==active)clearPointer();
  if(nativeActive&&!active)closeFullscreenTip();
  if(active)closeFullscreenTip();
  nativeActive=active;syncImmersed();
@@ -280,11 +283,7 @@ function nativeChanged(){
 for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,nativeChanged);
 document.addEventListener('webkitfullscreenerror',()=>{if(!isNative()&&$('fullScreenTip').hidden)fallbackFullscreen()});
 function clearPointer(){
- const move=movePointer,look=lookPointer;
- keys.clear();movePointer=null;lookPointer=null;setStick(0,0);last=0;
- const stick=$('stick');
- if(move!==null&&stick.hasPointerCapture(move))stick.releasePointerCapture(move);
- if(look!==null&&surface.hasPointerCapture(look))surface.releasePointerCapture(look);
+ keys.clear();releaseStick();releaseLook();last=0;
 }
 function reset(){
  const seen=player.seen;player=newWalker();player.seen=seen;
@@ -298,32 +297,26 @@ function look(dx,dy,f=.0044){
 }
 function setStick(h,v){
  joyX=h;joyY=v;
- const a=$('stick');a.style.setProperty('--sx',(h*stickLimit)+'px');a.style.setProperty('--sz',(v*stickLimit)+'px');
+ stick.style.setProperty('--sx',(h*stickLimit)+'px');stick.style.setProperty('--sz',(v*stickLimit)+'px');
 }
 function trackStick(e){
- const b=$('stick').getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
+ const b=stick.getBoundingClientRect();
+ if(!b.width||!b.height){setStick(0,0);return}
+ const x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
  stickLimit=Math.min(35,b.width*.29);
  const k=Math.max(stickLimit,Math.hypot(x,y));
  setStick(x/k,y/k);
 }
-$('stick').addEventListener('pointerdown',e=>{
- if(!drawScene||movePointer!==null||e.pointerType==='mouse'&&e.button!==0)return;
- e.preventDefault();movePointer=e.pointerId;
- try{$('stick').setPointerCapture(e.pointerId)}catch{}
- trackStick(e);wake();
+const releaseStick=bindWalkDrag(stick,window,{
+ preferTouch:true,ready:()=>Boolean(drawScene),start:e=>{trackStick(e);wake()},
+ move:trackStick,end:()=>setStick(0,0),
 });
-$('stick').addEventListener('pointermove',e=>{if(movePointer===e.pointerId)trackStick(e)});
-for(const n of ['pointerup','pointercancel','lostpointercapture'])$('stick').addEventListener(n,e=>{if(movePointer===e.pointerId){movePointer=null;setStick(0,0)}});
-surface.addEventListener('pointerdown',e=>{
- if(!drawScene||lookPointer!==null||e.pointerType==='mouse'&&e.button!==0||document.pointerLockElement===surface)return;
- e.preventDefault();lookPointer=e.pointerId;dragX=e.clientX;dragY=e.clientY;surface.focus({preventScroll:true});
- try{surface.setPointerCapture(e.pointerId)}catch{}
+const releaseLook=bindWalkDrag(surface,window,{
+ ready:()=>Boolean(drawScene&&document.pointerLockElement!==surface),
+ start:e=>{dragX=e.clientX;dragY=e.clientY;surface.focus({preventScroll:true})},
+ move:e=>{look(e.clientX-dragX,e.clientY-dragY,e.pointerType==='touch'?.0059:.0044);dragX=e.clientX;dragY=e.clientY},
 });
-surface.addEventListener('pointermove',e=>{
- if(lookPointer!==e.pointerId)return;
- look(e.clientX-dragX,e.clientY-dragY,e.pointerType==='touch'?.0059:.0044);dragX=e.clientX;dragY=e.clientY;
-});
-for(const n of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(n,e=>{if(lookPointer===e.pointerId)lookPointer=null});
+stick.addEventListener('contextmenu',e=>e.preventDefault());
 surface.addEventListener('contextmenu',e=>e.preventDefault());
 $('lockView').addEventListener('click',async()=>{
  if(document.pointerLockElement===surface){document.exitPointerLock?.();return}
@@ -349,7 +342,7 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();keys.add(k);wake();
 });
 window.addEventListener('keyup',e=>keys.delete(keyOf(e)));
-window.addEventListener('blur',clearPointer);
+for(const type of ['blur','pagehide','orientationchange'])window.addEventListener(type,clearPointer);
 for(const b of stage.querySelectorAll('[data-light]'))b.addEventListener('click',()=>setLighting(b.dataset.light));
 $('hold').addEventListener('click',setSignal);
 $('mapToggle').addEventListener('click',()=>setMap(!mapOpen));
@@ -430,8 +423,8 @@ function frame(now){
  }
  wake();
 }
-surface.addEventListener('webglcontextlost',e=>{e.preventDefault();openRenderer(false);clock.reset();syncImmersed()});
-surface.addEventListener('webglcontextrestored',()=>{openRenderer();styleChanged=true;clock.reset();syncImmersed()});
+surface.addEventListener('webglcontextlost',e=>{e.preventDefault();clearPointer();openRenderer(false);clock.reset();syncImmersed()});
+surface.addEventListener('webglcontextrestored',()=>{clearPointer();openRenderer();styleChanged=true;clock.reset();syncImmersed()});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){clearPointer();refreshAudio(false)}
  else{clock.reset();last=0;refreshAudio();wake()}
