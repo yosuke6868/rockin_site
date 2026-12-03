@@ -1201,7 +1201,7 @@ function coachPanel(m,center,size,radius,c,opts={},detail=2){
 }
 // Loft measured-width coach sections. Unlike a cuboid with trim, the shell
 // has a crowned roof, rounded shoulders and quarter panels that taper at both ends.
-function responseCoach(m,medical,close,color,coat){
+function responseCoach(m,medical,close,color,coat,openRear=false){
  const keys=medical?[
   [-2.60,.75,1.24,1.96],[-2.55,.88,1.17,2.08],[-2.40,.943,1.14,2.178],
   [-1.98,.960,1.11,2.23],[-.63,.953,1.11,2.25],[.46,.937,1.14,2.22],
@@ -1220,6 +1220,7 @@ function responseCoach(m,medical,close,color,coat){
  };
  autoPatch(m,span,ring,point,()=>({...coat,c:color}));
  for(const [z,sign] of [[start,-1],[end,1]]){
+  if(openRear&&sign===-1)continue;
   const [,bottom,roof]=profile(z),center=(roof+bottom)*.5;
   autoPatch(m,[0,.42,.72,1],ring,(q,t)=>{
    const v=point(z,t);
@@ -1235,9 +1236,21 @@ function rearChevrons(m,z,y,w,h){
   m.quad(line(a,0),line(b,0),line(b,h),line(a,h),i%2?'#ffe189':'#bd2935',{em:.46,kind:5.12,normals:[[0,0,-1]]});
  }
 }
-export function emergencyVehicleMesh(role,close=true){
+export function emergencyVehicleMesh(role,close=true,exitDoor=false){
+ const openRear=exitDoor===true;
  const fire=role==='fire',medical=role==='ambulance',riot=role==='riot',van=fire||medical||riot,m=carMesh(van,close);
  const data=m.data,detail=close?4:2;
+ if(riot&&openRear){
+  // Remove the underlying van's closed back above the tail step.
+  let out=0;
+  for(let i=0;i<data.length;i+=STRIDE*6){
+   let z=-Infinity,y=-Infinity;
+   for(let k=0;k<6;k++){z=Math.max(z,data[i+k*STRIDE+2]);y=Math.max(y,data[i+k*STRIDE+1])}
+   if(z<-2.30&&y>.68&&data[i+12]<-.45)continue;
+   for(let k=0;k<STRIDE*6;k++)data[out++]=data[i+k];
+  }
+  data.length=out;
+ }
  for(let i=0;i<data.length;i+=VERTEX_FLOATS)if(data[i+9]===5){
   const y=data[i+1],f=(data[i+3]+data[i+4]+data[i+5])/3;
   const color=fire?[.84,.16,.145]:medical?[.96,.96,.91]:riot?(y<.83?[.17,.25,.39]:[.35,.46,.63]):y<.705?[.14,.19,.25]:[.98,1,1.01];
@@ -1289,11 +1302,28 @@ export function emergencyVehicleMesh(role,close=true){
   coachPanel(m,[0,1.05,-2.57],[1.56,.12,.08],[.07,.048,.036],'#d93240',{em:.38});
  }
  if(riot){
-  responseCoach(m,true,close,'#344b6d',paint);
+  responseCoach(m,true,close,'#344b6d',paint,openRear);
+  if(openRear){
+   // Rear compartment stays dark; the two door leaves open outward.
+   m.box(-.74,.70,-2.04,1.48,1.27,.10,'#101a29',trim);
+   m.box(-.76,.68,-2.77,1.52,.08,.62,'#8496aa',metal);
+   for(const side of [-1,1]){
+    const x=side*.78-.043;
+    m.box(x,.75,-3.42,.086,1.19,.82,'#344b6d',paint);
+    m.box(x-.004,1.36,-3.27,.094,.41,.47,'#9badbd',trim);
+   }
+  }
   for(const side of [-1,1]){
    coachPanel(m,[side*.957,1.234,-.94],[.056,.11,2.99],[.023,.04,.094],'#b2c7d8',metal,2);
    coachPanel(m,[side*.937,1.694,-1.03],[.075,.49,1.38],[.036,.062,.094],'#1a2b45',trim,2);
    for(let j=0;j<9;j++)m.box(side*.974-.007,1.46,-1.67+j*.158,.014,.46,.025,'#9da9bb',metal);
+  }
+  if(typeof exitDoor==='number'&&exitDoor){
+   const side=exitDoor;
+   m.box(side*.962-.026,.65,-1.8,.065,1.13,1.42,'#132135',trim);
+   m.box(side*1.12-.055,.65,-2.38,.11,1.13,1.03,'#466184',paint);
+   m.box(side*1.12-.064,1.36,-2.27,.13,.32,.70,'#9badbd',metal);
+   m.box(side*1.06-.15,.62,-1.8,.30,.07,1.42,'#a0b2c4',metal);
   }
   coachPanel(m,[0,.55,-2.625],[1.66,.14,.19],[.086,.051,.080],'#253447',trim,2);
  }
