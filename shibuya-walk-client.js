@@ -106,6 +106,8 @@ function updateUI(){
  panel.hidden=Boolean(notice)||!struck;
  if(!panel.hidden){panel.dataset.stage=String(struck.hits);write('carStrikeDetail',struck.hits+' / '+CAR_BREAK_HITS)}
  const cue=currentBroadcast(),caption=$('broadcastCaption');
+ // Prefetch while the weather airs, even with audio and captions off.
+ if(cue.program==='weather'&&onscreen&&!document.hidden)editions.load();
  caption.hidden=!captions||!cue.program||Boolean(notice)||!panel.hidden;
  if(!caption.hidden){write('broadcastLabel',cue.label);write('broadcastWords',cue.caption)}
  updateStreetAudio();
@@ -436,7 +438,7 @@ function frame(now){
  if(now-lastUI>115){lastUI=now;updateUI();if(snd)refreshAudio()}
  if(mapOpen&&now-lastMap>100){lastMap=now;mapView()}
  if((styleChanged||!compatMode||now-lastDraw>=32.5)&&clock.take(now,styleChanged)){
-  drawScene(player,traffic,lightValues[light],!motion.matches);styleChanged=false;lastDraw=now;
+  drawScene(player,traffic,lightValues[light],!motion.matches,currentBroadcast());styleChanged=false;lastDraw=now;
  }
  wake();
 }

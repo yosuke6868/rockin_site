@@ -1,5 +1,5 @@
 import {DISTRICT,MAP,ROADS,PLAZAS,ELECTION_STAND,PEDESTRIAN_LOOKS,VEHICLE_DIMENSIONS,vehicleType,seeded,terrain} from './shibuya-walk-world.mjs';
-import {BILLBOARD_BUILDING} from './shibuya-walk-billboard.mjs';
+import {BILLBOARD_BUILDING,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
 
 const AT=8,PIX=128,STRIDE=13,SAMPLING=2;
 export const WALK_ATLAS_SIZE=AT*PIX*SAMPLING;
@@ -12,6 +12,39 @@ const cache=new Map();
 const color=(c,k=1)=>{
  const key=c+'/'+k;if(!cache.has(key))cache.set(key,ton(c,k));return cache.get(key);
 };
+
+const NEWS_TILE=40, NEWS_RESOLUTION=PIX*SAMPLING;
+export const NEWS_TILE_RECT=Object.freeze({x:(NEWS_TILE%AT)*NEWS_RESOLUTION,
+ y:Math.floor(NEWS_TILE/AT)*NEWS_RESOLUTION,size:NEWS_RESOLUTION});
+const NONSTART=/^[、。，．！？」』）】]/u;
+export function newsScreenLines(body){
+ const units=Array.from(body||DEFAULT_NEWS_BODY).slice(0,56);
+ const lines=[];
+ while(units.length){
+  const count=units.length>13&&NONSTART.test(units[13])?14:13;
+  lines.push(units.splice(0,count).join(''));
+ }
+ return lines;
+}
+export function paintNewsTile(atlas,body){
+ const g=atlas.getContext('2d'),{x,y,size}=NEWS_TILE_RECT;
+ g.save();g.translate(x,y);g.scale(size/128,size/128);
+ const ink=(text,x,y,px,color,align='center')=>{
+  g.fillStyle=color;g.font='800 '+px+'px system-ui, sans-serif';
+  g.textAlign=align;g.textBaseline='middle';g.fillText(text,x,y,113);
+ };
+ g.fillStyle='#12284a';g.fillRect(0,0,128,128);
+ g.fillStyle='#1f3d6c';g.fillRect(0,0,128,32);
+ g.fillStyle='#e89786';g.fillRect(7,9,2,16);g.fillRect(0,31,128,1);
+ ink('街のニュース',13,16,16,'#fff','left');
+ ink('SHIBUYA NEWS',64,26,5.9,'#c8d9f1');
+ const lines=newsScreenLines(body),font=lines.length===1?15:lines.length===2?12:9.4;
+ const advance=lines.length<=2?21:14;
+ lines.forEach((line,i)=>ink(line,64,73+(i-(lines.length-1)/2)*advance,font,'#fff'));
+ g.fillStyle='#1f3d6c';g.fillRect(0,112,128,16);
+ ink('渋谷さんぽ · ゲーム内の架空放送',64,120,6.2,'#d5e7ff');
+ g.restore();
+}
 
 export function makeAtlas(doc){
  const c=doc.createElement('canvas');c.width=c.height=WALK_ATLAS_SIZE;
@@ -106,13 +139,7 @@ export function makeAtlas(doc){
   text('天気予報',47,43,20,'#edfaff');text('今夜は晴れ',60,75,16,'#f2fbff');
   text('SHIBUYA WEATHER',64,105,10,'#b4f0f2');text('渋谷さんぽ · 架空放送',64,120,7,'#d1ecec');
  });
- cell(40,()=>{
-  fill(0,0,128,128,gradient(0,0,92,['#242b60','#45539a','#7f66a8']));
-  for(let j=0;j<9;j++)fill(j*16,25+(j%3)*8,10,74-(j%3)*8,'#bdcbe73d');
-  fill(0,87,128,41,'#18284b');fill(0,87,128,3,'#e98077');
-  text('街のニュース',64,55,20,'#f5f8fe');text('スクランブル交差点',64,75,10,'#f2d3dc');
-  text('SHIBUYA NEWS',64,104,10,'#f1cdbf');text('渋谷さんぽ · 架空放送',64,120,7,'#d3d8ed');
- });
+ paintNewsTile(c,DEFAULT_NEWS_BODY);
  cell(41,()=>{
   fill(0,0,128,64,gradient(0,0,125,['#ff78bd','#d42a7c','#821955']));
   fill(1,3,126,55,'#f948a5');fill(1,3,126,3,'#ffe2a4');fill(1,55,126,3,'#f9b9db');

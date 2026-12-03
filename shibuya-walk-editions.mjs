@@ -10,8 +10,8 @@ export function createWalkEditions({
  synth?.addEventListener?.('voiceschanged',refreshVoice);
  refreshVoice();
  function load(){
-  refreshVoice();
   if(pending||now()<requestedUntil)return pending;
+  refreshVoice();
   requestedUntil=now()+120000;
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),5600);
   pending=Promise.resolve().then(()=>fetchEdition('/api/shibuya/broadcast',{signal:ctl.signal}))
@@ -30,12 +30,16 @@ export function createWalkEditions({
    const text=edition?.expires>now()&&(cue.program==='ad'||cue.program==='news')&&cue.voiceTrack!=='closed'?edition[cue.program]:null;
    // Latch which script the slot will use so a fetch cannot cut off a recording.
    const chosen=Boolean(text&&(!sound||jp)&&(!sound||cue.offset<cue.start+1));
-   landing={key,text:chosen?text:null,failed:false,attempted:false};
+   landing={key,text:chosen?text:null,boardText:cue.program==='news'?text:null,failed:false,attempted:false};
   }
   if(sound&&!jp&&landing.text)landing.failed=true;
-  if(cue.voiceTrack==='closed'||!landing.text||landing.failed)return cue;
+  // The screen still gets the actual story on devices without a Japanese voice.
+  // Captions remain tied to playback, which may use the original recorded bulletin.
+  const boardText=cue.voiceTrack!=='closed'&&landing.boardText||cue.boardText;
+  if(cue.voiceTrack==='closed'||!landing.text||landing.failed)
+   return boardText===cue.boardText?cue:{...cue,boardText};
   const text=landing.text;
-  return {...cue,edition:landing,caption:text,spoken:cue.spoken?text:null,
+  return {...cue,boardText,edition:landing,caption:text,spoken:cue.spoken?text:null,
           label:cue.program==='ad'?'AI原稿 · シブワーク':'AI原稿 · 架空の街ニュース'};
  }
  function stop(){

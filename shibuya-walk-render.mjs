@@ -1,6 +1,6 @@
 import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,VEHICLE_DIMENSIONS,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
-import {buildCityMesh,billboardMesh,billboardPosition,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
-import {billboardCue} from './shibuya-walk-billboard.mjs';
+import {buildCityMesh,billboardMesh,billboardPosition,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
+import {billboardCue,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
 const vs=`
 attribute vec3 aPosition;
 attribute vec3 aColor;
@@ -269,6 +269,15 @@ export function createWalkRenderer(canvas){
   g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,atlas);g.generateMipmap(g.TEXTURE_2D);
  }
  uploadAtlas();addPhotographicSurfaces(atlas,uploadAtlas);
+ let newsBody=DEFAULT_NEWS_BODY;
+ function syncNews(cue){
+  if(cue.frame!==5||!cue.boardText||cue.boardText===newsBody)return;
+  newsBody=cue.boardText;paintNewsTile(atlas,newsBody);
+  const {x,y,size}=NEWS_TILE_RECT,data=atlas.getContext('2d').getImageData(x,y,size,size);
+  g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex);
+  g.texSubImage2D(g.TEXTURE_2D,0,x,y,g.RGBA,g.UNSIGNED_BYTE,data);
+  g.generateMipmap(g.TEXTURE_2D);
+ }
  const reflection=g.createTexture(),mirrorDepth=g.createRenderbuffer(),mirrorTarget=g.createFramebuffer();
  let mirrorWidth=0,mirrorHeight=0,mirrorOK=false;
  function updateMirror(width,height){
@@ -323,7 +332,7 @@ export function createWalkRenderer(canvas){
   if(c)g.uniform3f(u.uTint,c[0],c[1],c[2]);else g.uniform3f(u.uTint,1,1,1);
   g.drawArrays(g.TRIANGLES,0,m.count);
  }
- return (p,s,light,motion=true)=>{
+ return (p,s,light,motion=true,cue=billboardCue(s.time))=>{
   if(g.isContextLost()||!canvas.width||!canvas.height)return;
   p=crashView(p,s.time,motion);
   const y=terrain(p.x,p.z)+eyeHeight+(p.cameraLift??0)+(motion?Math.sin(p.step)*p.bob*.036:0);
@@ -406,7 +415,8 @@ export function createWalkRenderer(canvas){
     beams.set([a.x+r*x,a.z+r*z,x,z],i*4);
    }
   }
-  const ad=ads[billboardCue(s.time).frame],speaker=electionSpeaker(s.time,motion);
+  syncNews(cue);
+  const ad=ads[cue.frame],speaker=electionSpeaker(s.time,motion);
   const drawSpeaker=()=>{if(onScreen(speaker,31))object(candidate,speaker.x,terrain(speaker.x,speaker.z)+.28,speaker.z,speaker.yaw,1,null,speaker.rig)};
   if(reflected){
    setup(mirrorTarget,mirrorWidth,mirrorHeight,true);g.uniform4fv(u['uIncidentLight[0]'],sceneLights);object(city,0,0,0);if(ad)object(ad,0,0,0);drawSpeaker();
