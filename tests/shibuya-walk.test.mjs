@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepTraffic,trafficHold,phaseOf,trafficPhase,carPose,personPose,terrain,verticalTan,beginSwing,resolveSwing,swingTarget,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,WALK_JOINTS,PEDESTRIAN_LOOKS} from '../shibuya-walk-world.mjs';
-import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,SIGNALS} from '../shibuya-walk-mesh.mjs';
+import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,CAR_RIDE_HEIGHT,SIGNALS} from '../shibuya-walk-mesh.mjs';
 import {clipWalkFace,walkSoftwareSize,createSoftwareRenderer} from '../shibuya-walk-software.mjs';
 import {createWalkRenderer} from '../shibuya-walk-render.mjs';
 const tick=(s,secs)=>{for(let i=0;i<secs*30;i++)stepTraffic(s,1/30)};
@@ -89,6 +89,33 @@ test('eight original pedestrian silhouettes have varied fabrics and cheaper dist
   close.push(a.slice(0,VERTEX_FLOATS*6).join(','));far.push(b.slice(0,VERTEX_FLOATS*6).join(','));
  }
  assert.equal(new Set(close).size,8);assert.equal(new Set(far).size,8);
+});
+test('vehicle curves keep smooth paint normals, recessed wheel wells and economical distant silhouettes',()=>{
+ const bounds=[];
+ for(const [van,taxi,axles] of [[false,false,[-1.36,1.31]],[true,false,[-1.66,1.51]],[false,true,[-1.38,1.29]]]){
+  for(const close of [false,true]){
+   const mesh=carMesh(van,close,taxi).data,paint=[],vertices=[];
+   assert.equal(mesh.length%(6*VERTEX_FLOATS),0);
+   assert.ok(mesh.length/VERTEX_FLOATS<(close?28500:9500));
+   for(let i=0;i<mesh.length;i+=VERTEX_FLOATS){
+    const v=mesh.slice(i,i+VERTEX_FLOATS);vertices.push(v);
+    if(v[9]===5)paint.push(v);
+   }
+   for(const axle of axles){
+    const lip=paint.filter(([x,,z])=>x>.74&&Math.abs(z-axle)<.027);
+    assert.ok(lip.length>0&&lip.every(([,y])=>y>.64));
+    assert.ok(vertices.some(([x,y,z,,,,,,,kind])=>x>.45&&x<.69&&y<.31&&Math.abs(z-axle)<.027&&kind===5.42));
+   }
+   const hood=paint.filter(([x,y,z])=>Math.abs(x)<.01&&y<1.05&&z>1.59);
+   assert.ok(new Set(hood.map(([,y])=>y.toFixed(3))).size>=(close?9:4));
+   assert.ok(paint.every(v=>Math.abs(Math.hypot(...v.slice(10))-1)<.0001));
+   const tyreBottom=vertices.reduce((min,v)=>Math.min(min,v[1]),1);
+   assert.ok(Math.abs(tyreBottom+CAR_RIDE_HEIGHT-.032)<.002);
+   if(close)bounds.push(paint.reduce((b,v)=>[Math.max(b[0],v[1]),Math.max(b[1],v[2])],[0,0]));
+  }
+ }
+ assert.ok(bounds[1][0]>bounds[0][0]+.3&&bounds[1][1]>bounds[0][1]+.3);
+ assert.notDeepEqual(bounds[2],bounds[0]);
 });
 test('pedestrian stance keeps a foot on the ground while the other swings, and stops in reduced motion',()=>{
  const h=WALK_JOINTS.ankle,actor={onCross:false,p:0},swing=[];

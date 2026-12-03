@@ -1,5 +1,5 @@
 import {eyeHeight,verticalTan,terrain,phaseOf,carPose,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
-import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
+import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
 
 // Same geometry and atlas as WebGL. The compatibility path has its own
 // small perspective-correct depth buffer, so it can still render and walk
@@ -25,7 +25,7 @@ export function clipWalkFace(corners){
   if(inside)polygon.push(a);
   if(inside!==next){
    const t=(NEAR-a[2])/(b[2]-a[2]);
-   polygon.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,NEAR,a[3]+(b[3]-a[3])*t,a[4]+(b[4]-a[4])*t]);
+   const p=a.map((v,j)=>v+(b[j]-v)*t);p[2]=NEAR;polygon.push(p);
   }
  }
  return polygon;
@@ -41,7 +41,7 @@ export function createSoftwareRenderer(canvas){
  const pixelsOfAtlas=()=>new Uint32Array(at.getContext('2d').getImageData(0,0,T,T).data.buffer);
  let tex=pixelsOfAtlas();addPhotographicSurfaces(at,()=>{tex=pixelsOfAtlas()});
  const city=prepare(buildCityMesh().data),people=Array.from({length:2},(_,lod)=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>prepare(pedestrianMesh(Boolean(lod),i).data)));
- const cars=Array.from({length:3},(_,i)=>prepare(carMesh(i===1,false,i===2).data));
+ const cars=Array.from({length:3},(_,i)=>[false,true].map(close=>prepare(carMesh(i===1,close,i===2).data)));
  const shoeShadow=prepare(contactMesh().data),carShadow=prepare(contactMesh(true).data);
  const lamps=Object.fromEntries(Object.entries({red:'#ff757c',green:'#81f8bd',amber:'#ffd68b'}).map(([k,v])=>[k,prepare(lampMesh(v).data)]));
  // Near geometry first saves work in the depth test. Put the huge ground
@@ -77,7 +77,7 @@ export function createSoftwareRenderer(canvas){
   const dux=ldx*(u1-u3)+mdx*(u2-u3),duy=ldy*(u1-u3)+mdy*(u2-u3);
   const dvx=ldx*(v1-v3)+mdx*(v2-v3),dvy=ldy*(v1-v3)+mdy*(v2-v3);
   let iz=la*(id1-id3)+ma*(id2-id3)+id3, iu=la*(u1-u3)+ma*(u2-u3)+u3, iv=la*(v1-v3)+ma*(v2-v3)+v3,l0=la,m0=ma;
-  const {tr,tg,tb,fr,fg,fb,flat,paint,wet,seed,shadow}=mat;
+  const {tr,tg,tb,fr,fg,fb,flat,paint,wet,seed,shadow,smooth}=mat;
   for(let y=minY;y<=maxY;y++){
    let l=l0,m=m0,z=iz,uq=iu,vq=iv;
    for(let x=minX,o=y*w+minX;x<=maxX;x++,o++){
@@ -85,6 +85,10 @@ export function createSoftwareRenderer(canvas){
      if(shadow){
       const u=uq/z*16/T-1,v=vq/z*16/T-1,shadow=.56*Math.max(0,1-u*u-v*v),keep=1-shadow,k=pixels[o];
       pixels[o]=color((k&255)*keep,((k>>>8)&255)*keep,((k>>>16)&255)*keep);
+     }else if(smooth){
+      const n=1-l-m,diff=(l*a[5]+m*b[5]+n*c[5])/z,gloss=(l*a[6]+m*b[6]+n*c[6])/z;
+      const k=flat?0xffffff:tex[(((vq/z)|0)*T+((uq/z)|0))];
+      depth[o]=z;pixels[o]=color((k&255)*tr*diff+fr+gloss*21,((k>>>8)&255)*tg*diff+fg+gloss*27,((k>>>16)&255)*tb*diff+fb+gloss*33);
      }else if(flat&&!wet){depth[o]=z;pixels[o]=paint;}
      else{
       const u=uq/z,v=vq/z,k=tex[((v|0)*T+(u|0))];
@@ -107,6 +111,7 @@ export function createSoftwareRenderer(canvas){
    project(qx-ex,qy-ey,qz-ez,tmp);
    const d=tmp[2],r=q.r*scale+(chains?.42:0);
    if(d+r<NEAR||d-r>310||Math.abs(tmp[0])-r>(d+r)*fx||Math.abs(tmp[1])-r>(d+r)*fy)continue;
+   const smooth=q.kind===5||q.kind===6,vd=smooth?(Math.hypot(ex-qx,ey-qy,ez-qz)||1):1;
    const ids=[q.a,q.b,q.c,q.d];
    for(let j=0;j<4;j++){
     const i=ids[j];let ax=arr[i],ay=arr[i+1],az=arr[i+2];
@@ -116,11 +121,18 @@ export function createSoftwareRenderer(canvas){
     const tip=Math.max(0,ay-.29)*lean;ax+=tip*.32;az-=tip*.68;
     const v=project(x+ax*co+az*si-ex,y+ay*scale-ey,z+az*co-ax*si-ez,corners[j]);
     v[3]=arr[i+6]*T;v[4]=arr[i+7]*T;
+    if(smooth){
+     const nx=arr[i+10]*co+arr[i+12]*si,ny=arr[i+11],nz=arr[i+12]*co-arr[i+10]*si;
+     const grazing=1-clamp(((ex-qx)*nx+(ey-qy)*ny+(ez-qz)*nz)/vd,0,1);
+     v[5]=.83+.33*Math.max(0,-.46*nx+.78*ny-.41*nz)*(.42+.58*light);
+     v[6]=grazing*grazing*(.53+.47*light)+.47*Math.max(0,ny)**3;
+    }else v.length=5;
    }
    const polygon=clipWalkFace(corners);if(polygon.length<3)continue;
    for(let j=0;j<polygon.length;j++){
     const [a,b,dep,u,v]=polygon[j],q=1/dep,p=screen[j];
     p[0]=cx+f*a*q;p[1]=cy-f*b*q;p[2]=q;p[3]=u*q;p[4]=v*q;
+    if(smooth){p[5]=polygon[j][5]*q;p[6]=polygon[j][6]*q}
    }
    const a=q.a,k=.80*(1-Math.exp(-Math.max(0,d-12)*(.0050-.002*light)));
    const r0=arr[a+3],g0=arr[a+4],b0=arr[a+5];
@@ -130,14 +142,12 @@ export function createSoftwareRenderer(canvas){
     return (.38+.62*Math.max(0,(dx*nX+dy*nY+dz*nZ)/len))/(1+.026*len*len);
    };
    const dark=1-light,orange=lightAt(23,4,9)*dark,blue=lightAt(-23,5,7.5)*dark;
-   const l=(amb+amp*q.em+.16*light*Math.max(0,-.46*nX+.78*nY-.41*nZ))*(1-k);
+   const l=(amb+amp*q.em+(smooth?0:.16*light*Math.max(0,-.46*nX+.78*nY-.41*nZ)))*(1-k);
    const isTint=q.kind===5||q.kind<.42&&g0>.57&&b0>.55&&Math.abs(r0-g0)<.105;
-   const spec=(q.kind===5||q.kind===6)?Math.abs((ex-qx)*nX+(ey-qy)*nY+(ez-qz)*nZ)/(Math.hypot(ex-qx,ey-qy,ez-qz)||1):1;
-   const sheen=(1-Math.min(1,spec))**2;
    const tr=r0*(isTint?t[0]:1)*(l+.35*orange+.11*blue);
    const tg=g0*(isTint?t[1]:1)*(l+.21*orange+.25*blue);
    const tb=b0*(isTint?t[2]:1)*(l+.095*orange+.38*blue);
-   let fr=k*sr+sheen*19,fg=k*sg+sheen*25,fb=k*sb+sheen*32;
+   let fr=k*sr,fg=k*sg,fb=k*sb;
    if(q.kind===2){
     const wetShade=dark*(.32+.68*Math.sin(qx*1.63+qz*.79)**2);
     const projectSign=(X,Y,Z,span)=>{
@@ -151,7 +161,7 @@ export function createSoftwareRenderer(canvas){
     fr+=a*137+b*35;fg+=a*78+b*85;fb+=a*41+b*114;
    }
    const flat=arr[a+6]<.125&&arr[a+7]<.125,wet=q.kind===2?(1-light)*.9:0;
-   const mat={tr,tg,tb,fr,fg,fb,flat,wet,shadow:q.kind===7,seed:(q.x*17+q.z*59)|0,paint:color(255*tr+fr,255*tg+fg,255*tb+fb)};
+   const mat={tr,tg,tb,fr,fg,fb,flat,wet,smooth,shadow:q.kind===7,seed:(q.x*17+q.z*59)|0,paint:color(255*tr+fr,255*tg+fg,255*tb+fb)};
    for(let j=1;j<polygon.length-1;j++)fillTriangle(screen[0],screen[j],screen[j+1],mat);
   }
  }
@@ -196,8 +206,11 @@ export function createSoftwareRenderer(canvas){
   };
   const shadows=[];
   for(const o of s.cars){
-   const a=carPose(o),taxi=o.taxi,m=cars[taxi?2:o.van?1:0];
-   if(seen(a,126))draw(m,m.quads,a.x,terrain(a.x,a.z)+.078,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
+   const a=carPose(o),taxi=o.taxi;
+   if(seen(a,126)){
+    const m=cars[taxi?2:o.van?1:0][Number((a.x-ex)**2+(a.z-ez)**2<14**2)];
+    draw(m,m.quads,a.x,terrain(a.x,a.z)+CAR_RIDE_HEIGHT,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
+   }
    if(seen(a,49))shadows.push([carShadow,a,1]);
   }
   for(const [i,o] of s.people.entries()){

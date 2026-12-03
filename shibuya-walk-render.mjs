@@ -1,5 +1,5 @@
 import {eyeHeight,verticalTan,terrain,phaseOf,carPose,posedPedestrian,pedestrianRig,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
-import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
+import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
 const vs=`
 attribute vec3 aPosition;
 attribute vec3 aColor;
@@ -128,12 +128,14 @@ void main(){
  }
  if(kind>4.9&&kind<6.1){
   vec3 r=reflect(-V,n);
-  float fres=pow(1.0-clamp(dot(V,n),0.0,1.0),2.4);
-  float spec=pow(max(0.0,dot(r,sun)),18.0)*uLight;
-  float stripe=smoothstep(.03,.17,r.y)*exp(-abs(r.y-.19)*5.0);
-  float specNight=stripe*(.45+.55*sin(r.z*9.0+r.x*3.0));
-  vec3 sh=vec3(.45,.62,.82)*(.37+.63*uLight);
-  col+=sh*(fres*.18+spec*.39)+dark*specNight*(neon*.38+vec3(.09,.12,.16));
+  float glass=step(5.7,kind),rubber=step(5.35,kind)*(1.0-glass),coat=1.0-.93*rubber;
+  float fres=pow(1.0-clamp(dot(V,n),0.0,1.0),mix(3.1,2.25,glass));
+  float spec=pow(max(0.0,dot(r,sun)),mix(29.0,16.0,glass))*uLight;
+  float skyBand=smoothstep(-.09,.37,r.y);
+  float stripe=exp(-abs(r.y-.16)*7.0)*(.72+.28*cos(r.z*5.0+r.x*2.0));
+  vec3 horizon=mix(vec3(.30,.37,.48),vec3(.55,.69,.84),skyBand);
+  col+=coat*(horizon*(fres*.22+spec*.37+uLight*skyBand*.055)
+    +dark*stripe*(neon*.45+vec3(.064,.086,.13)));
  }
  float fog=1.0-exp(-max(vDepth-11.0,0.0)*(.0046-uLight*.0015));
  vec3 haze=mix(vec3(.103,.145,.21),vec3(.60,.70,.77),uLight);
@@ -312,7 +314,7 @@ export function createWalkRenderer(canvas){
   if(reflected){
    setup(mirrorTarget,mirrorWidth,mirrorHeight,true);object(city,0,0,0);
    for(const {o,a,d} of vc)if(d<46){
-    object(cars[o.taxi?2:o.van?1:0][0],a.x,terrain(a.x,a.z)+.078,a.z,a.yaw,1,tint(o.taxi?'#d7b871':o.color));
+    object(cars[o.taxi?2:o.van?1:0][0],a.x,terrain(a.x,a.z)+CAR_RIDE_HEIGHT,a.z,a.yaw,1,tint(o.taxi?'#d7b871':o.color));
    }
    const mirroredPeople=vp.filter(v=>v.d<25).sort((a,b)=>a.d-b.d).slice(0,12);
    for(const {o,a,i,rig} of mirroredPeople){
@@ -327,7 +329,7 @@ export function createWalkRenderer(canvas){
   g.depthMask(true);g.disable(g.BLEND);
   for(const {o,a,d} of vc){
    const taxi=o.taxi;
-   object(cars[taxi?2:o.van?1:0][Number(d<33)],a.x,terrain(a.x,a.z)+.078,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
+   object(cars[taxi?2:o.van?1:0][Number(d<25)],a.x,terrain(a.x,a.z)+CAR_RIDE_HEIGHT,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
   }
   for(const {o,a,d,i,rig} of vp){
    object(people[Number(d<17)][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+.066+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
