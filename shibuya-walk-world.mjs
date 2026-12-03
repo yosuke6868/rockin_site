@@ -80,21 +80,27 @@ export function canStand(x,z,margin=.38){
  return !DISTRICT.buildings.some(b=>x>b.x-margin&&x<b.x+b.w+margin&&z>b.z-margin&&z<b.z+b.d+margin);
 }
 export function newWalker(origin=START){return {...origin,pitch:origin.pitch??0,step:0,bob:0,walked:0,seen:new Set(),swingAt:-Infinity,swingPending:false}}
-export function moveWalker(p,strafe,forward,dt,fast=false){
+function slide(x,z,dx,dz){
+ if(canStand(x+dx,z))x+=dx;
+ if(canStand(x,z+dz))z+=dz;
+ return {x,z};
+}
+function walkGoal(p,strafe,forward,dt,fast){
  const d=Math.hypot(strafe,forward);
  if(d>1){strafe/=d;forward/=d}
  const c=Math.cos(p.yaw),s=Math.sin(p.yaw),speed=fast?7.1:4.35,distance=speed*clamp(dt,0,.055);
  const dx=(strafe*c+forward*s)*distance,dz=(forward*c-strafe*s)*distance;
- // Resolve each axis separately so an angled approach slides along a wall.
- const x=p.x,z=p.z;
- if(canStand(x+dx,z))p.x=x+dx;
- if(canStand(p.x,z+dz))p.z=z+dz;
- const step=Math.hypot(p.x-x,p.z-z);
+ return slide(p.x,p.z,dx,dz);
+}
+function moveTo(p,goal){
+ const step=Math.hypot(p.x-goal.x,p.z-goal.z);
+ p.x=goal.x;p.z=goal.z;
  p.walked+=step;p.step+=step*3.1;p.bob+=(Math.min(1,step*11)-p.bob)*.30;
  const found=[];
  for(const a of SIGHTS)if(!p.seen.has(a.id)&&Math.hypot(p.x-a.x,p.z-a.z)<a.r){p.seen.add(a.id);found.push(a)}
  return found;
 }
+export function moveWalker(p,strafe,forward,dt,fast=false){return moveTo(p,walkGoal(p,strafe,forward,dt,fast))}
 const crossing=[
  [[-15,-12],[15,-12]], [[15,12],[-15,12]], [[-13,13],[-13,-13]],[[13,-13],[13,13]],
  [[-14,-13],[14,13]],[[14,-12],[-14,12]],
@@ -170,6 +176,7 @@ export function stepTraffic(s,dt){
   const ordered=s.cars.filter(c=>c.lane===lane).sort((a,b)=>b.p-a.p);
   let lead=Infinity;
   for(const car of ordered){
+   if(carStoppedByCrash(car,s.time)){car.speed=0;lead=car.p-(car.van?8.3:7.3);continue}
    const stop=stopLine(car.axis);
    const signal=phase[car.axis],max=signal==='green'||car.p>stop+.02?lead:Math.min(lead,stop);
    const limit=Math.max(car.p,max);
@@ -196,8 +203,71 @@ export function stepTraffic(s,dt){
   }else o.p=(o.p+o.speed*step)%o.path.length;
  }
 }
-export function carPose(o){
- return o.axis==='ns'?{x:o.offset,z:o.p*o.sign,yaw:o.sign>0?0:Math.PI}:{x:o.p*o.sign,z:-o.offset,yaw:o.sign>0?Math.PI/2:-Math.PI/2};
+export function carPose(o,position=o.p){
+ return o.axis==='ns'?{x:o.offset,z:position*o.sign,yaw:o.sign>0?0:Math.PI}:{x:position*o.sign,z:-o.offset,yaw:o.sign>0?Math.PI/2:-Math.PI/2};
+}
+export const CRASH_RECOVERY=.94,CRASH_STOP=3.8;
+export const carStoppedByCrash=(car,time)=>car.crashAt!==undefined&&time-car.crashAt<CRASH_STOP;
+export function crashHazards(car,time,motion=true){
+ return carStoppedByCrash(car,time)&&(!motion||((time-car.crashAt)%.84)<.47);
+}
+export function crashView(p,time,motion){
+ const t=(time-(p.crash?.at??-Infinity))/CRASH_RECOVERY;
+ if(!motion||t<0||t>=1)return p;
+ const jump=Math.sin(Math.PI*clamp(t/.38,0,1))*.29,down=Math.sin(Math.PI*clamp((t-.24)/.76,0,1));
+ return {...p,cameraLift:jump-down*.43,pitch:clamp(p.pitch+(.12*jump-.64*down)*p.crash.force,-1,1.24),bob:0};
+}
+// Cars travel on cardinal axes. Sweep the player and car in relative space
+// so a fast approach is caught even when both move in the same frame.
+function carContact(start,goal,a,b,car){
+ const x0=start.x-a.x,z0=start.z-a.z,dx=goal.x-b.x-x0,dz=goal.z-b.z-z0;
+ const halfLength=(car.van?2.79:car.taxi?2.38:2.35)+.28,halfWidth=1.23;
+ const w=car.axis==='ns'?halfWidth:halfLength,h=car.axis==='ns'?halfLength:halfWidth;
+ if(Math.abs(x0)>w+Math.abs(dx)||Math.abs(z0)>h+Math.abs(dz))return null;
+ let enter=0,exit=1,nx=0,nz=0;
+ for(const [v,d,r,axis] of [[x0,dx,w,0],[z0,dz,h,1]]){
+  if(Math.abs(d)<1e-8){if(Math.abs(v)>r)return null;continue}
+  const n=-Math.sign(d),lo=(n*r-v)/d,hi=(-n*r-v)/d;
+  if(lo>enter){enter=lo;nx=axis?0:n;nz=axis?n:0}
+  exit=Math.min(exit,hi);
+  if(exit<enter)return null;
+ }
+ if(exit<=1e-6||(!dx&&!dz))return null;
+ if(!nx&&!nz){
+  if(w-Math.abs(x0)<h-Math.abs(z0))nx=Math.sign(x0)||1;
+  else nz=Math.sign(z0)||1;
+  if(dx*nx+dz*nz>0)return null; // Allow separation from an existing overlap.
+ }
+ return {t:enter,nx,nz};
+}
+export function stepWalkTraffic(p,s,strafe,forward,dt,fast=false){
+ const step=clamp(dt,0,.055),previous=s.cars.map(c=>c.p);
+ stepTraffic(s,step);
+ const recovering=p.crash&&s.time-p.crash.at<CRASH_RECOVERY;
+ const elapsed=recovering?s.time-p.crash.at:0;
+ const decay=recovering?Math.exp(-5.3*elapsed):0;
+ const goal=recovering?slide(p.x,p.z,p.crash.vx*step*decay,p.crash.vz*step*decay):walkGoal(p,strafe,forward,step,fast);
+ let first=null;
+ for(const [i,car] of s.cars.entries()){
+  if(recovering&&car===p.crash.car)continue;
+  const prev=car.p<previous[i]?car.p:previous[i]; // Ignore the end-of-map wrap.
+  const a=carPose(car,prev),b=carPose(car);
+  const hit=carContact(p,goal,a,b,car);
+  if(hit&&(!first||hit.t<first.t))first={...hit,car,prev,speed:(car.p-prev)/(step||1)};
+ }
+ if(!first)return {found:moveTo(p,goal),impact:null};
+ const {t,nx,nz,car,prev,speed}=first;
+ const contact=slide(p.x,p.z,(goal.x-p.x)*t+nx*.012,(goal.z-p.z)*t+nz*.012);
+ const found=moveTo(p,contact);
+ if(speed<.55)return {found,impact:null}; // Parked and queued cars are solid without a crash.
+ car.p=prev+(car.p-prev)*t;car.speed=0;car.crashAt=s.time;
+ if(recovering)return {found,impact:null};
+ const force=clamp(speed/11,.32,1),push=5+8*force;
+ const sideways=car.axis==='ns'?Math.sign(p.x-car.offset)||1:Math.sign(p.z+car.offset)||1;
+ const vx=nx*push+(car.axis==='ns'&&nz?sideways*push*.56:0);
+ const vz=nz*push+(car.axis==='ew'&&nx?sideways*push*.56:0);
+ p.crash={at:s.time,car,vx,vz,force};p.swingAt=-Infinity;p.swingPending=false;
+ return {found,impact:p.crash};
 }
 export function personPose(o){
  const reverse=o.onCross&&o.side<0;

@@ -1,5 +1,5 @@
-import {eyeHeight,verticalTan,terrain,phaseOf,carPose,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
-import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
+import {eyeHeight,verticalTan,terrain,phaseOf,carPose,crashHazards,crashView,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
+import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
 
 // Same geometry and atlas as WebGL. The compatibility path has its own
 // small perspective-correct depth buffer, so it can still render and walk
@@ -42,6 +42,7 @@ export function createSoftwareRenderer(canvas){
  let tex=pixelsOfAtlas();addPhotographicSurfaces(at,()=>{tex=pixelsOfAtlas()});
  const city=prepare(buildCityMesh().data),people=Array.from({length:2},(_,lod)=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>prepare(pedestrianMesh(Boolean(lod),i).data)));
  const cars=Array.from({length:3},(_,i)=>[false,true].map(close=>prepare(carMesh(i===1,close,i===2).data)));
+ const hazard=Array.from({length:3},(_,i)=>prepare(carHazardMesh(i===1,i===2).data));
  const shoeShadow=prepare(contactMesh().data),carShadow=prepare(contactMesh(true).data);
  const lamps=Object.fromEntries(Object.entries({red:'#ff757c',green:'#81f8bd',amber:'#ffd68b'}).map(([k,v])=>[k,prepare(lampMesh(v).data)]));
  // Near geometry first saves work in the depth test. Put the huge ground
@@ -195,9 +196,9 @@ export function createSoftwareRenderer(canvas){
   if(w!==canvas.width||h!==canvas.height){
    w=canvas.width;h=canvas.height;image=g.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(w*h);
   }
-  light=value;cx=w*.5;cy=h*.5;fy=verticalTan(w/h);fx=fy*w/h;f=cy/fy;
+  p=crashView(p,s.time,motion);light=value;cx=w*.5;cy=h*.5;fy=verticalTan(w/h);fx=fy*w/h;f=cy/fy;
   sn=Math.sin(p.yaw);cs=Math.cos(p.yaw);sp=Math.sin(p.pitch);cp=Math.cos(p.pitch);
-  ex=p.x;ey=terrain(p.x,p.z)+eyeHeight+(motion?Math.sin(p.step)*p.bob*.036:0);ez=p.z;
+  ex=p.x;ey=terrain(p.x,p.z)+eyeHeight+(p.cameraLift??0)+(motion?Math.sin(p.step)*p.bob*.036:0);ez=p.z;
   amb=.65+light*.42;amp=.78-light*.48;sr=30+125*light;sg=43+132*light;sb=60+137*light;
   depth.fill(0);sky(p);
   const seen=(a,max,wide=8)=>{
@@ -208,8 +209,10 @@ export function createSoftwareRenderer(canvas){
   for(const o of s.cars){
    const a=carPose(o),taxi=o.taxi;
    if(seen(a,126)){
-    const m=cars[taxi?2:o.van?1:0][Number((a.x-ex)**2+(a.z-ez)**2<14**2)];
-    draw(m,m.quads,a.x,terrain(a.x,a.z)+CAR_RIDE_HEIGHT,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
+    const type=taxi?2:o.van?1:0,y=terrain(a.x,a.z)+CAR_RIDE_HEIGHT;
+    const m=cars[type][Number((a.x-ex)**2+(a.z-ez)**2<14**2)];
+    draw(m,m.quads,a.x,y,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
+    if(crashHazards(o,s.time,motion)){const h=hazard[type];draw(h,h.quads,a.x,y,a.z,a.yaw)}
    }
    if(seen(a,49))shadows.push([carShadow,a,1]);
   }

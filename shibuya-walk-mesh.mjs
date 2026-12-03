@@ -729,7 +729,7 @@ function roundedWheel(m,x,z,s,close){
   m.quad(...path,'#919ca8',{...ALLOY,normals:[[s,0,0]]});
  }
 }
-export function carMesh(van=false,close=true,taxi=false){
+function carBody(van,close,taxi,hazards){
  const m=new Mesh(),v=CAR_SECTIONS[van?1:taxi?2:0],Z=v.length/2,paint='#edeae5';
  const curve=autoCurve(v.body),canopy=autoCurve(v.roof),archRadius=.426;
  const wheelT=v.wheel.map(z=>z/Z);
@@ -756,14 +756,28 @@ export function carMesh(van=false,close=true,taxi=false){
   const y=shoulder+crown*Math.max(0,1-u*u)**.57;
   return [sideWidth*u,y,wrap(z,Math.sign(u)*.95*Math.abs(u))];
  };
- for(const s of [-1,1])autoPatch(m,shellZ,ss,(z,t)=>apron(z,s,t),()=>bodyCoat,s,(z,t)=>t===1?shoulderNormal(z,s):null);
- const hoodU=sampleGrid(-1,1,close?12:6);
- autoPatch(m,shellZ,hoodU,top,()=>bodyCoat,-1,(z,t)=>Math.abs(t)===1?shoulderNormal(z,Math.sign(t)):null);
  // The cap follows the exact side and bonnet edges, including the tucked corners.
  const cap=(direction,h,t)=>{
   const side=apron(direction,1,h),edge=top(direction,1),a=top(direction,t);
   return [side[0]*t,side[1]+(a[1]-edge[1])*h,a[2]+direction*.046*Math.sin(h*Math.PI)*(1-t*t)];
  };
+ if(hazards){
+  for(const d of [-1,1])for(const s of [-1,1]){
+   const lamp=(u,h)=>{
+    const p=u<=1?cap(d,h,u*s):apron(d*(2-u),s,h);
+    p[0]+=s*.023;p[2]+=d*.025;return p;
+   };
+   const nodes=[.81,.89,.96,1,1.052,1.08];
+   for(let i=1;i<nodes.length;i++){
+    const a=nodes[i-1],b=nodes[i],n=unit(s*.64,0,d);
+    m.quad(lamp(a,.60),lamp(b,.60),lamp(b,.705),lamp(a,.705),'#ffb041',{kind:8,em:2.2,normals:[n]});
+   }
+  }
+  return m;
+ }
+ for(const s of [-1,1])autoPatch(m,shellZ,ss,(z,t)=>apron(z,s,t),()=>bodyCoat,s,(z,t)=>t===1?shoulderNormal(z,s):null);
+ const hoodU=sampleGrid(-1,1,close?12:6);
+ autoPatch(m,shellZ,hoodU,top,()=>bodyCoat,-1,(z,t)=>Math.abs(t)===1?shoulderNormal(z,Math.sign(t)):null);
  for(const direction of [-1,1]){
   autoPatch(m,ss,hoodU,(h,t)=>cap(direction,h,t),h=>h<.16?{c:'#343a40',kind:5.42,em:.12}:bodyCoat,direction);
  }
@@ -862,6 +876,8 @@ export function carMesh(van=false,close=true,taxi=false){
  }
  return m;
 }
+export const carMesh=(van=false,close=true,taxi=false)=>carBody(van,close,taxi,false);
+export const carHazardMesh=(van,taxi)=>carBody(van,false,taxi,true);
 export function lampMesh(c){
  const m=new Mesh();m.box(-.17,-.10,-.07,.34,.20,.14,c,{em:1.95});return m;
 }
