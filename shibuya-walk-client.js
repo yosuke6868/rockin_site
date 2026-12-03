@@ -3,6 +3,8 @@ import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mj
 import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,ELECTION_STAND,carPose,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS,nearbyPatient,playerCanPunch,STREET_STAMINA} from '/shibuya-walk-world.mjs';
 import {bindWalkDrag} from '/shibuya-walk-input.mjs';
 import {billboardCue,broadcastMix,createBillboardSpeaker,createBroadcastNarrator} from '/shibuya-walk-billboard.mjs';
+import {createStreetDirector} from '/shibuya-walk-director.mjs';
+import {advanceStreetEvent,streetEventReport} from '/shibuya-walk-events.mjs';
 import {createWalkEditions} from '/shibuya-walk-editions.mjs';
 import {createStreetSpeakers} from '/shibuya-walk-street-audio.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
@@ -25,6 +27,9 @@ let dragX=0,dragY=0,joyX=0,joyY=0,stickLimit=31,spotList=new Map(),captions=fals
 let styleChanged=true;
 let impactAt=-Infinity;
 const editions=createWalkEditions();
+const director=createStreetDirector({isActive:()=>onscreen&&!document.hidden});
+let lastLiveBeat=-1,liveOrigin=-1,eventNews=null;
+const liveChords=[[130.81,261.63,329.63],[110,261.63,329.63],[87.31,220,349.23],[98,246.94,392]];
 let lastSiren=-Infinity,lastGroan=-Infinity,lastStreetHit=-Infinity,lastCustody=-Infinity,newsCycle=null,newsHasClosures=false;
 
 try{
@@ -82,11 +87,16 @@ function area(){
 function currentBroadcast(){
  const closed=traffic.roadblocks.length>0,cue=billboardCue(traffic.time,closed);
  if(cue.program!=='news'){newsCycle=null;return editions.resolve(cue,snd)}
- if(newsCycle!==cue.cycle){newsCycle=cue.cycle;newsHasClosures=closed}
- return editions.resolve(closed===newsHasClosures?cue:billboardCue(traffic.time,newsHasClosures),snd);
+ if(newsCycle!==cue.cycle){
+  newsCycle=cue.cycle;newsHasClosures=closed;
+  eventNews=closed?null:streetEventReport(traffic);
+ }
+ const chosen=closed===newsHasClosures?cue:billboardCue(traffic.time,newsHasClosures);
+ return editions.resolve(eventNews?{...chosen,eventNews}:chosen,snd);
 }
 function updateUI(){
  const phase=phaseOf(traffic);
+ director.tick(traffic,player,light,!phase.walk);
  write('zone',area());write('bearing',bearing(player.yaw));write('signalName',phase.name);
  write('signalTip',traffic.held?(phase.walk?'車は停止線で待機。人は歩き続けます。':'車が交差点を抜けると歩行者青になります。'):'自動サイクル · 切り替えまで約 '+phase.left+' 秒');
  $('signalDot').dataset.stop=String(!phase.walk);
@@ -115,6 +125,18 @@ function updateUI(){
 const crewName=role=>role==='riot'?'機動隊員':role==='police'?'警察官':role==='fire'?'消防士':role==='ambulance'?'救急隊員':'歩行者';
 function updateStreetAudio(){
  if(!snd)return;
+ const scene=traffic.streetEvent;
+ if(scene?.type==='live'&&scene.phase==='playing'){
+  if(liveOrigin!==scene.at){liveOrigin=scene.at;lastLiveBeat=-1}
+  const beat=Math.floor((traffic.time-scene.performanceAt)/.49);
+  const distance=Math.hypot(scene.x-player.x,scene.z-player.z);
+  if(beat!==lastLiveBeat&&beat>=0&&distance<24){
+   lastLiveBeat=beat;
+   const level=.071*(1-distance/24),notes=liveChords[Math.floor(beat/4)%liveChords.length];
+   arcadeSound([['triangle',notes[beat%3],notes[beat%3],.34,level],
+    ['sine',notes[(beat+1)%3]*2,notes[(beat+1)%3]*2,.23,level*.25]]);
+  }
+ }
  const patient=nearbyPatient(traffic,player);
  if(patient&&patient.stage!=='boarding'&&traffic.time%2.7<.72&&traffic.time-lastGroan>2.45){
   lastGroan=traffic.time;
@@ -191,6 +213,12 @@ function mapView(){
   const a=x(event.x),b=z(event.z),medical=event.kind==='medical',riot=event.kind==='reinforcement';
   g.beginPath();g.arc(a,b,6.3,0,Math.PI*2);g.fillStyle=riot?'#95baff':medical?'#a1ded9':'#ffad66';g.fill();
   g.fillStyle='#2a2331';g.fillText(riot?'R':medical?'+':'!',a,b+.2);
+ }
+ const scene=traffic.streetEvent;
+ if(scene){
+  const a=x(scene.x),b=z(scene.z),[mark,color]=scene.type==='live'?['♪','#ffb1da']:scene.type==='theft'?['追','#a3c7ff']:['火','#ffb16e'];
+  g.beginPath();g.arc(a,b,6.6,0,Math.PI*2);g.fillStyle=color;g.fill();
+  g.fillStyle='#19243a';g.fillText(mark,a,b+.2);
  }
  for(const block of traffic.roadblocks){
   const a=x(block.x),b=z(block.z);
@@ -433,6 +461,7 @@ function frame(now){
   showSwingResult(resolveSwing(player,traffic));
   if(drainSwing(player,traffic.time))$('strike').dataset.result='swing';
  }
+ advanceStreetEvent(traffic);
  animatePunch(traffic.time);
  animateCrash();
  if(now-lastUI>115){lastUI=now;updateUI();if(snd)refreshAudio()}

@@ -1,3 +1,4 @@
+import {DirectorBudget} from './shibuya-director-api.mjs';
 // One shared editorial edition for all visitors. No player data enters the prompt.
 export const EDITION_MS=2*60*60*1000;
 const PER_DAY=12, TIMEOUT=4600;
@@ -42,7 +43,11 @@ export class ShibuyaBroadcast {
   this.sql.exec('CREATE TABLE IF NOT EXISTS broadcast_editions (slot INTEGER PRIMARY KEY, scripts TEXT)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS broadcast_pause (day INTEGER PRIMARY KEY)');
  }
- async fetch(){
+ async fetch(request){
+  if(request&&new URL(request.url).pathname==='/director'){
+   this.director??=new DirectorBudget(this.ctx,this.env);
+   return this.director.fetch(request);
+  }
   if(!usable(this.env))return local();
   const slot=Math.floor(Date.now()/EDITION_MS), day=Math.floor(slot/PER_DAY);
   const reply=scripts=>scripts?json({source:'ai',expires:(slot+1)*EDITION_MS,...scripts}):local();

@@ -355,6 +355,16 @@ function screenBounds({x,z,w,base,h}){
 }
 const AD_SCREEN=screenBounds(DISTRICT.buildings.find(b=>b.id===BILLBOARD_BUILDING));
 export const billboardPosition={x:AD_SCREEN.x+AD_SCREEN.w*.5,y:AD_SCREEN.y+AD_SCREEN.h*.5,z:AD_SCREEN.z};
+export function streetLiveMesh(){
+ const m=new Mesh();
+ m.box(-1.2,0,-.55,4,.17,1.55,'#354563',{em:.22});
+ m.box(-1.24,.17,.32,.53,.82,.45,'#24324b',{em:.2});
+ m.box(2.17,.17,.32,.53,.82,.45,'#24324b',{em:.2});
+ m.box(.0,.17,.47,.065,1.20,.065,'#cbd5e4',{em:.35});
+ m.box(-.07,1.32,.43,.20,.11,.15,'#485578',{em:.28});
+ m.box(-1.16,.10,-.57,3.9,.065,.04,'#e781be',{em:1.2});
+ return m;
+}
 export function billboardMesh(frame){
  const m=new Mesh(),{x,y,z,w,h}=AD_SCREEN;
  m.wallZ(x,z-.015,y,w,h,[0,16,17,18,19,40][frame],2.32,3,false,'#fff1ef');

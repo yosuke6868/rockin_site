@@ -861,17 +861,23 @@ function emergencyRoad(pos){
  return best;
 }
 function startIncident(s,pose,kind,car=null,crowd=kind!=='medical'){
- const route=kind==='medical'&&!car?emergencyRoad(pose):null;
+ const route=(kind==='medical'||kind==='fire')&&!car?emergencyRoad(pose):null;
  const axis=car?.axis??route?.axis??(Math.abs(pose.x)<Math.abs(pose.z)?'ns':'ew');
  const sign=car?.sign??route?.sign??((axis==='ns'?pose.z:pose.x)<0?1:-1),offset=car?.offset??-sign*5.6;
  const yaw=car?.axis?pose.yaw:axis==='ns'?(sign>0?0:Math.PI):(sign>0?Math.PI/2:-Math.PI/2);
- const teams=Object.fromEntries(['police',kind==='wreck'?'fire':'ambulance'].map(role=>[role,{role,axis,van:role!=='police',crew:{crewRole:role,scale:1}}]));
+ const teams=Object.fromEntries(['police',kind==='wreck'||kind==='fire'?'fire':'ambulance'].map(role=>[role,{role,axis,van:role!=='police',crew:{crewRole:role,scale:1}}]));
  const incident={x:pose.x,z:pose.z,yaw,axis,sign,offset,kind,car,teams,at:s.time,watchers:0,route};
  (s.incidents??=[]).push(incident);
  if(crowd)gatherWitnesses(s,incident);
  return incident;
 }
-function gatherWitnesses(s,incident){
+export function startStreetFire(s,pose){return startIncident(s,pose,'fire')}
+export function gatherStreetAudience(s,pose,limit){
+ const crowd={x:pose.x,z:pose.z,watchers:0};
+ gatherWitnesses(s,crowd,limit,false);
+ return crowd.watchers;
+}
+function gatherWitnesses(s,incident,limit=22,bold=true){
  const {x,z}=incident,candidates=[];
  for(let i=0;i<96;i++){
   const angle=i*2.39996,r=6.7+(i%14)*.89,a=x+r*Math.cos(angle),b=z+r*Math.sin(angle);
@@ -883,13 +889,13 @@ function gatherWitnesses(s,incident){
   .filter(o=>o.d<38).sort((l,r)=>l.d-r.d);
  const claimed=s.people.flatMap(o=>o.watch?[o.watch]:[]);
  for(const {o,p} of people){
-  if(incident.watchers>=22)break;
+  if(incident.watchers>=limit)break;
   const slots=candidates.map(c=>({c,d:Math.hypot(c.x-p.x,c.z-p.z)})).sort((a,b)=>a.d-b.d);
   const slot=slots.find(({c,d})=>d<18&&d>.68&&claimed.every(w=>Math.hypot(w.x-c.x,w.z-c.z)>.80)&&
    [.1,.2,.3,.4,.5,.6,.7,.8,.9].every(t=>canStand(p.x+(c.x-p.x)*t,p.z+(c.z-p.z)*t,.29)));
   if(!slot)continue;
   const {c,d}=slot,speed=1.62+(incident.watchers%4)*.17;
-  o.watch={x:c.x,z:c.z,yaw:c.yaw,at:s.time,bold:incident.watchers%3!==1,delay:.40+(incident.watchers%6)*.29,travel:d/speed,speed,until:INCIDENT_TIME};
+  o.watch={x:c.x,z:c.z,yaw:c.yaw,at:s.time,bold:bold&&incident.watchers%3!==1,delay:.40+(incident.watchers%6)*.29,travel:d/speed,speed,until:INCIDENT_TIME};
   claimed.push(c);incident.watchers++;
  }
 }
@@ -1167,11 +1173,11 @@ export function incidentStatus(i,time){
   if(stage==='transport'||stage==='boarding')return 'stretcherReturn';
   if(stage==='departing'||stage==='departed')return 'patientTransferred';
  }
- if(i.kind!=='wreck'){
+ if(i.kind!=='wreck'&&i.kind!=='fire'){
   const ambulance=i.teams.ambulance,arrived=!!(ambulance.parked||responseTime(i,ambulance,time)>=RESPONSE_ROLES.ambulance.arrive)&&!ambulance.wreck;
   return i.kind==='medical'?(arrived?'medicalOnSite':'medicalDispatch'):(arrived?'crashOnSite':'crashDispatch');
  }
- if(age<.65)return 'blast';
+ if(age<.65&&i.kind==='wreck')return 'blast';
  const fire=i.teams.fire;
  const rescue=onSceneTime(i,fire,time);
  if(fire.wreck)return age<21.6?'interrupted':'clear';
@@ -1296,8 +1302,8 @@ export function emergencyCrewPose(a,time){
 export function incidentLights(s,p,motion=true,vehicles=emergencyVehicles(s)){
  const points=[];
  for(const i of s.incidents??[]){
-  if(i.kind!=='wreck')continue;
-  const t=s.time-i.at,flame=incidentFlames(i,s.time),flash=motion?2.3*Math.max(0,1-t/.27)**2:0;
+  if(i.kind!=='wreck'&&i.kind!=='fire')continue;
+  const t=s.time-i.at,flame=incidentFlames(i,s.time),flash=motion&&i.kind==='wreck'?2.3*Math.max(0,1-t/.27)**2:0;
   if(flame||flash)points.push({x:i.x,z:i.z,power:flame*(motion?.78+.17*Math.sin(t*17):.82)+flash,red:false});
  }
  for(const a of vehicles){

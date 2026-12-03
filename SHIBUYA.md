@@ -43,3 +43,9 @@ Run `node --test tests/shibuya-walk.test.mjs` for traffic, collision, circulatio
 - ローカルの実行は `wrangler dev --local --var SHIBUYA_BROADCAST_AI:off` 。 `node --test tests/*.test.mjs` で放送切り替えや生成回数制限を検証できます。
 
 [Cloudflare Workers AI 無料枠](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+
+### 街のAI演出
+
+散歩中にAIが「火事」「ひったくり」「路上ライブ」から一つと展開の速さを選びます。近くのエリア・時間帯・信号の状態・直前のイベントだけを渡します。煙と消防隊、逃げる人物と警官、ライブと観客は、決められた街の動きを組み合わせてその場で動かします。初回は散歩開始から約18秒以降で、地図の「火」「追」「♪」が目印です。事件を発生させると大画面の速報に反映されます。現実の渋谷ではなく、ゲーム内の出来事です。
+
+モデル入力はゲームの状態だけです。出力は決められた選択肢から検証し、使えないときは同じ3種類をゲーム内のルールで回します。AI呼び出しはデプロイ先ごとに最大72回/日、接続元ごとに最大12回/日かつ45秒間隔、同時2件。Workers Freeを維持し、外部キーは不要です。`SHIBUYA_DIRECTOR_AI=off` で演出は残したままAI選択だけを無効にできます。
