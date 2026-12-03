@@ -27,3 +27,5 @@ Run `node --test tests/shibuya.test.mjs` for deterministic checks. The browser c
 - Vehicle proportions are informed by production sedan, tall taxi and cargo van dimensions. The sedan has a separate rear window, level trunk deck and broad rear bumper. The taxi and van have taller, distinct tailgates. Windshields, side glass, pillars, lamps and wheel wells are separate modeled parts. Both renderers use lighter meshes farther from the player. The collision and punch bounds use the same dimensions as the models.
 
 Run `node --test tests/shibuya-walk.test.mjs` for traffic, collision, circulation and mesh checks. No map API or additional binding is used.
+
+- The large CROSS VISION screen at the scramble cycles through an original three-frame fictional job ad. When ambience is enabled the billboard plays a voiced jingle, attenuated and panned from its world position. The graphic and audio share a cycle clock, and the audio stops when the tab is hidden or muted. All artwork and the voice are generated locally.

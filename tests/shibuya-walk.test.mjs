@@ -477,6 +477,14 @@ test('Canvas fallback clips near faces, caps pixel work and renders the same cam
  render(q,s,1,false);const before=frame;
  car.damage={at:0,hits:CAR_BREAK_HITS,x:-1.8,z:-11.6,nx:1,nz:0};s.time=.19;
  render(q,s,1,true);assert.notDeepEqual(frame,before);
+ const kind='medical',roles=['police','ambulance'];
+ s.cars=[];s.incidents=[{x:-2.7,z:-13,axis:'ns',sign:1,offset:-2.7,yaw:0,kind,at:0,teams:Object.fromEntries(roles.map(role=>
+  [role,{role,van:role!=='police',axis:'ns',crew:{crewRole:role,scale:1}}]))}];
+ s.time=9;
+ const approach=newWalker({x:0,z:-27,yaw:0,pitch:-.10});
+ assert.equal(emergencyVehicles(s).filter(a=>beaconActive(a,s.time,false)).length,2);
+ assert.doesNotThrow(()=>render(approach,s,.62,false)); // Must paint visible, flashing responder geometry.
+
 });
 test('wide screens preserve proportions and WebGL confines the reflection to a scaled first pass',()=>{
  assert.equal(verticalTan(16/9)*(16/9),1.12);assert.ok(verticalTan(932/370)*(932/370)<1.13);

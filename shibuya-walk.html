@@ -22,7 +22,7 @@
    <div class="toolbar">
     <div class="light-set" role="group" aria-label="街の明るさ"><button data-light="day" type="button" aria-pressed="false">昼</button><button data-light="dusk" type="button" aria-pressed="false">夕暮れ</button><button data-light="night" type="button" aria-pressed="true">夜</button></div>
     <button id="hold" type="button" aria-pressed="false">歩行者青に固定</button><button id="mapToggle" type="button" aria-controls="streetMap" aria-pressed="false">地図</button>
-    <button id="sound" type="button" aria-pressed="false">環境音 OFF</button><button id="immerse" type="button" aria-pressed="false">没入表示</button>
+    <button id="sound" title="転職CMと街の環境音" type="button" aria-pressed="false">環境音 OFF</button><button id="immerse" type="button" aria-pressed="false">没入表示</button>
    </div>
   </div>
   <div class="walk-view" id="view">
@@ -56,7 +56,7 @@
   <div class="walk-status"><div><i id="signalDot" aria-hidden="true"></i><strong id="signalName">歩行者が横断中</strong><small id="signalTip">車と人は信号に合わせて動きます。</small></div><div class="status-actions"><button id="lockView" type="button" aria-pressed="false">マウスで見回す</button><button id="resetWalk" type="button">駅前へ戻る</button></div></div>
  </section>
  <section class="walk-notes" aria-labelledby="notesTitle">
-  <div><p class="kicker">FIELD NOTES</p><h2 id="notesTitle">角を曲がってみる。</h2><p>交差点の向こうにセンター街。そこから横丁を抜けると井の頭通りとスペイン坂。駅の東側には高架下があります。</p><p class="desktop-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動。ドラッグか <kbd>←</kbd><kbd>→</kbd> で視点。<kbd>Shift</kbd> で早歩き、<kbd>Space</kbd> でパンチ。</p><p class="mobile-help">左下のスティックで移動、景色をドラッグして見回し、右下のボタンでパンチ。スマホを横に向けると、画面いっぱいで歩けます。</p></div>
+  <div><p class="kicker">FIELD NOTES</p><h2 id="notesTitle">角を曲がってみる。</h2><p>交差点の向こうにセンター街。そこから横丁を抜けると井の頭通りとスペイン坂。駅の東側には高架下があります。</p><p class="desktop-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動。ドラッグか <kbd>←</kbd><kbd>→</kbd> で視点。<kbd>Shift</kbd> で早歩き、<kbd>Space</kbd> でパンチ。</p><p class="mobile-help">左下のスティックで移動、景色をドラッグして見回し、右下のボタンでパンチ。スマホを横に向けると、画面いっぱいで歩けます。環境音をオンにすると、スクランブル交差点の大画面からCMの歌が聞こえます。</p></div>
   <div class="sight-list"><h3>散策スポット <span id="seenCount">0 / 7</span></h3><ol id="spots"></ol></div>
  </section>
  <p id="liveWalk" class="sr-only" aria-live="polite"></p>

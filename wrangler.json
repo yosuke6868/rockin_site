@@ -42,6 +42,7 @@
         "**/shibuya-walk-mesh.mjs",
         "**/shibuya-walk-render.mjs",
         "**/shibuya-walk-software.mjs",
+        "**/shibuya-walk-billboard.mjs",
         "**/shibuya-sim.mjs",
         "**/shibuya-diorama.mjs",
         "**/savanna-client.js",

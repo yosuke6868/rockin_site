@@ -2,6 +2,8 @@ import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
 import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS} from '/shibuya-walk-world.mjs';
 import {bindWalkDrag} from '/shibuya-walk-input.mjs';
+import {billboardCue,billboardMix,createBillboardSpeaker} from '/shibuya-walk-billboard.mjs';
+import {billboardPosition} from '/shibuya-walk-mesh.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
@@ -361,7 +363,7 @@ $('sound').addEventListener('click',async()=>{
    const b=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),a=b.getChannelData(0),rng=seeded(8551);
    let sm=0;for(let i=0;i<a.length;i++){sm=sm*.95+(rng()*2-1)*.05;a[i]=sm*(.65+.35*Math.sin(i/a.length*Math.PI)**2)}
    loop.buffer=b;loop.loop=true;low.type='lowpass';low.frequency.value=230;volume.gain.value=0;
-   loop.connect(low).connect(volume).connect(ctx.destination);loop.start();sound={ctx,volume,low};
+   loop.connect(low).connect(volume).connect(ctx.destination);loop.start();sound={ctx,volume,low,billboard:createBillboardSpeaker(ctx)};
   }
   await sound.ctx.resume();snd=true;refreshAudio(true);
  }catch{write('liveWalk','このブラウザでは環境音を再生できません。')}
@@ -372,6 +374,7 @@ function refreshAudio(active=onscreen&&!document.hidden){
   const t=sound.ctx.currentTime;
   sound.volume.gain.setTargetAtTime(snd&&active?.26:0,t,.15);
   sound.low.frequency.setTargetAtTime(traffic.held?163:290,t,.68);
+  sound.billboard(billboardCue(traffic.time),billboardMix(player.x,player.z,player.yaw,billboardPosition),snd&&active);
  }
 }
 function fit(){

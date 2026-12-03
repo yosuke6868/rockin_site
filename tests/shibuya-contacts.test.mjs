@@ -23,7 +23,7 @@ function overlaps(a,b){
 function bodies(s){
  const cars=[...s.cars.map(o=>({...carPose(o),actor:o,role:'ordinary car'})),...emergencyVehicles(s)];
  const out=cars.map(a=>{
-  const d=VEHICLE_DIMENSIONS[vehicleType(a.actor.van,a.actor.taxi)],ns=a.actor.axis==='ns';
+  const d=a.role==='fire'?{length:5.52,width:2.04}:a.role==='ambulance'?{length:5.46,width:1.98}:VEHICLE_DIMENSIONS[vehicleType(a.actor.van,a.actor.taxi)],ns=a.actor.axis==='ns';
   return {...a,r:0,w:(ns?d.width:d.length)/2,h:(ns?d.length:d.width)/2};
  });
  for(const o of s.people)if(!o.streetHidden)out.push({...posedPedestrian(o,s.time),r:.33*(o.scale??1),role:'civilian',actor:o});
