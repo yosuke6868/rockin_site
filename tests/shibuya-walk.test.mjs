@@ -7,6 +7,7 @@ import {clipWalkFace,walkSoftwareSize,createSoftwareRenderer} from '../shibuya-w
 import {createWalkRenderer} from '../shibuya-walk-render.mjs';
 import {swingFocus,carDamageEffects,carStoppedByPunch,CAR_BREAK_HITS,PUNCH_BRAKE,WRECK_TIME,SWING_COOLDOWN,VEHICLE_DIMENSIONS,vehicleType,REACTION_TIME,incidentPhase,emergencyVehicles,emergencyCrewPose,hoseEffects,incidentLights} from '../shibuya-walk-world.mjs';
 import {damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh} from '../shibuya-walk-mesh.mjs';
+import {positionOn,yawWrap,pedestrianFootContacts,incidentStatus,beaconActive} from '../shibuya-walk-world.mjs';
 const tick=(s,secs)=>{for(let i=0;i<secs*30;i++)stepTraffic(s,1/30)};
 function walkTo(p,x,z){
  for(let k=0;k<3400;k++){
@@ -134,15 +135,15 @@ test('procedural city and models have finite WebGL vertices and bounded batches'
 test('eight original pedestrian silhouettes have varied fabrics and cheaper distant meshes',()=>{
  const close=[],far=[];
  for(let i=0;i<PEDESTRIAN_LOOKS;i++){
-  const a=pedestrianMesh(true,i).data,b=pedestrianMesh(false,i).data;
-  assert.ok(a.length/ VERTEX_FLOATS<9500&&b.length/VERTEX_FLOATS<1850);
-  assert.equal(a.length%(VERTEX_FLOATS*6),0);
-  assert.ok(a.every(Number.isFinite)&&b.every(Number.isFinite));
+  const a=pedestrianMesh(true,i).data,b=pedestrianMesh(false,i).data,mid=pedestrianMesh('mid',i).data;
+  assert.ok(a.length/VERTEX_FLOATS<16000&&mid.length/VERTEX_FLOATS<4450&&b.length/VERTEX_FLOATS<2200);
+  assert.ok(a.length>mid.length*3&&mid.length>b.length*1.8);
+  for(const mesh of [a,mid,b]){assert.equal(mesh.length%(VERTEX_FLOATS*6),0);assert.ok(mesh.every(Number.isFinite))}
   const part=new Set(),tiles=new Set();
   for(let k=0;k<a.length;k+=VERTEX_FLOATS){
    part.add(a[k+9]);tiles.add(Math.floor(a[k+6]*8)+8*Math.floor(a[k+7]*8));
   }
-  assert.ok(part.has(.38)&&part.has(.403)&&part.has(.415));
+  assert.ok(part.has(.31)&&part.has(.34)&&part.has(.345)&&part.has(.38)&&part.has(.403)&&part.has(.415));
   assert.ok(tiles.has(53)&&tiles.has(57)&&tiles.has(58));
   close.push(a.slice(0,VERTEX_FLOATS*6).join(','));far.push(b.slice(0,VERTEX_FLOATS*6).join(','));
  }
@@ -186,20 +187,36 @@ test('vehicle curves keep smooth paint normals, recessed wheel wells and economi
   }
  }
 });
-test('pedestrian stance keeps a foot on the ground while the other swings, and stops in reduced motion',()=>{
- const h=WALK_JOINTS.ankle,actor={onCross:false,p:0},swing=[];
- for(let i=0;i<=100;i++){
-  actor.p=(i/100)*1.01;
+test('the gait plants the heel and toe without feet sliding and keeps the swing continuous',()=>{
+ const actor={onCross:false,p:0,speed:1.45,scale:.93},swing=[],angles=[];
+ let prev;
+ for(let i=0;i<=320;i++){
+  actor.p=i*.004;
   const rig=pedestrianRig(actor,0,true,0),chains=preparePedestrianRig(rig);
-  const left=bendPedestrianYZ(h,0,.415,false,chains),right=bendPedestrianYZ(h,0,.415,true,chains);
-  assert.ok(Math.abs(Math.min(left[0],right[0])+rig.offset-h)<.019);
-  swing.push(Math.max(left[0],right[0])+rig.offset-h);
+  const sole=i=>Math.min(...[-.075,.168].map(z=>bendPedestrianYZ(.020,z,.415,i===1,chains)[0]))+rig.offset;
+  assert.ok(Math.abs(Math.min(sole(0),sole(1))-.020)<.013);
+  swing.push(Math.max(sole(0),sole(1))-.020);angles.push(...rig.ankles);
+  const contact=rig.feet.map(f=>[f.air,actor.p+f.z*actor.scale]);
+  if(prev)for(let j=0;j<2;j++)if(!contact[j][0]&&!prev[j][0])assert.ok(Math.abs(contact[j][1]-prev[j][1])<.001);
+  prev=contact;
+  assert.ok(pedestrianFootContacts({x:0,z:0,yaw:0},rig,actor.scale).length>0);
   assert.ok(rig.legs[2]>=0&&rig.legs[3]>=0&&rig.arms.every(Number.isFinite));
  }
- assert.ok(Math.max(...swing)>.095);
+ assert.ok(Math.max(...swing)>.072&&Math.min(...angles)<-.13&&Math.max(...angles)>.21);
  assert.equal(preparePedestrianRig(pedestrianRig({onCross:true,p:0},0,true,0)),null);
  assert.equal(preparePedestrianRig(pedestrianRig(actor,0,false,.2)),null);
  assert.ok(pedestrianRig(actor,0,true,.25).arms[2]<-.5);
+});
+test('walking paths round safe corners without resetting a stride at the loop seam',()=>{
+ const s=newTraffic(),actor=s.people[0],path=actor.path;
+ const corner=path.list.find((_,i)=>i>0&&path.corners[i]);assert.ok(corner);
+ const l=positionOn(path,corner.start-.06),r=positionOn(path,corner.start+.06);
+ assert.ok(Math.abs(yawWrap(l.yaw-r.yaw))<.17&&canStand(l.x,l.z)&&canStand(r.x,r.z));
+ actor.p=path.length-.017;actor.gaitDistance=800;
+ const before=posedPedestrian(actor,s.time);stepTraffic(s,.035);
+ const after=posedPedestrian(actor,s.time);
+ assert.ok(actor.p<.08&&actor.gaitDistance>800&&actor.gaitDistance<800.07);
+ assert.ok(Math.abs(yawWrap(after.yaw-before.yaw))<.30);
 });
 test('a swing knocks a person down once, then they stand, gesture angrily and resume walking',()=>{
  const s=newTraffic(),p=newWalker({x:25,z:-24,yaw:0}),path={length:8,list:[{x:25,z:-22.7,a:25,b:-14.7,d:8,start:0,yaw:0}]};
@@ -296,6 +313,33 @@ test('a wreck attracts nearby pedestrians, then police and a fire truck arrive a
   assert.ok(m.data.length>b.data.length&&[m,b,c].every(x=>x.data.length>0&&x.data.every(Number.isFinite)));
  }
 });
+test('both emergency vehicles can be damaged and destroyed without dispatching another incident',()=>{
+ const s=newTraffic(),car={lane:0,axis:'ns',sign:1,offset:-2.7,p:-13.5,speed:0,damage:{hits:2,at:0}};
+ s.held=true;s.people=[];s.cars=[car];
+ const p=newWalker({x:-.98,z:-12.1,yaw:-Math.PI/2,pitch:-.17});
+ const punch=()=>{assert.ok(beginSwing(p,s.time));tick(s,.135);return resolveSwing(p,s)};
+ assert.equal(punch(),'break');tick(s,8.8);
+ const i=s.incidents[0];
+ for(const role of ['police','fire']){
+  const a=emergencyVehicles(s).find(v=>v.role===role);assert.ok(a.arrived);
+  if(role==='fire')assert.ok(hoseEffects(a,s.time).length>0);
+  const dx=role==='fire'?-1:1;
+  p.x=a.x+dx*1.50;p.z=a.z+.19;p.yaw=-dx*Math.PI/2;p.pitch=-.18;
+  assert.equal(swingFocus(p,s)?.actor,a.actor);
+  for(let hit=1;hit<=3;hit++){
+   assert.equal(punch(),hit===3?'break':'car');
+   assert.equal(a.actor.damage.hits,hit);tick(s,.61);
+  }
+  const after=emergencyVehicles(s).find(v=>v.role===role);
+  assert.equal(after.actor,a.actor);assert.ok(after.wrecked&&after.stopped);
+  assert.deepEqual([after.x,after.z],[a.x,a.z]);
+  assert.ok(!beaconActive(after,s.time));assert.equal(emergencyCrewPose(after,s.time),null);
+  assert.ok(carDamageEffects(after.actor,s.time,true,after).some(q=>q.type==='fire'||q.type==='core'));
+  assert.equal(s.incidents.length,1);
+ }
+ assert.equal(incidentStatus(i,s.time),'interrupted');
+ assert.deepEqual(hoseEffects(emergencyVehicles(s).find(a=>a.role==='fire'),s.time),[]);
+});
 test('punches respect reach, face direction, building walls, and cars between the avatar and pedestrians',()=>{
  const s=newTraffic(),car={lane:4,axis:'ew',sign:1,offset:0,p:1,speed:0};
  const standing=(x,z)=>({path:{length:1,list:[{x,z,a:x,b:z+1,d:1,start:0,yaw:0}]},onCross:false,p:0,layer:0});
@@ -316,6 +360,8 @@ test('higher car damage changes the geometry without mutating the shared origina
  const delta=model=>model.reduce((sum,v,i)=>i%VERTEX_FLOATS<3?sum+Math.abs(v-data[i]):sum,0);
  assert.ok(delta(wreck)>delta(dent)*2);assert.ok(delta(dent)>3);
  for(const kind of ['spark','smoke'])assert.ok(carDamageParticleMesh(kind).data.every(Number.isFinite));
+ const truck=emergencyVehicleMesh('fire').data,trucks=damagedCarMesh(truck,true,3,false,true).data;
+ assert.ok(truck.some((x,i)=>i%VERTEX_FLOATS===0&&x>.93&&truck[i+1]>1.35&&x-trucks[i]>.085),'upper shutters buckle too');
 });
 test('Canvas fallback clips near faces, caps pixel work and renders the same camera',()=>{
  const near=clipWalkFace([[-1,1,1,0,0],[1,1,1,1,0],[1,-1,-1,1,1],[-1,-1,-1,0,1]]);
