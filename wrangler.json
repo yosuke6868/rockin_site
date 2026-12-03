@@ -8,6 +8,8 @@
   "version_metadata": {
     "binding": "CF_VERSION_METADATA"
   },
+  "ai": {"binding": "AI"},
+  "vars": {"SHIBUYA_NPC_AI": "on"},
   "rules": [
     {
       "type": "Data",
@@ -40,6 +42,7 @@
         "**/shibuya-client.js",
         "**/shibuya-walk-client.js",
         "**/shibuya-walk-input.mjs",
+        "**/shibuya-walk-npc-ui.mjs",
         "**/shibuya-walk-world.mjs",
         "**/shibuya-walk-mesh.mjs",
         "**/shibuya-walk-render.mjs",
@@ -84,7 +87,15 @@
       "fallthrough": true
     }
   ],
-  "previews": {},
+  "previews": {
+    "ai": {"binding": "AI"},
+    "vars": {"SHIBUYA_NPC_AI": "on"},
+    "durable_objects": {
+      "bindings": [
+        {"name": "SHIBUYA_NPC_BUDGET", "class_name": "ShibuyaNpcBudget"}
+      ]
+    }
+  },
   "durable_objects": {
     "bindings": [
       {
@@ -94,6 +105,10 @@
       {
         "name": "AQUARIUM",
         "class_name": "Aquarium"
+      },
+      {
+        "name": "SHIBUYA_NPC_BUDGET",
+        "class_name": "ShibuyaNpcBudget"
       }
     ]
   },
@@ -109,6 +124,10 @@
       "new_sqlite_classes": [
         "Aquarium"
       ]
+    },
+    {
+      "tag": "shibuya-npc-budget-v1",
+      "new_sqlite_classes": ["ShibuyaNpcBudget"]
     }
   ]
 }

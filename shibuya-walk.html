@@ -42,6 +42,15 @@
    <div id="broadcastCaption" class="broadcast-caption" hidden><strong id="broadcastLabel"></strong><span id="broadcastWords"></span></div>
    <div id="swingHand" class="swing-hand" aria-hidden="true" hidden><svg viewBox="0 0 240 208"><defs><linearGradient id="sleeve" x2="1" y2=".66" gradientUnits="objectBoundingBox"><stop stop-color="#222a38"/><stop offset=".5" stop-color="#646c7b"/><stop offset="1" stop-color="#26354c"/></linearGradient><linearGradient id="skin" x2=".51" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffd4ad"/><stop offset=".5" stop-color="#d99170"/><stop offset="1" stop-color="#80504e"/></linearGradient></defs><path d="M207 208H98l-14-63 60-47 96 48v62z" fill="url(#sleeve)"/><path d="M85 148l-10-26 55-36 21 17-51 53z" fill="#2c2b35"/><path d="M75 126L46 95c-10-11-10-23 1-30 0-12 7-19 18-19 3-11 12-17 23-11 8-8 17-6 26 3l21 24c10 12 4 25-3 32l-39 33c-6 4-13 4-18-1z" fill="url(#skin)" stroke="#774b48" stroke-width="2"/><path d="M49 65l18 16m0-34 17 22m5-31 17 19m-38 49c-3-11 4-22 13-22l18 6" fill="none" stroke="#995c51" stroke-width="2.4" stroke-linecap="round"/><path d="M101 150l57 58m-26-73 85 65" stroke="#a5b0bd" stroke-opacity=".32" fill="none" stroke-width="2"/></svg></div>
    <button class="arcade-strike" id="strike" type="button" aria-keyshortcuts="Space"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 21v-4l-3-4V8a2 2 0 0 1 2-2h1V5a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v7a6 6 0 0 1-2 5v4zM7 7v4h4m0-6v5m4-6v5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>パンチ</button>
+   <button id="npcTalk" class="npc-talk" type="button" aria-haspopup="dialog" hidden>話す</button>
+   <dialog id="npcDialog" class="npc-dialog" aria-labelledby="npcName">
+    <header><div><small id="npcRole"></small><h3 id="npcName"></h3></div><button id="npcClose" type="button" aria-label="会話を閉じる" autofocus>×</button></header>
+    <p id="npcLine" role="status" aria-live="polite"></p>
+    <small id="npcMode"></small>
+    <div id="npcTopics" role="group" aria-label="話題"></div>
+    <form id="npcForm"><input id="npcText" type="text" maxlength="80" autocomplete="off" placeholder="ひとこと話す" aria-label="NPCへのひとこと" aria-describedby="npcHint"><button type="submit">送る</button></form>
+    <small id="npcHint">会話はCloudflare AIで生成します。個人情報は入力しないでください。</small>
+   </dialog>
    <p class="walk-error" id="walkError" hidden>この環境では3D表示を開始できません。<a href="/shibuya">上からの観察モード</a>は引き続き遊べます。</p>
    <noscript><p class="walk-error">3D散策にはJavaScriptが必要です。<a href="/shibuya">渋谷の観察ページへ</a></p></noscript>
    <div class="touch-help"><div id="stick" class="walk-stick" role="group" aria-label="移動用のスティック"><i aria-hidden="true"></i><span>移動</span></div></div>
@@ -49,7 +58,7 @@
   <div class="walk-status"><div><i id="signalDot" aria-hidden="true"></i><strong id="signalName">歩行者が横断中</strong><small id="signalTip">車と人は信号に合わせて動きます。</small></div><div class="status-actions"><button id="lockView" type="button" aria-pressed="false">マウスで見回す</button><button id="resetWalk" type="button">駅前へ戻る</button></div></div>
  </section>
  <section class="walk-notes" aria-labelledby="notesTitle">
-  <div><p class="kicker">FIELD NOTES</p><h2 id="notesTitle">角を曲がってみる。</h2><p>交差点の向こうにセンター街。そこから横丁を抜けると井の頭通りとスペイン坂。駅の東側には高架下があります。</p><p class="desktop-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動。ドラッグか <kbd>←</kbd><kbd>→</kbd> で視点。<kbd>Shift</kbd> で早歩き、<kbd>Space</kbd> でパンチ。</p><p class="mobile-help">左下のスティックで移動、景色をドラッグして見回し、右下のボタンでパンチ。スマホを横に向けると、画面いっぱいで歩けます。</p><p>環境音をオンにすると、大画面の日本語放送に加えて、近くを通る宣伝カーの歌や駅前の選挙演説も聞こえます。</p></div>
+  <div><p class="kicker">FIELD NOTES</p><h2 id="notesTitle">角を曲がってみる。</h2><p>交差点の向こうにセンター街。そこから横丁を抜けると井の頭通りとスペイン坂。駅の東側には高架下があります。</p><p class="desktop-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動。ドラッグか <kbd>←</kbd><kbd>→</kbd> で視点。<kbd>Shift</kbd> で早歩き、<kbd>Space</kbd> でパンチ。</p><p class="mobile-help">左下のスティックで移動、景色をドラッグして見回し、右下のボタンでパンチ。駅前広場で「話す」が出たら近くの住人と会話できます。スマホを横に向けると、画面いっぱいで歩けます。</p><p>環境音をオンにすると、大画面の日本語放送に加えて、近くを通る宣伝カーの歌や駅前の選挙演説も聞こえます。</p></div>
   <div class="sight-list"><label class="captions-option"><input id="captionToggle" type="checkbox">放送字幕を表示</label><h3>散策スポット <span id="seenCount">0 / 7</span></h3><ol id="spots"></ol></div>
  </section>
  <p id="liveWalk" class="sr-only" aria-live="polite"></p>
