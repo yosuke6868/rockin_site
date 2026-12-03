@@ -1,6 +1,6 @@
 import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
-import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,moveWalker,newTraffic,trafficHold,stepTraffic,phaseOf,seeded,beginSwing,resolveSwing,swingTarget,SWING_TIME,SWING_COOLDOWN} from '/shibuya-walk-world.mjs';
+import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,beginSwing,resolveSwing,swingTarget,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY} from '/shibuya-walk-world.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
@@ -81,9 +81,29 @@ function updateUI(){
  $('aim').dataset.target=String(Boolean(swingTarget(player,traffic)));
 }
 function punch(){
- if(!drawScene||!beginSwing(player,traffic.time))return;
+ if(!drawScene||traffic.time-(player.crash?.at??-Infinity)<CRASH_RECOVERY||!beginSwing(player,traffic.time))return;
  $('strike').dataset.result='swing';
  styleChanged=true;wake();
+}
+function showImpact(impact){
+ write('crashTitle',(impact.car.taxi?'タクシー':impact.car.van?'バン':'車')+'と衝突');
+ write('liveWalk','車と衝突しました。車が急停止し、まもなく動けるようになります。');
+ styleChanged=true;
+ if(!snd||!sound)return;
+ const ctx=sound.ctx,t=ctx.currentTime;
+ for(const [type,start,end,duration,level] of [['triangle',92,39,.24,.12],['triangle',850,340,.34,.045]]){
+  const tone=ctx.createOscillator(),gain=ctx.createGain();tone.type=type;tone.frequency.setValueAtTime(start,t);
+  tone.frequency.exponentialRampToValueAtTime(end,t+duration);gain.gain.setValueAtTime(level,t);
+  gain.gain.exponentialRampToValueAtTime(.001,t+duration);tone.connect(gain).connect(ctx.destination);
+  tone.start(t);tone.stop(t+duration);
+ }
+}
+function animateCrash(){
+ const elapsed=traffic.time-(player.crash?.at??-Infinity),notice=$('trafficCrash'),edge=$('crashEdge');
+ notice.hidden=elapsed>=2.7;
+ if(!notice.hidden)write('crashDetail',elapsed<CRASH_RECOVERY?'車が急停止 · 体勢を立て直し中':'移動できます · 車は一時停止中');
+ edge.hidden=motion.matches||elapsed>=.56;
+ if(!edge.hidden)edge.style.opacity=String((1-elapsed/.56)*.68);
 }
 function animatePunch(now){
  const t=now-player.swingAt,hand=$('swingHand'),button=$('strike');
@@ -203,7 +223,7 @@ function clearPointer(){
 function reset(){
  const seen=player.seen;player=newWalker();player.seen=seen;
  impactAt=-Infinity;$('strike').removeAttribute('data-result');
- clearPointer();styleChanged=true;updateUI();if(mapOpen)mapView();wake();
+ clearPointer();styleChanged=true;animateCrash();updateUI();if(mapOpen)mapView();wake();
 }
 function look(dx,dy,f=.0044){
  player.yaw=yawWrap(player.yaw+dx*f);
@@ -316,8 +336,9 @@ function frame(now){
  const front=clamp(Number(keys.has('w')||keys.has('ArrowUp'))-Number(keys.has('s')||keys.has('ArrowDown'))-joyY,-1,1);
  const n=Math.max(1,Math.ceil(dt/.045));
  for(let i=0;i<n;i++){
-  stepTraffic(traffic,dt/n);
-  for(const item of moveWalker(player,stra,front,dt/n,keys.has('Shift')))spotted(item);
+  const event=stepWalkTraffic(player,traffic,stra,front,dt/n,keys.has('Shift'));
+  for(const item of event.found)spotted(item);
+  if(event.impact)showImpact(event.impact);
  }
  const result=resolveSwing(player,traffic);
  if(result){
@@ -325,6 +346,7 @@ function frame(now){
   if(result==='hit'){impactAt=traffic.time;write('liveWalk','ヒット。歩行者がよろけた。')}
  }
  animatePunch(traffic.time);
+ animateCrash();
  if(now-lastUI>115){lastUI=now;updateUI();if(snd)refreshAudio()}
  if(mapOpen&&now-lastMap>100){lastMap=now;mapView()}
  if((styleChanged||!compatMode||now-lastDraw>=36)&&clock.take(now,styleChanged)){

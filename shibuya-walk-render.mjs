@@ -1,5 +1,5 @@
-import {eyeHeight,verticalTan,terrain,phaseOf,carPose,posedPedestrian,pedestrianRig,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
-import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
+import {eyeHeight,verticalTan,terrain,phaseOf,carPose,crashHazards,crashView,posedPedestrian,pedestrianRig,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
+import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
 const vs=`
 attribute vec3 aPosition;
 attribute vec3 aColor;
@@ -245,6 +245,7 @@ export function createWalkRenderer(canvas){
  const load=mesh=>({b:buffer(g,mesh.data),count:mesh.data.length/VERTEX_FLOATS});
  const city=load(buildCityMesh()),people=Array.from({length:2},(_,lod)=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>load(pedestrianMesh(Boolean(lod),i))));
  const cars=Array.from({length:3},(_,i)=>[load(carMesh(i===1,false,i===2)),load(carMesh(i===1,true,i===2))]);
+ const hazard=Array.from({length:3},(_,i)=>load(carHazardMesh(i===1,i===2)));
  const shoeShadow=load(contactMesh()),carShadow=load(contactMesh(true));
  const lights={red:load(lampMesh('#ff757c')),green:load(lampMesh('#81f8bd')),amber:load(lampMesh('#ffd68b'))};
  const attrs=Object.values(scene.at).filter(x=>x>=0),u=scene.u,layout=[['aPosition',3,0],['aColor',3,3],['aUv',2,6],['aFlags',2,8],['aNormal',3,10]];
@@ -267,7 +268,8 @@ export function createWalkRenderer(canvas){
  }
  return (p,s,light,motion=true)=>{
   if(g.isContextLost()||!canvas.width||!canvas.height)return;
-  const y=terrain(p.x,p.z)+eyeHeight+(motion?Math.sin(p.step)*p.bob*.036:0);
+  p=crashView(p,s.time,motion);
+  const y=terrain(p.x,p.z)+eyeHeight+(p.cameraLift??0)+(motion?Math.sin(p.step)*p.bob*.036:0);
   const yaw=p.yaw,pt=p.pitch,c=Math.cos(yaw),sn=Math.sin(yaw),sp=Math.sin(pt),cp=Math.cos(pt);
   const aspect=canvas.width/canvas.height,ty=verticalTan(aspect),tx=ty*aspect;
   const reflected=light<.87&&Math.hypot(p.x,p.z)<78&&pt<1.0&&updateMirror(canvas.width,canvas.height);
@@ -314,7 +316,7 @@ export function createWalkRenderer(canvas){
   if(reflected){
    setup(mirrorTarget,mirrorWidth,mirrorHeight,true);object(city,0,0,0);
    for(const {o,a,d} of vc)if(d<46){
-    object(cars[o.taxi?2:o.van?1:0][0],a.x,terrain(a.x,a.z)+CAR_RIDE_HEIGHT,a.z,a.yaw,1,tint(o.taxi?'#d7b871':o.color));
+    drawCar(o,a,false);
    }
    const mirroredPeople=vp.filter(v=>v.d<25).sort((a,b)=>a.d-b.d).slice(0,12);
    for(const {o,a,i,rig} of mirroredPeople){
@@ -327,14 +329,16 @@ export function createWalkRenderer(canvas){
   for(const {a,d} of vc)if(d<58)object(carShadow,a.x,terrain(a.x,a.z)+.130,a.z,a.yaw);
   for(const {a,d,o} of vp)if(d<37)object(shoeShadow,a.x,terrain(a.x,a.z)+.127,a.z,a.yaw,o.scale);
   g.depthMask(true);g.disable(g.BLEND);
-  for(const {o,a,d} of vc){
-   const taxi=o.taxi;
-   object(cars[taxi?2:o.van?1:0][Number(d<25)],a.x,terrain(a.x,a.z)+CAR_RIDE_HEIGHT,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
-  }
+  for(const {o,a,d} of vc)drawCar(o,a,d<25);
   for(const {o,a,d,i,rig} of vp){
    object(people[Number(d<17)][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+.066+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
   }
   const phase=phaseOf(s);
+  function drawCar(o,a,close){
+   const type=o.taxi?2:o.van?1:0,y=terrain(a.x,a.z)+CAR_RIDE_HEIGHT;
+   object(cars[type][Number(close)],a.x,y,a.z,a.yaw,1,tint(o.taxi?'#d7b871':o.color));
+   if(crashHazards(o,s.time,motion))object(hazard[type],a.x,y,a.z,a.yaw);
+  }
   for(const a of SIGNALS)if(onScreen(a,122)){
    const az=a.face,c=Math.cos(az),sn=Math.sin(az),col=phase[a.axis];
    object(lights[col],a.x+sn*.285,col==='red'?4.83:col==='amber'?4.57:4.28,a.z+c*.285,az);

@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepTraffic,trafficHold,phaseOf,trafficPhase,carPose,personPose,terrain,verticalTan,beginSwing,resolveSwing,swingTarget,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,WALK_JOINTS,PEDESTRIAN_LOOKS} from '../shibuya-walk-world.mjs';
-import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,CAR_RIDE_HEIGHT,SIGNALS} from '../shibuya-walk-mesh.mjs';
+import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepTraffic,stepWalkTraffic,trafficHold,phaseOf,trafficPhase,carPose,carStoppedByCrash,crashHazards,crashView,CRASH_RECOVERY,CRASH_STOP,personPose,terrain,verticalTan,beginSwing,resolveSwing,swingTarget,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,WALK_JOINTS,PEDESTRIAN_LOOKS} from '../shibuya-walk-world.mjs';
+import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,carHazardMesh,CAR_RIDE_HEIGHT,SIGNALS} from '../shibuya-walk-mesh.mjs';
 import {clipWalkFace,walkSoftwareSize,createSoftwareRenderer} from '../shibuya-walk-software.mjs';
 import {createWalkRenderer} from '../shibuya-walk-render.mjs';
 const tick=(s,secs)=>{for(let i=0;i<secs*30;i++)stepTraffic(s,1/30)};
@@ -62,6 +62,62 @@ test('automatic phases avoid competing green traffic',()=>{
   if(p.walk){assert.equal(p.ns,'red');assert.equal(p.ew,'red')}
  }
  assert.equal(SIGNALS.length,4);
+});
+function crashFixture(lane=0,p=-28){
+ const s=newTraffic(),car=s.cars.find(c=>c.lane===lane);
+ s.cars=[car];s.signalTime=car.axis==='ns'?26:44;
+ car.p=p;car.speed=11;
+ const pose=carPose(car,p+(car.van?2.79:car.taxi?2.38:2.35)+.46);
+ return {s,car,player:newWalker({...pose,yaw:pose.yaw+Math.PI})};
+}
+test('a moving vehicle hits a stationary player on all four approaches and recovers afterward',()=>{
+ for(const lane of [0,2,4,6]){
+  const {s,car,player}=crashFixture(lane),x=player.x,z=player.z;
+  const follow={...car,p:car.p-8.7};s.cars.push(follow);
+  const hit=stepWalkTraffic(player,s,0,0,.055).impact;
+  assert.equal(hit?.car,car);assert.equal(car.speed,0);
+  assert.ok(car.p>-28&&car.p<-27.45);assert.ok(carStoppedByCrash(car,s.time));
+  const pop=crashView(player,s.time+.15,true),settle=crashView(player,s.time+.53,true);
+  assert.ok(pop.cameraLift>0&&settle.cameraLift<0);assert.equal(crashView(player,s.time+.15,false),player);
+  assert.ok(crashHazards(car,s.time)&&!crashHazards(car,s.time+.55)&&crashHazards(car,s.time+.55,false));
+  const stop=car.p;
+  for(let i=0;i<34;i++)assert.equal(stepWalkTraffic(player,s,0,1,.025,true).impact,null);
+  assert.ok(Math.hypot(player.x-x,player.z-z)>1.8);
+  assert.equal(car.p,stop);assert.ok(follow.p<=stop-7.3+1e-7);
+  assert.ok(s.time-hit.at<CRASH_RECOVERY);
+  const before={x:player.x,z:player.z};
+  while(s.time-hit.at<CRASH_STOP+.04)stepWalkTraffic(player,s,0,0,.035);
+  assert.ok(car.p>stop);assert.equal(crashView(player,s.time,true),player);
+  stepWalkTraffic(player,s,0,-1,.04);
+  assert.ok(Math.hypot(player.x-before.x,player.z-before.z)>.15);
+ }
+});
+test('the car sweep detects crossing paths without ghost hits at lane edges, wall blocking or track wrap',()=>{
+ const {s,car}=crashFixture();car.p=-28;
+ const near=newWalker({x:car.offset+1.46,z:-25.38,yaw:-Math.PI/2});
+ assert.equal(stepWalkTraffic(near,s,0,0,.04).impact,null);
+ assert.equal(stepWalkTraffic(near,s,0,1,.05,true).impact?.car,car);
+ const wrapped=crashFixture(0,142.9),center=newWalker({x:wrapped.car.offset,z:0,yaw:0});
+ assert.equal(stepWalkTraffic(center,wrapped.s,0,0,.055).impact,null);assert.ok(wrapped.car.p< -100);
+ const west={s:newTraffic(),car:{lane:0,axis:'ns',sign:1,p:23.5,offset:13.3,speed:11},player:newWalker({x:13.3,z:26.35,yaw:0})};
+ west.s.cars=[west.car];west.s.signalTime=27;
+ assert.ok(stepWalkTraffic(west.player,west.s,0,0,.055).impact);
+ for(let i=0;i<22;i++){
+  stepWalkTraffic(west.player,west.s,0,0,.045);
+  assert.ok(canStand(west.player.x,west.player.z));
+ }
+});
+test('a red-light queue blocks the avatar without launching or firing the hazards',()=>{
+ const {s,car}=crashFixture(0,-13.5);s.signalTime=0;car.speed=0;
+ const player=newWalker({x:car.offset+1.45,z:car.p,yaw:-Math.PI/2});
+ for(let i=0;i<20;i++)assert.equal(stepWalkTraffic(player,s,0,1,.04,true).impact,null);
+ assert.ok(player.x-car.offset>1.23);assert.equal(car.crashAt,undefined);
+ const x=player.x;stepWalkTraffic(player,s,0,-1,.04);
+ assert.ok(player.x>x+.1);
+ for(const [van,taxi] of [[false,false],[true,false],[false,true]]){
+  const lamps=carHazardMesh(van,taxi).data;
+  assert.equal(lamps.length,120*VERTEX_FLOATS);assert.ok(lamps.every(Number.isFinite));
+ }
 });
 test('procedural city and models have finite WebGL vertices and bounded batches',()=>{
  for(const m of [buildCityMesh(),carMesh(),carMesh(true),carMesh(false,true,true),pedestrianMesh()]){
