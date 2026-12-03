@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { readCutiePosts } from './cutie-posts.mjs';
 const GROUPS = ['members', 'songs'];
 const empty = () => ({members:Array(8).fill(0),songs:Array(8).fill(0)});
 export class CutieVotes extends DurableObject {
@@ -15,6 +16,13 @@ export class CutieVotes extends DurableObject {
     return {type:'snapshot',counts,revision,ack:this.ack(client)};
   }
   async fetch(request) {
+    if (new URL(request.url).pathname === '/api/cutie-posts') {
+      if (!this.pendingFeed) {
+        this.pendingFeed = readCutiePosts(this.ctx.storage, this.env.CUTIE_X_BEARER_TOKEN)
+          .finally(() => { this.pendingFeed = null; });
+      }
+      return Response.json(await this.pendingFeed, {headers: {'Cache-Control': 'public, max-age=120'}});
+    }
     if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return Response.json(this.snapshot(null),{headers:{'Cache-Control':'no-store'}});
     const [client,server]=Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
