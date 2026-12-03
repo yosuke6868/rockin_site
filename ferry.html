@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja" data-fixed-theme="harbour" data-theme="harbour">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081522">
+<title>東京湾ナイトフェリー | Mentor Desk</title>
+<meta name="description" content="レインボーブリッジ、横浜の観覧車、京浜運河の工業夜景。夜の東京湾を渡り、潮流を読みながらフェリーを接岸するシミュレータ。">
+<link rel="stylesheet" href="/experience.css">
+<link rel="stylesheet" href="/ferry.css">
+</head>
+<body>
+<!-- SHARED_HEADER -->
+<main id="ferry" class="experience experience--sim">
+<header class="experience-heading ferry-heading">
+ <div class="experience-identity"><p class="eyebrow">TOKYO BAY FERRY CLUB</p><h1>東京湾ナイトフェリー</h1><p class="experience-subtitle">街の灯りを横目に、夜の港へ。</p></div>
+ <a class="experience-switch" href="/bayshore">乗り物変更</a>
+</header>
+<section class="dispatch" aria-labelledby="routeHeading">
+ <div class="dispatch-head"><h2 id="routeHeading">航路を選ぶ</h2><div class="mode-switch" role="group" aria-label="運航モード"><button type="button" data-mode="course" aria-pressed="true">航路を走る</button><button type="button" data-mode="practice" aria-pressed="false">接岸練習</button></div></div>
+ <div class="routes" role="group" aria-label="航路">
+  <button type="button" class="route-card" data-route="odaiba" aria-label="お台場・光の海峡 入門" aria-pressed="true"><span class="route-water" aria-hidden="true"><svg viewBox="0 0 80 44" fill="none"><path d="M3 33h74M3 23h74M14 33V8m52 25V8M14 10q26 24 52 0M26 18v5m14-2v2m14-5v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 40h24m8 0h28" stroke="currentColor" opacity=".64"/></svg></span><span class="route-copy"><span class="route-wide"><strong>お台場・光の海峡</strong><small>入門 · レインボーブリッジ</small></span><span class="route-narrow"><strong>お台場</strong><small>入門 · 橋くぐり</small></span></span></button>
+  <button type="button" class="route-card" data-route="yokohama" aria-label="横浜・みなとみらい 中級" aria-pressed="false"><span class="route-water" aria-hidden="true"><svg viewBox="0 0 80 44" fill="none"><circle cx="39" cy="20" r="15" stroke="currentColor" stroke-width="2"/><path d="M39 5v30m-15-15h30M28 9l22 22m0-22L28 31m-3 10 14-21 12 21M4 41h72" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></span><span class="route-copy"><span class="route-wide"><strong>横浜・みなとみらい</strong><small>中級 · 観覧車とS字の航路</small></span><span class="route-narrow"><strong>横浜港</strong><small>中級 · S字航路</small></span></span></button>
+  <button type="button" class="route-card" data-route="keihin" aria-label="京浜運河・工業夜景 上級" aria-pressed="false"><span class="route-water" aria-hidden="true"><svg viewBox="0 0 80 44" fill="none"><path d="M12 39l8-26m20 26-8-26M8 13h62l-13-7H18m1 20h16m19-13v12m-5 0h10v8H49zM6 39h69" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="route-copy"><span class="route-wide"><strong>京浜運河・工業夜景</strong><small>上級 · クレーンと直角接岸</small></span><span class="route-narrow"><strong>京浜運河</strong><small>上級 · 直角接岸</small></span></span></button>
+ </div>
+</section>
+<div class="deck-layout">
+ <section class="bridge-deck" aria-labelledby="bridgeTitle">
+  <div class="screen-bar"><div class="screen-title"><span class="status-light" aria-hidden="true"></span><h2 id="bridgeTitle">操船席</h2><span id="shipState">待機中</span></div><div class="screen-actions" aria-label="画面と運航の操作"><button id="camera" type="button" aria-pressed="false">夜景カメラ</button><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false" disabled>一時停止</button><button id="restart" type="button">やり直す</button></div></div>
+  <div id="viewport" class="viewport">
+   <canvas id="bay" width="1060" height="600" aria-label="操船席から見える東京湾。航路の灯り、橋、港のビル群が船の動きに合わせて変わります。"></canvas>
+   <div class="view-flags"><span id="portName">お台場・光の海峡</span><span id="viewName">操船席</span></div>
+   <div id="infoTag" class="info-tag" aria-hidden="true">航路ゲート</div>
+   <button id="snapshot" class="camera-capture" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linejoin="round" d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.5"/></svg>写真を保存</button>
+   <div id="launchCard" class="launch-card">
+    <div><strong id="launchTitle">夜の海峡へ</strong><span id="launchHint">ゲートを通過し、緑の枠へ接岸。</span></div>
+    <button id="launch" type="button">出港する</button>
+   </div>
+   <div id="snapshotNote" class="snapshot-note" role="status" hidden></div>
+   <noscript><p class="no-canvas">JavaScriptを有効にすると遊べます。</p></noscript>
+  </div>
+  <dl class="instruments" aria-label="計器">
+   <div><dt>船速</dt><dd><strong id="speedReadout">0.0</strong><small>kt</small></dd></div>
+   <div><dt>船首方位</dt><dd><strong id="bearingReadout">001</strong><small>°</small></dd></div>
+   <div><dt id="rangeLabel">次のゲート</dt><dd><strong id="rangeReadout">323</strong><small>m</small></dd></div>
+   <div><dt>経過時間</dt><dd><strong id="elapsedReadout">0:00</strong></dd></div>
+  </dl>
+  <output id="frameStats" class="frame-stats" hidden>描画計測は出港後に開始</output>
+  <div class="controls-deck">
+   <div class="wheel-control" role="group" aria-label="舵">
+    <span class="control-label">操舵</span>
+    <div class="pair"><button type="button" data-hold="port" aria-label="左に舵を切る"><span aria-hidden="true">‹</span><small>左舵</small></button><button type="button" data-hold="starboard" aria-label="右に舵を切る"><span aria-hidden="true">›</span><small>右舵</small></button></div>
+   </div>
+   <div class="throttle-control" role="group" aria-label="エンジン出力">
+    <span class="control-label">エンジン出力</span>
+    <div class="telegraph"><button type="button" data-power="0" aria-pressed="false">後進</button><button type="button" data-power="1" aria-pressed="false">停止</button><button type="button" data-power="2" aria-pressed="false">微速</button><button type="button" data-power="3" aria-pressed="true">半速</button><button type="button" data-power="4" aria-pressed="false">全速</button></div>
+   </div>
+   <div class="thruster-control" role="group" aria-label="低速時の横移動">
+    <span class="control-label">横移動 <small>低速時</small></span>
+    <div class="pair"><button type="button" data-hold="slide-left" aria-label="船を左に横移動"><span aria-hidden="true">⇤</span><small>左</small></button><button type="button" data-hold="slide-right" aria-label="船を右に横移動"><span aria-hidden="true">⇥</span><small>右</small></button></div>
+   </div>
+  </div>
+ </section>
+ <aside class="navigation" aria-labelledby="chartTitle">
+  <header><div><p class="eyebrow">HARBOUR CHART</p><h2 id="chartTitle">航路図</h2></div><span title="マップの上が北">N</span></header>
+  <div class="chart-wrap"><svg id="chart" viewBox="0 0 250 292" role="img" aria-label="北が上の航路図。番号は通過ゲート、緑は船、旗は接岸枠。"></svg><span id="chartMode" class="chart-mode">COURSE</span></div>
+  <div class="next-mark">
+   <div class="compass" aria-hidden="true"><i id="needle"></i><span></span></div>
+   <div><p id="targetTitle">ゲート 1 / 3</p><p id="steerTip">ゲートの中央を目指します</p></div>
+  </div>
+  <div class="nav-details"><div><span>潮流</span><strong id="currentReadout">東 · 0.3 kt</strong></div><div><span>自己ベスト</span><strong id="bestReadout">未記録</strong></div><div><span>標準時間</span><strong id="parReadout">2:27</strong></div></div>
+  <div id="dockAssist" class="dock-assist" hidden>
+   <p>接岸チェック</p><ul><li id="dockPosition">接岸枠まで8 m以内</li><li id="dockAngle">船首のずれ14°以内</li><li id="dockSpeed">2.0 kt以下で「停止」</li></ul>
+  </div>
+ </aside>
+</div>
+<section class="arrival paper-panel" id="arrival" aria-labelledby="arrivalTitle" tabindex="-1" hidden>
+ <div class="arrival-main"><div><p class="eyebrow">ARRIVAL REPORT</p><h2 id="arrivalTitle">接岸完了</h2><p id="arrivalNote"></p></div><div class="score-round"><span id="grade">S</span><strong id="score">100</strong><small> / 100</small></div></div>
+ <dl class="arrival-stats"><div><dt>接岸位置のずれ</dt><dd id="resultOff"></dd></div><div><dt>船首方位のずれ</dt><dd id="resultAngle"></dd></div><div><dt>接触</dt><dd id="resultContact"></dd></div><div><dt>経過</dt><dd id="resultTime"></dd></div></dl>
+ <div class="arrival-actions"><button id="again" type="button">もう一度走る</button><button id="tryPractice" type="button">接岸だけ練習する</button></div>
+</section>
+<section class="paper-panel field-guide" aria-labelledby="guideTitle">
+ <div><p class="eyebrow">CAPTAIN’S NOTES</p><h2 id="guideTitle">停めるまでが、航海。</h2><p>エンジンを止めても、船はすぐには止まりません。ふ頭が見えたら微速に落とし、最後は潮の流れを読みながら、横移動でじわっと枠に寄せてください。</p></div>
+ <ol><li><strong>ゲートを順番に通過</strong><span>赤と緑のブイの間を目指します。航路図の番号も同時に更新。</span></li><li><strong>港の手前で減速</strong><span>停止は惰性で減速。踏み過ぎたら後進で強めに制動できます。</span></li><li><strong>緑の枠に合わせて停止</strong><span>船首を矢印にそろえ、2.0 kt以下でエンジンを停止。約1秒安定すると接岸完了。</span></li></ol>
+ <p class="keys-note">キーボードは ← → で操舵、↑ ↓ で出力、Q / E で横移動。P で一時停止。</p>
+</section>
+<p id="announcement" class="sr-only" aria-live="polite"></p>
+<footer class="experience-footer"><p>架空の航路・船・縮尺を使ったゲームです。記録はこのブラウザに保存されます。</p><div class="experience-footer-links"><a href="/flight">東京ナイトフライト</a><a href="/">ホームへ戻る</a></div></footer>
+</main>
+<script type="module" src="/ferry.js"></script>
+</body>
+</html>
