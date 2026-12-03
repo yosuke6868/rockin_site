@@ -113,12 +113,12 @@ test('the actual playback controller only starts local song and speech, stops aw
 });
 
 
-test('riot van opens only after arrival and deploys ten independent officers through the rear',()=>{
+test('riot van opens only after arrival and deploys twenty independent officers through the rear',()=>{
  const s=newTraffic(),p=newWalker({x:25,z:-24,yaw:0});
  s.cars=[];s.people=[];s.wanted={x:p.x,z:p.z,score:5,until:35,deployed:0};
  const deployTimes=new Map();
  let sawBoarding=false,sawPursuit=false,firstOpen=null;
- for(let i=0;i<420;i++){
+ for(let i=0;i<560;i++){
   stepTraffic(s,dt,p);
   const van=emergencyVehicles(s).find(a=>a.role==='riot');
   if(!van)continue;
@@ -136,7 +136,7 @@ test('riot van opens only after arrival and deploys ten independent officers thr
  assert.ok(Math.max(...deployTimes.values())-Math.min(...deployTimes.values())>=3.3);
  const van=emergencyVehicles(s).find(a=>a.role==='riot');
  const foot=emergencyCrewPoses(van,s.time).filter(o=>!o.exiting);
- assert.equal(foot.length,10);
+ assert.equal(foot.length,20);
  for(const [i,a] of foot.entries())for(const b of foot.slice(i+1))
   assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.37);
  const closed=emergencyVehicleMesh('riot',true),open=emergencyVehicleMesh('riot',true,true);

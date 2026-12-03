@@ -109,7 +109,7 @@ test('all 20 scenes render in WebGL and Canvas, including a pursuit whose start 
  }finally{await browser.close()}
 });
 
-test('stopped riot van visibly opens and dispatches ten officers in both renderers',async()=>{
+test('stopped riot van visibly opens and dispatches twenty officers in both renderers',async()=>{
  const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,args:['--enable-unsafe-swiftshader']});
  try{
   const page=await browser.newPage();
@@ -126,7 +126,7 @@ test('stopped riot van visibly opens and dispatches ten officers in both rendere
    const world=newTraffic(),player=newWalker({x:25,z:-24,yaw:0});
    world.cars=[];world.people=[];world.wanted={x:25,z:-24,score:5,until:35,deployed:0};
    let count=0,doorChange=null;
-   for(let i=0;i<400;i++){
+   for(let i=0;i<560;i++){
     stepTraffic(world,1/30,player);
     const van=emergencyVehicles(world).find(a=>a.role==='riot');
     if(!van)continue;
@@ -148,7 +148,7 @@ test('stopped riot van visibly opens and dispatches ten officers in both rendere
    }
    return {count,doorChange,error:g.getError()};
   });
-  assert.equal(result.count,10);
+  assert.equal(result.count,20);
   assert.deepEqual(result.doorChange,[true,true]);
   assert.equal(result.error,0);
  }finally{await browser.close()}
@@ -184,5 +184,91 @@ test('medic comes out on the sidewalk side of an ambulance parked beside a wall 
    return {side:Math.sign(medic.x-van.x),drawn:visible.map((v,i)=>v!==hidden[i]),error:g.getError()};
   });
   assert.deepEqual(result,{side:-1,drawn:[true,true],error:0});
+ }finally{await browser.close()}
+});
+
+test('a moving stretcher and its actual medic are drawn together in both renderers',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,args:['--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage();
+  await page.route(new URL('/stretcher-test-shell',base).href,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Stretcher team</title>'}));
+  await page.goto(new URL('/stretcher-test-shell',base).href);
+  const result=await page.evaluate(async()=>{
+   const [{newWalker,newTraffic,stepTraffic,beginSwing,resolveSwing,stretcherHandlePose},{createWalkRenderer},{createSoftwareRenderer}]=await Promise.all([
+    import('/shibuya-walk-world.mjs'),import('/shibuya-walk-render.mjs'),import('/shibuya-walk-software.mjs')
+   ]);
+   const canvas=()=>Object.assign(document.createElement('canvas'),{width:180,height:140});
+   const web=canvas(),soft=canvas(),g=web.getContext('webgl',{preserveDrawingBuffer:true});
+   const gpu=createWalkRenderer(web),cpu=createSoftwareRenderer(soft),pixels=new Uint8Array(180*140*4);
+   const hash=bytes=>bytes.reduce((n,v)=>(Math.imul(n,31)+v)|0,0);
+   const world=newTraffic(),player=newWalker({x:25,z:-24,yaw:0});
+   world.cars=[];world.people=[{path:{length:8,list:[{x:25,z:-23.1,a:25,b:-15.1,d:8,start:0,yaw:0}]},p:0,speed:0,layer:0,scale:1}];
+   beginSwing(player,world.time);
+   for(let i=0;i<3;i++)stepTraffic(world,1/30);
+   const hit=resolveSwing(player,world),incident=world.incidents[0],medic=incident.teams.ambulance.crew;
+   for(let i=0;i<500;i++){
+    const old=incident.rescue.cart&&{...incident.rescue.cart};
+    stepTraffic(world,1/30);
+    const cart=incident.rescue.cart;
+    if(!old||Math.hypot(cart.x-old.x,cart.z-old.z)<1e-4)continue;
+    const h=stretcherHandlePose(cart),sn=Math.sin(h.yaw),cs=Math.cos(h.yaw);
+    const px=cart.x+cs*5.5-sn*2,pz=cart.z-sn*5.5-cs*2;
+    const camera=newWalker({x:px,z:pz,yaw:Math.atan2(cart.x-px,cart.z-pz)});
+    const draw=()=>{
+     gpu(camera,world,1,false);cpu(camera,world,1,false);
+     g.readPixels(0,0,180,140,g.RGBA,g.UNSIGNED_BYTE,pixels);
+     return [hash(pixels),hash(soft.getContext('2d').getImageData(0,0,180,140).data)];
+    };
+    const shown=draw();medic.streetHidden=true;const hidden=draw();
+    return {hit,distance:Math.hypot(medic.streetPose.x-h.x,medic.streetPose.z-h.z),
+     drawn:shown.map((v,j)=>v!==hidden[j]),error:g.getError()};
+   }
+   return null;
+  });
+  assert.ok(result);
+  assert.equal(result.hit,'hit');assert.ok(result.distance<.55);
+  assert.deepEqual(result.drawn,[true,true]);assert.equal(result.error,0);
+ }finally{await browser.close()}
+});
+
+test('the rendered magician can be hit on a touch-sized viewport in both renderers',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,args:['--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await page.route(new URL('/cast-test-shell',base).href,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Street cast</title>'}));
+  await page.goto(new URL('/cast-test-shell',base).href);
+  const result=await page.evaluate(async()=>{
+   const [{newWalker,newTraffic,stepTraffic,stepWalkTraffic,beginSwing,resolveSwing},{startStreetEvent,advanceStreetEvent,streetEventActors},{createWalkRenderer},{createSoftwareRenderer}]=await Promise.all([
+    import('/shibuya-walk-world.mjs'),import('/shibuya-walk-events.mjs'),import('/shibuya-walk-render.mjs'),import('/shibuya-walk-software.mjs')
+   ]);
+   const canvas=()=>Object.assign(document.createElement('canvas'),{width:220,height:176});
+   const web=canvas(),soft=canvas(),g=web.getContext('webgl',{preserveDrawingBuffer:true});
+   const gpu=createWalkRenderer(web),cpu=createSoftwareRenderer(soft),pixels=new Uint8Array(220*176*4);
+   const world=newTraffic();
+   world.cars=[];world.people=[];
+   startStreetEvent(world,{event:'magic',pace:'quick'},'station');
+   for(let i=0;i<32;i++){stepTraffic(world,.05);advanceStreetEvent(world)}
+   const actor=streetEventActors(world).find(a=>a.role==='reveal');
+   const player=newWalker({x:actor.x,z:actor.z+1.5,yaw:Math.PI,pitch:0});
+   for(let i=0;i<22;i++)stepWalkTraffic(player,world,0,1,.05);
+   const clearance=player.z-actor.z;
+   beginSwing(player,world.time);stepTraffic(world,.054,player);
+   const hit=resolveSwing(player,world);
+   for(let i=0;i<9;i++)stepTraffic(world,.05,player);
+   const camera=newWalker({x:actor.x+2.8,z:actor.z+4,yaw:Math.atan2(-2.8,-4)});
+   const hash=bytes=>bytes.reduce((n,v)=>(Math.imul(n,31)+v)|0,0);
+   const draw=()=>{
+    gpu(camera,world,1,false);cpu(camera,world,1,false);
+    g.readPixels(0,0,220,176,g.RGBA,g.UNSIGNED_BYTE,pixels);
+    return [hash(pixels),hash(soft.getContext('2d').getImageData(0,0,220,176).data)];
+   };
+   const a=streetEventActors(world).find(a=>a.actor===actor.actor),shown=draw();
+   actor.actor.streetHidden=true;
+   const hidden=draw();
+   return {clearance,hit,tilt:a.rig.tilt,shown:shown.map((x,i)=>x!==hidden[i]),error:g.getError()};
+  });
+  assert.ok(result.clearance>=.60&&result.clearance<.68);
+  assert.equal(result.hit,'hit');assert.ok(result.tilt<-.8);
+  assert.deepEqual(result.shown,[true,true]);assert.equal(result.error,0);
  }finally{await browser.close()}
 });
