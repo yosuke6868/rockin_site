@@ -179,7 +179,7 @@ test('Worker serves the game, its browser modules and both site entry points', a
       if (!url.startsWith(root.href)) return next(url, context);
       const path = url.slice(root.href.length);
       let source;
-      if (/\.(webp|png)$/.test(path)) source = 'export default new Uint8Array();';
+      if (/\.(webp|png|mp3)$/.test(path)) source = 'export default new Uint8Array();';
       else if (url.endsWith('?worker-text')) {
         source = 'export default ' + JSON.stringify(readFileSync(new URL(url), 'utf8'));
       } else return next(url, context);

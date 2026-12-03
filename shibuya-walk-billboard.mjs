@@ -1,5 +1,5 @@
-// Fictional ad, with an original melody and procedural Japanese vocals.
-// No downloaded audio, third-party speech service or autoplay on page load.
+// Fictional broadcast with an original jingle and same-origin Japanese narration.
+// No device voices, external speech service or autoplay on page load.
 export const BILLBOARD_BUILDING='q';
 export const BILLBOARD_AUDIO_SECONDS=4.45;
 export const BILLBOARD_PERIOD=38;
@@ -13,8 +13,8 @@ export function billboardCue(time,closed=false){
  const offset=time-START_AT-cycle*BILLBOARD_PERIOD;
  if(offset<9.0)return {
   cycle,offset,frame:offset<1.65?1:offset<4.45?2:3,audible:offset<BILLBOARD_AUDIO_SECONDS,
-  program:'ad',start:4.43,voiceTrack:'ad',label:'CM · シブワーク',caption:'転職なら、シブワーク♪ 新しい仕事、見つけよう。',
-  spoken:offset>=4.43?'転職なら、シブワーク。新しい仕事、見つけよう。':null,
+  program:'ad',start:BILLBOARD_AUDIO_SECONDS,voiceTrack:'ad',label:'CM · シブワーク',caption:'転職なら、シブワーク♪ 新しい仕事、見つけよう。',
+  spoken:offset>=BILLBOARD_AUDIO_SECONDS?'転職なら、シブワーク。新しい仕事、見つけよう。':null,
  };
  if(offset>=10.1&&offset<20.4)return {
   cycle,offset,frame:4,audible:false,program:'weather',start:10.1,voiceTrack:'weather',label:'架空放送 · 天気予報',caption:weather,spoken:weather,
@@ -26,34 +26,54 @@ export function billboardCue(time,closed=false){
 }
 export const broadcastMix=Object.freeze({gain:.59,pan:0});
 
-// Prefer an installed Japanese voice. Never select a voice from another language.
-export function createBroadcastVoice(synth,Utterance){
- let current=null,played='',failed='';
- const chosen=()=>(synth?.getVoices?.()??[]).find(v=>/^ja(?:[-_]|$)/i.test(v.lang));
+export const broadcastTracks=Object.freeze({
+ ad:'/shibuya/walk-voice-ad-ja.mp3',
+ weather:'/shibuya/walk-voice-weather-ja.mp3',
+ news:'/shibuya/walk-voice-news-ja.mp3',
+ closed:'/shibuya/walk-voice-closed-ja.mp3',
+});
+
+export function createBroadcastNarrator(ctx,fetchAudio=globalThis.fetch){
+ const volume=ctx.createGain(),clips=new Map();
+ volume.gain.value=.92;volume.connect(ctx.destination);
+ let ticket=null,active=null,newsCycle=null;
  function stop(){
-  if(current&&synth){current=null;synth.cancel()}
+  ticket=null;
+  if(active){try{active.stop()}catch{}active=null}
  }
- function say(text,id){
-  const voice=chosen();
-  if(!Utterance||!voice)return false;
+ function load(track){
+  if(!clips.has(track)){
+   const ready=Promise.resolve().then(()=>fetchAudio(broadcastTracks[track]))
+    .then(res=>{if(!res.ok)throw new Error('Narration '+res.status);return res.arrayBuffer()})
+    .then(data=>ctx.decodeAudioData(data))
+    .catch(error=>{clips.delete(track);throw error});
+   clips.set(track,ready);
+  }
+  return clips.get(track);
+ }
+ function play(cue,enabled){
+  if(!enabled||!cue.spoken||!Object.hasOwn(broadcastTracks,cue.voiceTrack)){
+   stop();if(!enabled)newsCycle=null;return;
+  }
+  // Don't switch to a different version of the news in the middle of a sentence.
+  if(cue.program==='news'&&newsCycle===cue.cycle)return;
+  const key=cue.cycle+'/'+cue.voiceTrack,offset=Math.max(0,cue.offset-cue.start);
+  if(ticket?.key===key){ticket.offset=offset;return}
   stop();
-  const u=new Utterance(text);u.lang='ja-JP';u.rate=1.02;u.pitch=1.03;u.volume=.83;u.voice=voice;
-  current=u;
-  u.onend=()=>{if(current===u)current=null};
-  u.onerror=()=>{if(current===u){current=null;failed=id}};
-  try{synth.speak(u);return true}catch{current=null;return false}
+  const request={key,offset};ticket=request;
+  load(cue.voiceTrack).then(clip=>{
+   if(ticket!==request)return;
+   const seek=request.offset<.38?0:request.offset;
+   if(seek>=clip.duration)return;
+   const source=ctx.createBufferSource();
+   source.buffer=clip;source.connect(volume);
+   source.onended=()=>{if(active===source)active=null;source.disconnect()};
+   source.start(ctx.currentTime,seek);active=source;
+   if(cue.program==='news')newsCycle=cue.cycle;
+  }).catch(()=>{});
  }
- return {
-  prime(){return say('渋谷さんぽ放送局です。','station')},
-  sync(cue,enabled){
-   if(!enabled||!cue.spoken){stop();played='';return false}
-   const id=cue.cycle+'-'+cue.voiceTrack;
-   if(failed===id)return false;
-   if(played===id)return true;
-   if(say(cue.spoken,id)){played=id;return true}
-   return false;
-  },
- };
+ play.preload=()=>Promise.allSettled(Object.keys(broadcastTracks).map(load));
+ return play;
 }
 const FORMANTS={
  a:[770,1260,2670],e:[470,1850,2780],i:[315,2260,3070],
@@ -108,69 +128,6 @@ export function billboardJingle(rate=22050){
   at+=duration;
  }
  return samples;
-}
-// A small, device-independent Japanese backup. The kana timings are
-// hand-authored, so a browser without a Japanese system voice still speaks.
-const VOICE_MORA={
- ad:'te N sho ku na ra | shi bu wa a ku | a ta ra shi i shi go to | mi tsu ke yo o',
- weather:'shi bu ya sa N po no | te N ki yo ho o de su | ko no a to no ma chi wa ha re | yo ru wa su ko shi hi e ru no de | u wa gi ga a ru to a N shi N de su',
- news:'shi bu ya sa N po nyu u su de su | su ku ra N bu ru ko o sa te N de wa | o o ku no hi to ga i ki ka tte i ma su | ho ko o sha wa | a o shi N go o ma de o ma chi ku da sa i',
- closed:'shi bu ya sa N po nyu u su de su | ji ko no ta me | i chi bu no sha se N ga tsu u ko o do me de su | chi zu no a ka i shi ru shi de | ba sho o go ka ku ni N ku da sa i',
-};
-export function broadcastVoicePcm(track,rate=22050){
- const words=VOICE_MORA[track]?.split(' ')??[],parts=words.map((m,i)=>{
-  const d=m==='|'?.21:m==='N'?.12:m.length>2?.172:.147;
-  return {m,d,n:Math.ceil(d*rate),pitch:172+13*Math.sin(i*.71)+5*Math.cos(i*1.4)};
- });
- const audio=new Float32Array(parts.reduce((n,w)=>n+w.n,0));
- let cursor=0,random=3472,phase=0,old=0;
- for(const {m,d,n,pitch} of parts){
-  if(m==='|'){cursor+=n;continue}
-  const v=m.at(-1),on=m.slice(0,-1),fm=FORMANTS[v],nasal=v==='N'||on==='n'||on==='m';
-  const sibilant=/[shfz]|^ch|^ts/.test(on),head=sibilant?.048:on?.033:.01;
-  const weights=[];let total=0;
-  for(let k=1;k*pitch<3900&&k*pitch<.44*rate;k++){
-   const tone=pitch*k,res=(j,b)=>Math.exp(-.5*((tone-fm[j])/b)**2);
-   const w=(.15+(nasal?2.9:3.7)*res(0,120)+2.1*res(1,158)+.96*res(2,221))/k**.80;
-   weights.push(w);total+=w;
-  }
-  for(let j=0;j<n;j++){
-   const t=j/rate,voice=clamp((t-head*.67)/.027,0,1)*Math.max(0,fade(t,.016,.036,d));
-   phase=(phase+TAU*pitch*(1-.043*t/d)/rate)%TAU;
-   let harmonics=0;
-   for(let k=0;k<weights.length;k++)harmonics+=weights[k]*Math.sin((k+1)*phase-.15*k);
-   random=(Math.imul(random,1664525)+1013904223)>>>0;
-   const next=random/2147483648-1,noise=next-old*.69;old=next;
-   const consonant=t<head&&on?Math.sin(PI*t/head)*(sibilant?.105:nasal?.012:.060)*noise:0;
-   audio[cursor+j]=.49*voice*harmonics/(total||1)+consonant;
-  }
-  cursor+=n;
- }
- return audio;
-}
-export function createBroadcastFallback(ctx){
- const voice=ctx.createGain(),buffers=new Map();voice.gain.value=.73;voice.connect(ctx.destination);
- let active=null,id=null;
- function stop(){
-  if(active){try{active.stop()}catch{}active=null}
- }
- return (cue,enabled)=>{
-  if(!enabled||!cue.spoken){stop();id=null;return}
-  const key=cue.cycle+'-'+cue.voiceTrack;
-  if(id===key)return;
-  stop();id=key;
-  if(!buffers.has(cue.voiceTrack)){
-   const rate=22050,pcm=broadcastVoicePcm(cue.voiceTrack,rate);
-   if(!pcm.length)return;
-   const buffer=ctx.createBuffer(1,pcm.length,rate);buffer.getChannelData(0).set(pcm);
-   buffers.set(cue.voiceTrack,buffer);
-  }
-  const buffer=buffers.get(cue.voiceTrack),offset=cue.offset-cue.start;
-  if(offset>=buffer.duration)return;
-  const source=ctx.createBufferSource();source.buffer=buffer;source.connect(voice);
-  source.onended=()=>{if(active===source)active=null;source.disconnect()};
-  source.start(ctx.currentTime,Math.max(0,offset));active=source;
- };
 }
 export function createBillboardSpeaker(ctx,destination=ctx.destination){
  const rate=22050,pcm=billboardJingle(rate),clip=ctx.createBuffer(1,pcm.length,rate);

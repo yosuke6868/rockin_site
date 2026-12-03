@@ -3,3 +3,14 @@
 - `street-surfaces.webp` packs resized, color-adjusted diffuse textures from [Asphalt Track](https://polyhaven.com/a/asphalt_track) and [Concrete Pavers](https://polyhaven.com/a/concrete_pavers), distributed by Poly Haven under its [CC0 asset license](https://polyhaven.com/license).
 - `walk-icon.png` is an original icon for this site.
 - Both assets are served from the site's own Worker. There are no third-party image requests on the walk.
+
+
+## Japanese announcements
+
+`walk-voice-*-ja.mp3` are original fictional announcements rendered for this
+project using [Kokoro-82M v1.0](https://huggingface.co/hexgrad/Kokoro-82M) (Apache
+2.0 model), its `jf_alpha` voice, and [Misaki](https://github.com/hexgrad/misaki)
+for Japanese pronunciation. Only the rendered audio is shipped. To regenerate,
+use [the build script](../scripts/generate-shibuya-narration.py) with Kokoro v1.0's
+[`model_quantized.onnx` and `jf_alpha.bin`](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)
+as `model.onnx` and `jf_alpha.bin`, plus the upstream Kokoro `config.json`.
