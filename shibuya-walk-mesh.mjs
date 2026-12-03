@@ -95,6 +95,24 @@ export function makeAtlas(doc){
   text('FICTIONAL AD / 架空CM',64,120,6.1,'#e3cfdf');
   for(let y=0;y<128;y+=3)fill(0,y,128,.36,'#130c1d26');
  });
+ cell(19,()=>{
+  const bg=gradient(0,1,55,['#18447a','#297fa5','#8cd1d4']);
+  fill(0,0,128,128,bg);fill(0,92,128,36,'#15355a');
+  g.beginPath();g.arc(101,40,18,0,2*Math.PI);g.fillStyle='#ffdf8d';g.fill();
+  for(let j=0;j<8;j++){
+   g.beginPath();const a=j*Math.PI/4;g.moveTo(101+Math.cos(a)*23,40+Math.sin(a)*23);
+   g.lineTo(101+Math.cos(a)*29,40+Math.sin(a)*29);g.strokeStyle='#fff1b7';g.lineWidth=2;g.stroke();
+  }
+  text('天気予報',47,43,20,'#edfaff');text('今夜は晴れ',60,75,16,'#f2fbff');
+  text('SHIBUYA WEATHER',64,105,10,'#b4f0f2');text('渋谷さんぽ · 架空放送',64,120,7,'#d1ecec');
+ });
+ cell(40,()=>{
+  fill(0,0,128,128,gradient(0,0,92,['#242b60','#45539a','#7f66a8']));
+  for(let j=0;j<9;j++)fill(j*16,25+(j%3)*8,10,74-(j%3)*8,'#bdcbe73d');
+  fill(0,87,128,41,'#18284b');fill(0,87,128,3,'#e98077');
+  text('街のニュース',64,55,20,'#f5f8fe');text('スクランブル交差点',64,75,10,'#f2d3dc');
+  text('SHIBUYA NEWS',64,104,10,'#f1cdbf');text('渋谷さんぽ · 架空放送',64,120,7,'#d3d8ed');
+ });
  for(const [i,name] of SIGNS.entries())cell(i+20,()=>{
   const accent=COLORS[i%COLORS.length],bg=['#1e2854','#4b2f59','#31466a','#244761'][i%4];
   fill(0,0,128,128,gradient(0,0,37,[bg,'#172b45',bg]));
@@ -304,7 +322,7 @@ const AD_SCREEN=screenBounds(DISTRICT.buildings.find(b=>b.id===BILLBOARD_BUILDIN
 export const billboardPosition={x:AD_SCREEN.x+AD_SCREEN.w*.5,y:AD_SCREEN.y+AD_SCREEN.h*.5,z:AD_SCREEN.z};
 export function billboardMesh(frame){
  const m=new Mesh(),{x,y,z,w,h}=AD_SCREEN;
- m.wallZ(x,z-.015,y,w,h,15+frame,2.32,3,false,'#fff1ef');
+ m.wallZ(x,z-.015,y,w,h,[0,16,17,18,19,40][frame],2.32,3,false,'#fff1ef');
  return m;
 }
 function geometry(m,b,distant=false){
@@ -1289,6 +1307,23 @@ export function emergencyCrewMesh(role,close=true){
   ribbon(m,[-.145,1.239,.123],[-.154,1.307,.105],.009,'#202932',{kind:.31});
   tailored(m,[[.805,.203*l.build,.133],[.850,.206*l.build,.140]],close?18:12,'#212936',{...weave,detail:false});
  }
+ return m;
+}
+export function stretcherMesh(){
+ const m=new Mesh(),alloy={kind:5.23,em:.20};
+ coachPanel(m,[0,.713,0],[.57,.18,1.60],[.084,.076,.13],'#607e88',{em:.19},2);
+ coachPanel(m,[0,.769,0],[.52,.12,1.53],[.075,.051,.15],'#4c8991',{em:.20},2);
+ coachPanel(m,[0,.817,.504],[.47,.106,.41],[.083,.046,.102],'#d2dcd8',{em:.23},2);
+ for(const s of [-1,1]){
+  coachPanel(m,[s*.314,.77,0],[.064,.064,1.69],[.030,.028,.032],'#c1cbd0',alloy);
+  coachPanel(m,[s*.292,.617,0],[.069,.076,1.38],[.031,.033,.042],'#bdc8c9',alloy);
+  for(const z of [-.50,.50]){
+   coachPanel(m,[s*.25,.38,z],[.073,.51,.073],[.029,.029,.033],'#b2bfc3',alloy);
+   oval(m,s*.278,.111,z,.045,.108,.104,'#28313c',{sides:14,rows:6,kind:5.42,em:.14});
+   oval(m,s*.312,.11,z,.014,.052,.053,'#a4b2ba',{sides:10,rows:4,kind:5.23,em:.15});
+  }
+ }
+ for(const z of [-.78,.78])coachPanel(m,[0,.72,z],[.64,.074,.072],[.033,.035,.034],'#c1cbd0',alloy);
  return m;
 }
 export function fireNozzleMesh(){

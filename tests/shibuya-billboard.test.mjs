@@ -1,15 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {BILLBOARD_AUDIO_SECONDS,BILLBOARD_PERIOD,billboardCue,billboardMix,billboardJingle,createBillboardSpeaker} from '../shibuya-walk-billboard.mjs';
+import {BILLBOARD_AUDIO_SECONDS,BILLBOARD_PERIOD,billboardCue,broadcastMix,billboardJingle,createBillboardSpeaker,createBroadcastVoice,broadcastVoicePcm} from '../shibuya-walk-billboard.mjs';
 import {billboardMesh,billboardPosition,emergencyVehicleMesh,emergencyCrewMesh,VERTEX_FLOATS as V} from '../shibuya-walk-mesh.mjs';
 
 test('the large sign has a timed three-frame ad and a longer quiet period',()=>{
- assert.deepEqual([0,2,3.64,3.66,6.44,6.46,9].map(t=>billboardCue(t).frame),[0,1,1,2,2,3,0]);
+ assert.deepEqual([0,2,3.64,3.66,6.44,6.46,11.65].map(t=>billboardCue(t).frame),[0,1,1,2,2,3,0]);
  assert.equal(billboardCue(2+BILLBOARD_AUDIO_SECONDS-.01).audible,true);
  assert.equal(billboardCue(2+BILLBOARD_AUDIO_SECONDS+.01).audible,false);
  const again=billboardCue(2+BILLBOARD_PERIOD+.5);
- assert.deepEqual(again,{cycle:1,offset:.5,frame:1,audible:true});
+ assert.equal(again.cycle,1);assert.equal(again.offset,.5);assert.ok(again.audible);
  const signs=[1,2,3].map(i=>billboardMesh(i).data);
  assert.ok(signs.every(d=>d.length===6*V&&d.every(Number.isFinite)));
  assert.ok(signs.every(d=>d[2]<billboardPosition.z));
@@ -20,19 +20,14 @@ test('the large sign has a timed three-frame ad and a longer quiet period',()=>{
  for(const name of ['render','software'])assert.match(read('shibuya-walk-'+name+'.mjs'),/billboardCue\(s\.time\)\.frame/);
 });
 
-test('the voiced jingle is deterministic, bounded and favors the side with the screen',()=>{
+test('the voiced jingle is deterministic, bounded and has a map-wide fixed mix',()=>{
  const one=billboardJingle(),two=billboardJingle();
  assert.equal(one.length,Math.ceil(BILLBOARD_AUDIO_SECONDS*22050));
  assert.deepEqual(one,two);
  const rms=Math.sqrt(one.reduce((sum,x)=>sum+x*x,0)/one.length);
  const peak=one.reduce((m,x)=>Math.max(m,Math.abs(x)),0);
  assert.ok(rms>.05&&rms<.25&&peak<.75);
- const {x,z}=billboardPosition;
- const near=billboardMix(x-6,z-10,0,billboardPosition),far=billboardMix(x-30,z-43,0,billboardPosition);
- assert.ok(near.gain>far.gain&&far.gain>0&&near.pan>0);
- assert.ok(billboardMix(x+6,z-10,0,billboardPosition).pan<0);
- assert.ok(billboardMix(x,z+6,Math.PI,billboardPosition).gain<near.gain);
- assert.equal(billboardMix(x,z-150,0,billboardPosition).gain,0);
+ assert.deepEqual(broadcastMix,{gain:.59,pan:0});
 });
 
 test('audio waits for opt-in, starts in the right part of the advert, and mutes or stops cleanly',()=>{
@@ -57,7 +52,7 @@ test('audio waits for opt-in, starts in the right part of the advert, and mutes 
  run(billboardCue(7),mix,true);
  assert.deepEqual(calls.filter(a=>a[0]==='start').at(-1),['start',7,2]);
  assert.deepEqual(calls.at(-1),['stop']);
- run(billboardCue(26),{...mix,gain:0},true);
+ run(billboardCue(2+BILLBOARD_PERIOD),{...mix,gain:0},true);
  assert.equal(calls.filter(a=>a[0]==='start').length,2);
 });
 
@@ -76,4 +71,23 @@ test('close responders have detailed individualized crew meshes and a lofted fir
  }
  const clothes=['police','fire','ambulance'].map(k=>emergencyCrewMesh(k,true).data.slice(3,6));
  assert.equal(new Set(clothes.map(a=>a.join('/'))).size,3);
+});
+
+test('weather and traffic news use Japanese speech and matching fictional subtitles',()=>{
+ const weather=billboardCue(13),news=billboardCue(26,true),calm=billboardCue(26,false);
+ assert.equal(weather.frame,4);assert.match(weather.spoken,/晴れ/);assert.equal(weather.spoken,weather.caption);
+ assert.equal(news.frame,5);assert.match(news.caption,/通行止め/);assert.doesNotMatch(calm.caption,/通行止め/);
+ assert.ok([weather,news].every(c=>c.label.includes('架空放送')));
+ const screens=[4,5].map(i=>billboardMesh(i).data);
+ assert.ok(screens.every(q=>q.length===V*6));
+ const spoken=[],ja={lang:'ja-JP',name:'日本語'},en={lang:'en-US',name:'English'};
+ const synth={getVoices:()=>[en,ja],speak:u=>spoken.push(u),cancel:()=>spoken.push('cancelled')};
+ const control=createBroadcastVoice(synth,class {constructor(text){this.text=text}});
+ control.sync(weather,false);assert.equal(spoken.length,0);
+ control.sync(weather,true);control.sync(weather,true);
+ assert.equal(spoken[0].text,weather.caption);assert.equal(spoken[0].lang,'ja-JP');assert.equal(spoken[0].voice,ja);
+ assert.equal(spoken.length,1);
+ control.sync(news,true);
+ assert.equal(spoken.at(-1).text,news.caption);
+ control.sync(news,false);assert.equal(spoken.at(-1),'cancelled');
 });

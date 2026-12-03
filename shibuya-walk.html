@@ -22,7 +22,7 @@
    <div class="toolbar">
     <div class="light-set" role="group" aria-label="街の明るさ"><button data-light="day" type="button" aria-pressed="false">昼</button><button data-light="dusk" type="button" aria-pressed="false">夕暮れ</button><button data-light="night" type="button" aria-pressed="true">夜</button></div>
     <button id="hold" type="button" aria-pressed="false">歩行者青に固定</button><button id="mapToggle" type="button" aria-controls="streetMap" aria-pressed="false">地図</button>
-    <button id="sound" title="転職CMと街の環境音" type="button" aria-pressed="false">環境音 OFF</button><button id="immerse" type="button" aria-pressed="false">没入表示</button>
+    <button id="sound" title="街頭CM・天気・ニュースと環境音" type="button" aria-pressed="false">環境音 OFF</button><button id="immerse" type="button" aria-pressed="false">没入表示</button>
    </div>
   </div>
   <div class="walk-view" id="view">
@@ -46,6 +46,8 @@
    <div id="incidentBoard" class="incident-board" hidden>
     <span aria-hidden="true">●</span><div><strong id="incidentTitle"></strong><small id="incidentDetail"></small></div>
    </div>
+   <div id="streetEncounter" class="street-encounter" hidden><strong id="streetEncounterTitle"></strong><small id="streetEncounterDetail"></small></div>
+   <div id="broadcastCaption" class="broadcast-caption" hidden><strong id="broadcastLabel"></strong><span id="broadcastWords"></span></div>
    <div id="personReaction" class="person-reaction" hidden><strong id="personReactionCopy"></strong></div>
    <div id="swingHand" class="swing-hand" aria-hidden="true" hidden><svg viewBox="0 0 240 208"><defs><linearGradient id="sleeve" x2="1" y2=".66" gradientUnits="objectBoundingBox"><stop stop-color="#222a38"/><stop offset=".5" stop-color="#646c7b"/><stop offset="1" stop-color="#26354c"/></linearGradient><linearGradient id="skin" x2=".51" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffd4ad"/><stop offset=".5" stop-color="#d99170"/><stop offset="1" stop-color="#80504e"/></linearGradient></defs><path d="M207 208H98l-14-63 60-47 96 48v62z" fill="url(#sleeve)"/><path d="M85 148l-10-26 55-36 21 17-51 53z" fill="#2c2b35"/><path d="M75 126L46 95c-10-11-10-23 1-30 0-12 7-19 18-19 3-11 12-17 23-11 8-8 17-6 26 3l21 24c10 12 4 25-3 32l-39 33c-6 4-13 4-18-1z" fill="url(#skin)" stroke="#774b48" stroke-width="2"/><path d="M49 65l18 16m0-34 17 22m5-31 17 19m-38 49c-3-11 4-22 13-22l18 6" fill="none" stroke="#995c51" stroke-width="2.4" stroke-linecap="round"/><path d="M101 150l57 58m-26-73 85 65" stroke="#a5b0bd" stroke-opacity=".32" fill="none" stroke-width="2"/></svg></div>
    <button class="arcade-strike" id="strike" type="button" aria-keyshortcuts="Space"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 21v-4l-3-4V8a2 2 0 0 1 2-2h1V5a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v7a6 6 0 0 1-2 5v4zM7 7v4h4m0-6v5m4-6v5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>パンチ</button>
@@ -56,7 +58,7 @@
   <div class="walk-status"><div><i id="signalDot" aria-hidden="true"></i><strong id="signalName">歩行者が横断中</strong><small id="signalTip">車と人は信号に合わせて動きます。</small></div><div class="status-actions"><button id="lockView" type="button" aria-pressed="false">マウスで見回す</button><button id="resetWalk" type="button">駅前へ戻る</button></div></div>
  </section>
  <section class="walk-notes" aria-labelledby="notesTitle">
-  <div><p class="kicker">FIELD NOTES</p><h2 id="notesTitle">角を曲がってみる。</h2><p>交差点の向こうにセンター街。そこから横丁を抜けると井の頭通りとスペイン坂。駅の東側には高架下があります。</p><p class="desktop-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動。ドラッグか <kbd>←</kbd><kbd>→</kbd> で視点。<kbd>Shift</kbd> で早歩き、<kbd>Space</kbd> でパンチ。</p><p class="mobile-help">左下のスティックで移動、景色をドラッグして見回し、右下のボタンでパンチ。スマホを横に向けると、画面いっぱいで歩けます。環境音をオンにすると、スクランブル交差点の大画面からCMの歌が聞こえます。</p></div>
+  <div><p class="kicker">FIELD NOTES</p><h2 id="notesTitle">角を曲がってみる。</h2><p>交差点の向こうにセンター街。そこから横丁を抜けると井の頭通りとスペイン坂。駅の東側には高架下があります。</p><p class="desktop-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動。ドラッグか <kbd>←</kbd><kbd>→</kbd> で視点。<kbd>Shift</kbd> で早歩き、<kbd>Space</kbd> でパンチ。</p><p class="mobile-help">左下のスティックで移動、景色をドラッグして見回し、右下のボタンでパンチ。スマホを横に向けると、画面いっぱいで歩けます。環境音をオンにすると、どこにいても大画面のCM・天気予報・ニュースが日本語で聞けます。</p></div>
   <div class="sight-list"><h3>散策スポット <span id="seenCount">0 / 7</span></h3><ol id="spots"></ol></div>
  </section>
  <p id="liveWalk" class="sr-only" aria-live="polite"></p>
