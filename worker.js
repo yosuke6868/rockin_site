@@ -14,6 +14,12 @@ import flightSim from './flight-sim.mjs';
 import flightWorld from './flight-world.mjs';
 import flightPerformance from './flight-performance.mjs';
 import cityFacade from './city-facade.mjs';
+import ferry from './ferry.html';
+import ferryCSS from './ferry.css';
+import ferryJS from './ferry-client.js';
+import ferrySim from './ferry-sim.mjs';
+import ferryWorld from './ferry-world.mjs';
+import ferryRender from './ferry-render.mjs';
 import train from './train.html';
 import trainCSS from './train.css';
 import trainJS from './train-client.js';
@@ -56,6 +62,14 @@ import { releaseVersion, versionBadge } from './release-version.mjs';
 const homePreviews = {
   '/home-media/bayshore.webp': homeBayshore,
   '/home-media/aquarium.webp': homeAquarium,
+};
+
+const ferryAssets = {
+  '/ferry.css': [ferryCSS, 'text/css'],
+  '/ferry.js': [ferryJS, 'text/javascript'],
+  '/ferry-sim.mjs': [ferrySim, 'text/javascript'],
+  '/ferry-world.mjs': [ferryWorld, 'text/javascript'],
+  '/ferry-render.mjs': [ferryRender, 'text/javascript'],
 };
 
 const crabAssets = {
@@ -117,6 +131,13 @@ export default {
     const flightAssets={'/flight.css':[flightCSS,'text/css'],'/flight.js':[flightJS,'text/javascript'],'/flight-sim.mjs':[flightSim,'text/javascript'],'/flight-world.mjs':[flightWorld,'text/javascript'],'/flight-performance.mjs':[flightPerformance,'text/javascript']};
     if(Object.hasOwn(flightAssets,url.pathname) && request.method==='GET'){
       const [asset,type]=flightAssets[url.pathname];
+      return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    }
+    if (['/ferry','/ferry/','/ferry.html'].includes(url.pathname) && request.method==='GET') {
+      return html(ferry,env);
+    }
+    if (Object.hasOwn(ferryAssets,url.pathname) && request.method==='GET') {
+      const [asset,type]=ferryAssets[url.pathname];
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
     if (['/train','/train/','/train.html'].includes(url.pathname) && request.method==='GET') {
