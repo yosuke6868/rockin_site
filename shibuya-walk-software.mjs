@@ -1,5 +1,5 @@
 import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,crashHazards,crashView,carDamageEffects,emergencyVehicles,visibleEmergencyCrews,riotDoorsOpen,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,pedestrianUpper,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
-import {buildCityMesh,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
+import {buildCityMesh,nearbyFacadeLamps,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
 import {streetPropsMesh} from './shibuya-street-props.mjs';
 import {streetEventActors,streetEventParticles,streetEventProps} from './shibuya-walk-events.mjs';
 import {billboardCue,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
@@ -80,7 +80,7 @@ export function createSoftwareRenderer(canvas){
  const tints=new Map();const tint=hex=>{if(!tints.has(hex))tints.set(hex,rgb(hex));return tints.get(hex)};
  const glints=new Float32Array(256);
  for(let i=0;i<256;i++)glints[i]=((Math.imul(i+87,1013904223)>>>24)/255)**9;
- let amp,amb,sr,sg,sb,cx,cy,f,fx,fy,ex,ey,ez,sn,cs,sp,cp,light,lampsOnScene=[];
+ let amp,amb,sr,sg,sb,cx,cy,f,fx,fy,ex,ey,ez,sn,cs,sp,cp,light,lampsOnScene=[],storeLights=[];
  const corners=[[],[],[],[]];
  function project(dx,dy,dz,v){
   const forward=dx*sn+dz*cs;
@@ -178,7 +178,7 @@ export function createSoftwareRenderer(canvas){
     p[0]=cx+f*a*q;p[1]=cy-f*b*q;p[2]=q;p[3]=u*q;p[4]=v*q;
     if(smooth){p[5]=polygon[j][5]*q;p[6]=polygon[j][6]*q}
    }
-   const a=q.a,k=.80*(1-Math.exp(-Math.max(0,d-12)*(.0050-.002*light)));
+   const a=q.a,k=.80*(1-Math.exp(-Math.max(0,d-12)*(.0039-.0014*light)));
    const r0=arr[a+3],g0=arr[a+4],b0=arr[a+5];
    if(q.kind===10){
     const mat={sprite:true,tr:r0,tg:g0,tb:b0};
@@ -197,6 +197,16 @@ export function createSoftwareRenderer(canvas){
    let tg=g0*(isTint?t[1]:1)*(l+.21*orange+.25*blue);
    let tb=b0*(isTint?t[2]:1)*(l+.095*orange+.38*blue+.085*dark);
    let fr=k*sr,fg=k*sg,fb=k*sb;
+   if(q.kind===2||q.kind===9||q.kind===11||q.kind===13||q.kind===14||q.kind<.43&&rig)for(const lamp of storeLights){
+    if(Math.abs(lamp.x-qx)>17||Math.abs(lamp.z-qz)>17)continue;
+    const r=lamp.strength*dark*lightAt(lamp.x,lamp.y,lamp.z);
+    tr+=r0*r*lamp.tint[0]*.66;tg+=g0*r*lamp.tint[1]*.66;tb+=b0*r*lamp.tint[2]*.66;
+    if(q.kind===2||q.kind===9){fr+=r*26*lamp.tint[0];fg+=r*26*lamp.tint[1];fb+=r*26*lamp.tint[2]}
+   }
+   if(q.kind===13||q.kind===14){
+    const spark=(q.kind===13?.18:.10)*dark;
+    tr+=r0*spark;tg+=g0*spark;tb+=b0*spark;
+   }
    for(const lamp of lampsOnScene){
     if(Math.abs(lamp.x-qx)>25||Math.abs(lamp.z-qz)>25)continue;
     const r=lamp.power*lightAt(lamp.x,lamp.red?1.98:1.3,lamp.z);
@@ -216,7 +226,7 @@ export function createSoftwareRenderer(canvas){
     fr+=a*153+b*42;fg+=a*85+b*106;fb+=a*49+b*136;
    }
    const flat=arr[a+6]<.125&&arr[a+7]<.125,wet=q.kind===2?(1-light)*.79:0;
-   const glaze=q.kind===11?7+18*(1-clamp(((ex-qx)*nX+(ey-qy)*nY+(ez-qz)*nZ)/(Math.hypot(ex-qx,ey-qy,ez-qz)||1),0,1))**2:0;
+   const glaze=q.kind===11?11+23*(1-clamp(((ex-qx)*nX+(ey-qy)*nY+(ez-qz)*nZ)/(Math.hypot(ex-qx,ey-qy,ez-qz)||1),0,1))**2:0;
    const mat={tr,tg,tb,fr,fg,fb,flat,wet,smooth,glaze,shadow:q.kind===7,seed:(q.x*17+q.z*59)|0,paint:color(255*tr+fr,255*tg+fg,255*tb+fb)};
    for(let j=1;j<polygon.length-1;j++)fillTriangle(screen[0],screen[j],screen[j+1],mat);
   }
@@ -254,6 +264,7 @@ export function createSoftwareRenderer(canvas){
   }
   p=crashView(p,s.time,motion);light=value;cx=w*.5;cy=h*.5;fy=verticalTan(w/h);fx=fy*w/h;f=cy/fy;
   sn=Math.sin(p.yaw);cs=Math.cos(p.yaw);sp=Math.sin(p.pitch);cp=Math.cos(p.pitch);
+  storeLights=light<.88?nearbyFacadeLamps(p,3):[];
   ex=p.x;ey=terrain(p.x,p.z)+eyeHeight+(p.cameraLift??0)+(motion?Math.sin(p.step)*p.bob*.036:0);ez=p.z;
   amb=.65+light*.42;amp=.78-light*.48;sr=30+125*light;sg=43+132*light;sb=60+137*light;
   depth.fill(0);sky(p);

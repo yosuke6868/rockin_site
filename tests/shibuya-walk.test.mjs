@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepTraffic,stepWalkTraffic,trafficHold,phaseOf,trafficPhase,carPose,carStoppedByCrash,crashHazards,crashView,CRASH_RECOVERY,CRASH_STOP,personPose,terrain,verticalTan,beginSwing,resolveSwing,swingTarget,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,WALK_JOINTS,PEDESTRIAN_LOOKS} from '../shibuya-walk-world.mjs';
-import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,carHazardMesh,CAR_RIDE_HEIGHT,SIGNALS} from '../shibuya-walk-mesh.mjs';
+import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,urbanFacadePlan,urbanMeshBatches,urbanBatchVisible,nearbyFacadeLamps,pedestrianMesh,carMesh,carHazardMesh,CAR_RIDE_HEIGHT,SIGNALS} from '../shibuya-walk-mesh.mjs';
 import {clipWalkFace,walkSoftwareSize,createSoftwareRenderer} from '../shibuya-walk-software.mjs';
 import {createWalkRenderer} from '../shibuya-walk-render.mjs';
 import {swingFocus,carDamageEffects,carStoppedByPunch,CAR_BREAK_HITS,PUNCH_BRAKE,INCIDENT_TIME,SWING_COOLDOWN,VEHICLE_DIMENSIONS,vehicleType,REACTION_TIME,incidentPhase,emergencyVehicles,emergencyCrewPose,hoseEffects,incidentLights} from '../shibuya-walk-world.mjs';
@@ -123,7 +123,7 @@ test('a red-light queue blocks the avatar without launching or firing the hazard
  }
 });
 test('procedural city and models have finite WebGL vertices and bounded batches',()=>{
- for(const m of [buildCityMesh(),carMesh(),carMesh(true),carMesh(false,true,true),pedestrianMesh()]){
+ for(const m of [carMesh(),carMesh(true),carMesh(false,true,true),pedestrianMesh()]){
   assert.equal(m.data.length%(VERTEX_FLOATS*3),0);
   assert.ok(m.data.length<VERTEX_FLOATS*90000);
   assert.ok(m.data.every(Number.isFinite));
@@ -131,6 +131,21 @@ test('procedural city and models have finite WebGL vertices and bounded batches'
  assert.ok(carMesh(false,false).data.length<carMesh().data.length);
  assert.ok(pedestrianMesh(false).data.length<pedestrianMesh().data.length*.4);
  assert.equal(WALK_ATLAS_SIZE,2048);
+});
+test('detail follows the walkable streets and most unrelated geometry is culled',()=>{
+ const city=buildCityMesh(),batches=urbanMeshBatches(city.data);
+ assert.ok(city.data.length<VERTEX_FLOATS*230000);
+ assert.ok(batches.every(b=>b.data.length<VERTEX_FLOATS*9000&&b.data.every(Number.isFinite)));
+ assert.equal(batches.reduce((n,b)=>n+b.data.length,0),city.data.length,'no vertices lost to chunking');
+ const center=DISTRICT.buildings.flatMap(urbanFacadePlan).filter(f=>f.road==='center');
+ assert.ok(center.length>=9&&new Set(center.map(f=>f.tile)).size>=6);
+ assert.ok(center.some(f=>f.x<-95&&f.sign===1)&&center.some(f=>f.x<-95&&f.sign===-1),'both sides of the far arcade');
+ for(const p of [{x:23,z:-21,yaw:-.7},{x:-103,z:29,yaw:-Math.PI/2},{x:75,z:27,yaw:.4}]){
+  const visible=batches.filter(b=>urbanBatchVisible(b,p.x,1.68,p.z,Math.sin(p.yaw),Math.cos(p.yaw),0,1,.65,.82));
+  const submitted=visible.reduce((n,b)=>n+b.data.length,0);
+  assert.ok(submitted>0&&submitted<city.data.length*.49);
+  assert.ok(nearbyFacadeLamps(p).length>0);
+ }
 });
 test('eight original pedestrian silhouettes have varied fabrics and cheaper distant meshes',()=>{
  const close=[],far=[];
@@ -503,6 +518,11 @@ test('wide screens preserve proportions and WebGL confines the reflection to a s
  assert.ok(calls.some(t=>t!==null)&&calls.at(-1)===null);
  assert.deepEqual(uniforms.map(([t,v])=>[t!==null,v]),[[true,0],[false,1]]);
  sizes.length=0;draw(p,s,1,true);assert.deepEqual(sizes,[[1200,560]]);
+ canvas.width=520;canvas.height=650;sizes.length=0;
+ draw(newWalker({x:-103,z:29,yaw:-Math.PI/2,pitch:.05}),s,0,true);
+ assert.deepEqual(sizes,[[177,221],[520,650]],'bounded portrait reflections also reach western backstreets');
+ canvas.width=1200;canvas.height=560;
+
  const q=newWalker({x:-1.03,z:-10.35,yaw:Math.atan2(-1.67,-3.15),pitch:-.235});
  const car={axis:'ns',p:-13.5,offset:-2.7,sign:1,color:'#6798b9'};s.cars=[car];s.people=[];
  calls.length=0;draw(q,s,1,true);const before=calls.length;
