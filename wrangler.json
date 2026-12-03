@@ -56,7 +56,6 @@
         "**/savanna-client.js",
         "**/savanna-sim.mjs",
         "**/sim-lab-client.js",
-        "**/sim-lab-home.js",
         "**/sim-lab-catalog.mjs",
         "**/sim-lab-common.mjs",
         "**/sim-lab-motion.mjs",

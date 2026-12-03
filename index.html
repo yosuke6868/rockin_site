@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="遊び心から、次の可能性を。Mentor Deskは、記録と遊びを通して小さなアイデアを育てる個人の実験ラボです。">
 <meta name="theme-color" content="#0c211c"><title>Mentor Desk | 遊び心から、次の可能性を。</title>
+<link rel="stylesheet" href="/vehicles.css">
 <style>
 :root{color-scheme:dark;--bg:#0c211c;--surface:#102b24;--card:#19372d;--ink:#eff5e8;--muted:#b2c4b7;--lime:#c5ee83;--line:#d9edd32b;--paper:#e9eee2;--paper-ink:#193b30;--art:#94c876;--art-dark:#244b39;--accent:#e5af69}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:110px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 system-ui,"Yu Gothic UI",sans-serif}h1,h2,h3,p,figure{margin:0}a{color:inherit}button{font:inherit}::selection{background:var(--lime);color:var(--bg)}.shell{width:min(100% - 80px,1008px);margin-inline:auto}.eyebrow{font-size:12px;letter-spacing:.16em;font-weight:700;line-height:1.5}.muted{color:var(--muted)}.skip{position:fixed;top:10px;left:10px;z-index:100;transform:translateY(-150%);background:var(--lime);color:var(--bg);padding:8px 16px}.skip:focus{transform:none}a:focus-visible,button:focus-visible{outline:3px solid var(--lime);outline-offset:5px}.progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;pointer-events:none;background:var(--lime);transform:scaleX(var(--read,0));transform-origin:left}
@@ -118,21 +119,10 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 
 /* Category shelves use the original cards, illustrations and fixed theme layers. */
 .projects > .shell > .project-shelf+.project-shelf{margin-block-start:clamp(28px,5vw,56px);padding-block-start:clamp(16px,3vw,28px);border-top:1px solid var(--line)}
-.entry-shelves{display:grid;gap:22px 24px}
-.entry-shelves .project-shelf{display:flex;min-width:0;flex-direction:column}
-.projects .entry-shelves .projects-grid{flex:1;grid-template-columns:minmax(0,1fr)}
-@media(min-width:801px){.entry-shelves{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.projects #animals .projects-grid{grid-template-columns:minmax(0,1fr);max-width:520px}
 .shelf-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 13px}
 .shelf-heading h3{font-size:clamp(19px,3vw,26px);line-height:1.4}
 .shelf-heading p{color:var(--muted);font-size:13px}
-.vehicle-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-.vehicle-links a{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font-size:.875rem;font-weight:750;text-decoration:none}
-.vehicle-links a:is(:hover,:focus-visible){border-color:var(--lime);outline-offset:2px}
-.vehicle-links svg{width:17px;height:17px;flex:none}
-.vehicle-links .ferry-entry{grid-column:1/-1;justify-content:flex-start;background:linear-gradient(105deg,#102f41,#205065);color:#e7f8fa}
-.vehicle-links .ferry-entry svg{color:#a5fff2}
-.vehicle-links .ferry-entry small{margin-left:auto;font-size:.72rem;color:#c0e4e9;text-align:right}
-@media(max-width:359px){.vehicle-links{grid-template-columns:1fr}}
 .projects .project-shelf .projects-grid{margin-block-start:14px}
 @media(min-width:801px){.projects .projects-grid--leisure{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .projects .project .project-visual--preview{aspect-ratio:16/9;padding:5px}
@@ -181,30 +171,6 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 @media(min-width:520px) and (max-width:800px){
  .projects .projects-grid--leisure{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-/* Play Studio showcase uses a fixed night palette, independent of the home theme. */
-.studio-announce{display:inline-flex;align-items:center;gap:7px;color:var(--lime);font-size:.83rem;font-weight:780;text-decoration:none;margin-top:11px}
-.studio-announce i,.studio-reel-head i{display:inline-block;width:6px;height:6px;background:currentColor;box-shadow:0 0 10px currentColor;border-radius:50%}
-.studio-announce:is(:hover,:focus-visible){text-decoration:underline}
-.home-studio{--preview-tone:#ffbe94;display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.24fr);gap:0;margin:0 0 clamp(18px,4vw,32px);min-height:263px;background:#142538;color:#eef5f5;overflow:hidden;border:1px solid #94bfcc5b;border-radius:13px;isolation:isolate}
-.studio-copy{padding:clamp(14px,3vw,30px);background:radial-gradient(ellipse at 10% 15%,#2d5463,#142638 81%)}
-.studio-reel-head{font-size:.7rem;color:#b3ebdc;font-weight:840;letter-spacing:.14em}
-.studio-copy h3{font-size:clamp(1.41rem,4vw,2.45rem);line-height:1.19;letter-spacing:-.045em;margin:5px 0 6px}
-.studio-copy>p:not(.studio-reel-head){color:#ccdde1;font-size:.88rem;line-height:1.5}
-.studio-copy>a{display:inline-flex;align-items:center;min-height:44px;padding:4px 10px;margin-top:10px;color:#142e34;background:#c5f1e2;border-radius:7px;font-size:.84rem;font-weight:860;text-decoration:none}
-.studio-copy>a:is(:hover,:focus-visible){background:#effff9;color:#154a46}
-.studio-links{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
-.studio-links a{display:inline-flex;align-items:center;min-height:40px;padding:3px 6px;border:1px solid #a4d6cf5f;border-radius:6px;color:#d6ecee;font-size:.71rem;font-weight:770;text-decoration:none}
-.studio-links a:is(:hover,:focus-visible){background:#427279;color:white}
-.studio-reel{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 75% 10%,#90677d,#29455c 63%,#233243)}
-.studio-reel canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.studio-reel::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#13293f98,transparent 44%);pointer-events:none}
-.studio-reel-overlay{position:absolute;z-index:1;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;align-items:end;gap:4px}
-.studio-reel-overlay>div:first-child{padding:4px 7px;background:#152838e8;border:1px solid #b9e5df6e;border-radius:5px;line-height:1.35}
-.studio-reel-overlay span,.studio-reel-overlay strong{display:block}.studio-reel-overlay span{color:var(--preview-tone);font-size:.7rem;font-weight:790}.studio-reel-overlay strong{font-size:.85rem}
-.studio-reel-controls{display:flex;gap:4px}
-.studio-reel-controls button{display:grid;place-items:center;min-width:38px;min-height:38px;color:#d4eeea;background:#18374ae0;border:1px solid #b4dfd68c;border-radius:6px;cursor:pointer;font:800 .75rem/1 system-ui,sans-serif}
-.studio-reel-controls button[aria-pressed=true]{background:var(--preview-tone);color:#192d3c}
-@media(max-width:610px){.home-studio{grid-template-columns:1fr}.studio-copy{padding:12px}.studio-reel{aspect-ratio:2.03}.studio-copy h3{font-size:1.6rem}.studio-reel-controls button{min-width:40px;min-height:40px}}
 </style>
 </head>
 <body>
@@ -228,7 +194,6 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 </a>
 <p class="intro-text">「ちょっと面白そう」を、そのままにしない。<br>作って、試して、また育てる。<br>ここは、小さな挑戦が動き出す実験ラボ。</p>
 <div class="hero-actions"><a class="text-link" href="#philosophy">私たちの理念</a><a class="cta" href="#projects">プロジェクトを見る</a></div>
-<a class="studio-announce" href="/simulators"><i aria-hidden="true"></i> 新着10本 · 街のプレイスタジオ</a>
 </div>
 <figure class="artwork" aria-label="小さなアイデアが広がっていく様子を表した、テーマで変わる立体イラスト">
 <svg viewBox="0 0 600 600" role="img" aria-labelledby="artTitle"><title id="artTitle">好奇心のかたち</title>
@@ -250,7 +215,13 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 </g></svg><figcaption class="art-caption">CURIOSITY, IN MOTION.</figcaption>
 </figure>
 </div>
-<div class="shell hero-bottom"><a class="scroll-cue" href="#philosophy">SCROLL TO EXPLORE</a><span class="muted">THINK. MAKE. PLAY. REPEAT.</span><button class="motion-toggle" id="motionToggle" type="button" aria-pressed="false">動きを止める</button></div>
+<div class="shell hero-bottom"><a class="scroll-cue" href="#vehicles">SCROLL TO EXPLORE</a><span class="muted">THINK. MAKE. PLAY. REPEAT.</span><button class="motion-toggle" id="motionToggle" type="button" aria-pressed="false">動きを止める</button></div>
+</section>
+<section class="vehicle-section shell" id="vehicles" aria-labelledby="vehicles-title">
+<p class="vehicle-kicker">SIMULATORS</p>
+<h2 id="vehicles-title">車・電車・飛行機</h2>
+<!-- VEHICLE_CARDS -->
+<a class="vehicle-secondary" href="/simulators/others">その他のシミュレータ</a>
 </section>
 <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>STAY CURIOUS <b>✳</b> MAKE SOMETHING <b>✳</b> ENJOY THE PROCESS <b>✳</b> KEEP GROWING <b>✳</b></span><span>STAY CURIOUS <b>✳</b> MAKE SOMETHING <b>✳</b> ENJOY THE PROCESS <b>✳</b> KEEP GROWING <b>✳</b></span></div></div>
 <section class="mission" id="philosophy" aria-labelledby="missionTitle"><div class="shell">
@@ -264,23 +235,7 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <article class="value-row reveal"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="22" cy="30" r="17"/><circle cx="38" cy="30" r="17"/><path d="M24 30h12m-6-6v12"/></g></svg><h3>成果も、失敗も共有する。</h3><p>できたことだけでなく、迷った道も残す。<br>ひとつの発見を、誰かの次の一歩にしよう。</p></article>
 </section>
 <section class="projects" id="projects" tabindex="-1" aria-labelledby="projectsTitle"><div class="shell"><div class="section-kicker reveal"><span class="eyebrow">OUR PROJECTS</span><span>ここで生まれたもの</span></div><div class="section-top reveal"><h2 id="projectsTitle">知るだけでなく、<br>触ってみよう。</h2><p>記録することも、遊ぶことも、ひとつの実験。<br>気になったプロジェクトから、どうぞ。</p></div>
-<section class="home-studio" id="homeStudio" aria-labelledby="homeStudioTitle">
-<div class="studio-copy"><p class="studio-reel-head"><i aria-hidden="true"></i> &nbsp; PLAY STUDIO · 新着10本</p><h3 id="homeStudioTitle">街のプレイスタジオ</h3><p>深夜バスに乗る。港のゲートを開ける。山の上で星を追う。街のあちこちに、遊べる仕事を増やしました。</p><a href="/simulators">体験を選ぶ</a>
-<nav class="studio-links" aria-label="新着の体験を分類で探す"><a href="/simulators#drive">シミュレータ</a><a href="/simulators#operate">管制室</a><a href="/simulators#play">ミニゲーム</a><a href="/simulators#study">観察・実験</a></nav></div>
-<div class="studio-reel"><canvas id="homePreview" width="780" height="420" aria-hidden="true"></canvas><div class="studio-reel-overlay"><div><span id="homePreviewCategory">管制室</span><strong id="homePreviewTitle">港のガントリークレーン</strong></div><div class="studio-reel-controls" aria-label="プレビュー選択"><button type="button" aria-label="港のクレーンのプレビュー" aria-pressed="true">01</button><button type="button" aria-label="熱気球のプレビュー" aria-pressed="false">02</button><button type="button" aria-label="天文台のプレビュー" aria-pressed="false">03</button></div></div></div>
-</section>
-<div class="project-shelf entry-shelves" id="experiences" tabindex="-1" role="group" aria-label="体験">
-<section class="project-shelf" id="vehicles" aria-labelledby="vehicles-title">
-<div class="shelf-heading"><h3 id="vehicles-title">乗り物コーナー</h3><p>首都高、電車、空と海から街を眺める。</p></div>
-<div class="projects-grid">
-<a class="project reveal" href="/bayshore"><div class="project-heading"><span class="project-tag">走る</span><h4>首都高ナイトドライブ</h4></div><div class="project-visual project-visual--preview"><img src="/home-media/bayshore.webp" width="1120" height="640" loading="lazy" decoding="async" alt="湾岸線の実プレイ画面。車のテールランプが並ぶ夜の橋。"></div><div class="project-info"><p>首都高全線を夜のドライブ。大橋JCTの2周ループから、横浜ベイブリッジ、さいたま新都心まで。</p><span class="project-action">首都高を走る</span></div></a>
-</div>
-<nav class="vehicle-links" aria-label="ほかの乗り物シミュレータ">
-<a href="/train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14m-7-8v8M8 18l-2 3m10-3 2 3m-9-6h1m4 0h1"/></svg>電車運転</a>
-<a href="/flight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path stroke-linejoin="round" d="m12 3 2 1v6l7 5v2l-7-2v4l2 1v1h-8v-1l2-1v-4l-7 2v-2l7-5V4Z"/></svg>東京ナイトフライト</a>
-<a class="ferry-entry" href="/ferry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path stroke-linejoin="round" d="M3 13h18l-4 5H7l-4-5Zm4 0V8h9v5m-7-5V5h5v3M3 21q2-1.3 4 0t4 0 4 0 4 0 3-.2"/></svg><span>東京湾ナイトフェリー</span><small>夜景航路と接岸</small></a>
-</nav>
-</section>
+<div class="project-shelf" id="experiences" tabindex="-1" role="group" aria-label="体験">
 <section class="project-shelf" id="animals" aria-labelledby="animals-title">
 <div class="shelf-heading"><h3 id="animals-title">動物コーナー</h3><p>水槽から、サバンナ、渋谷へ。</p></div>
 <div class="projects-grid">
@@ -344,5 +299,4 @@ body{isolation:isolate;--home-motif-size:240px 90px}
  addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(update)},{passive:true});addEventListener('resize',update);motion();
 })();
 </script>
-<script type="module" src="/sim-lab-home.js"></script>
 </body></html>

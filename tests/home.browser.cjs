@@ -16,9 +16,8 @@ const fixedThemes = {
   '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink',
 };
 const shelves = {
-  vehicles: ['/bayshore'],
   animals: ['/aquarium'],
-  'small-plays': ['/game', '/crab', '/lab', '/travel', '/fortune'],
+  'small-plays': ['/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune'],
   annex: ['/cutie'],
 };
 let browser;
@@ -65,7 +64,7 @@ test('the Shibuya first-person card fits in the first screen and opens the walki
       if (width < 700) await card.tap();
       else await card.click();
       await page.waitForURL('**/shibuya/walk');
-      assert.equal(await page.getByRole('heading', { name: '一人称ビュー' }).isVisible(), true);
+      assert.equal(await page.getByRole('heading', { name: '渋谷さんぽ', level: 1 }).isVisible(), true);
     });
   }
 });
@@ -105,7 +104,7 @@ test('home keeps the original design and one starting card per experience group'
       }
       assert.equal(await page.locator('#animals-title').textContent(), '動物コーナー');
       assert.equal(await page.locator('#small-plays-title').textContent(), '暇つぶしコーナー');
-      assert.equal(await page.locator('a:is([href="/train"], [href="/flight"], [href="/shibuya"])').count(), 0);
+      assert.equal(await page.locator('main a:is([href="/ferry"], [href="/shibuya"], [href^="/simulators/bus"])').count(), 0);
       const actual = await page.locator('main .project-shelf a.project').evaluateAll(
         links => links.map(link => link.getAttribute('href'))
       );
@@ -113,10 +112,10 @@ test('home keeps the original design and one starting card per experience group'
       assert.equal(await page.locator('#community, #communityMenu, a[href="/coaching"], a[href="/lexicon"]').count(), 0);
       assert.equal(await page.locator('.closing, .closing-links').count(), 0);
       assert.equal(await page.getByText('少し遊んで、ひとつ気づく。', { exact: false }).count(), 0);
-      assert.equal(await page.locator('main .project-visual svg').count(), actual.length - 3);
+      assert.equal(await page.locator('main .project-visual svg').count(), actual.length - 2);
       assert.deepEqual(await page.locator('main .project-visual--preview img').evaluateAll(images =>
         images.map(img => [img.closest('a').getAttribute('href'), img.getAttribute('src')])
-      ), [['/bayshore', '/home-media/bayshore.webp'], ['/aquarium', '/home-media/aquarium.webp']]);
+      ), [['/aquarium', '/home-media/aquarium.webp']]);
       const photo = page.locator('#annex a[href="/cutie"] .project-visual--photo img');
       assert.equal(await photo.count(), 1);
       assert.equal(await photo.getAttribute('src'), 'https://asobisystem.com/wp-content/uploads/2026/02/1YY7554_s-1024x683.jpg');
@@ -126,7 +125,7 @@ test('home keeps the original design and one starting card per experience group'
       assert.ok(requests.every(path => !path.startsWith('/api/')), 'home made an API request');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       const cta = await page.locator('.hero-actions .cta').boundingBox();
-      assert.ok(cta.height >= 44 && cta.y + cta.height <= 667, `${width}px`);
+      assert.ok(cta.height >= 44 && cta.y + cta.height <= page.viewportSize().height, `${width}px`);
       assert.equal(await page.locator('.project-visual').first().evaluate(frame =>
         getComputedStyle(frame, '::before').position === 'fixed' && getComputedStyle(frame).clipPath !== 'none'
       ), true);
@@ -306,6 +305,44 @@ test('original routes and aliases remain available and themes are preserved', as
     await go('/');
     assert.equal(await theme(), 'wa', 'fixed themes must not overwrite the saved preference');
   });
+});
+
+test('home and the simulator tab highlight the same three vehicles, with extras one link away', async () => {
+  for (const width of [320, 375, 1440]) {
+    await withPage({ viewport: { width, height: 900 }, isMobile: width < 700, reducedMotion: 'reduce' }, async (page, go) => {
+      await go('/');
+      const trio = ['/bayshore', '/train', '/flight'];
+      const links = page.locator('main .vehicle-cards a');
+      const paths = () => links.evaluateAll(cards => cards.map(a => a.getAttribute('href')));
+      assert.deepEqual(await paths(), trio);
+      assert.equal(await page.locator('#homeStudio, #homePreview').count(), 0);
+      assert.ok(await page.locator('#vehicles').evaluate(vehicles =>
+        vehicles.compareDocumentPosition(document.querySelector('#philosophy')) & Node.DOCUMENT_POSITION_FOLLOWING));
+      await page.locator('#simulatorTab').click();
+      await page.waitForURL(new URL('/simulators', base).href);
+      assert.equal(await page.locator('#simulatorTab').getAttribute('aria-current'), 'page');
+      assert.deepEqual(await paths(), trio);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      for (const card of await links.all()) {
+        const box = await card.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width && box.height >= 64 && box.y + box.height <= 900);
+      }
+      assert.ok(await links.first().locator('img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+      assert.equal(await page.locator('main a[href="/ferry"], main .studio-tile').count(), 0);
+      await page.getByRole('link', { name: 'その他のシミュレータ', exact: true }).click();
+      await page.waitForURL('**/simulators/others');
+      await page.waitForSelector('#catalog .studio-tile');
+      assert.equal(await page.locator('#catalog .studio-tile').count(), 10);
+      assert.equal(await page.locator('main a[href="/ferry"]').count(), 1);
+      assert.equal(await page.locator('main .vehicle-cards').count(), 0);
+      await page.locator('#catalog a[href="/simulators/bus"]').click();
+      await page.waitForURL('**/simulators/bus');
+      await page.waitForSelector('#playStage');
+      assert.equal(await page.locator('#back').getAttribute('href'), '/simulators/others#drive');
+      await go('/simulators#drive');
+      await page.waitForURL('**/simulators/others#drive');
+    });
+  }
 });
 
 test('a single vehicle switch cycles from car to train to plane and back', async () => {

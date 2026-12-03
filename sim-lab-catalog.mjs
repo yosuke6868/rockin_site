@@ -14,10 +14,4 @@ export const SIMS=[
  {id:'greenhouse',category:'study',title:'屋上温室の環境管理',en:'ROOFTOP GREENHOUSE',spot:'朝焼けのガラス温室',goal:'3区画の水分・温度・日差しを保ち、苗を収穫レベルまで育てる。',color:'#b9f1a0',dark:'#254139',note:'灌水は押している区画だけ。雨の後の濡れすぎにも注意。暑ければ換気や遮光、冷えたら暖房。日差しを遮り続けると生育は遅くなります。',expert:'冷え込みと強い日差しが交互に来て、タンクの水も少なめです。',groups:[g('灌水',hold('water0','A区画','1'),hold('water1','B区画','2'),hold('water2','C区画','3')),g('設備',tap('fan','換気','q'),tap('shade','遮光','e'),tap('heat','暖房','Space'))]},
 ];
 export const byId=id=>SIMS.find(s=>s.id===id);
-export const CATEGORIES={drive:'シミュレータ',operate:'管制室',play:'ミニゲーム',study:'観察・実験'};
-export const LEGACY=[
- {title:'首都高湾岸線',en:'BAYSHORE NIGHT DRIVE',href:'/bayshore',info:'夜の首都高をドライブ。横浜や大黒PAへ。',color:'#aee5ff',kind:'road'},
- {title:'都市鉄道',en:'URBAN RAIL',href:'/train',info:'電車を走らせ、駅の停止位置に合わせる。',color:'#b6e5c8',kind:'train'},
- {title:'東京ナイトフライト',en:'TOKYO NIGHT FLIGHT',href:'/flight',info:'東京湾の夜景を飛び、着陸にも挑戦。',color:'#d9c8ff',kind:'air'},
- {title:'東京湾ナイトフェリー',en:'TOKYO BAY FERRY',href:'/ferry',info:'潮流と惰性を読み、お台場や横浜に接岸。',color:'#a0edec',kind:'ferry'},
-];
+export const CATEGORIES={drive:'操縦・運転',operate:'管制室',play:'ミニゲーム',study:'観察・実験'};

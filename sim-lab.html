@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1425">
-<title>街のプレイスタジオ | Mentor Desk</title>
+<title>その他のシミュレータ | Mentor Desk</title>
 <meta name="description" content="操縦、管制、ミニゲーム、観察。暮れゆく街のあちこちで、ひとつずつ違う遊びを。">
 <link rel="stylesheet" href="/experience.css">
 <link rel="stylesheet" href="/sim-lab.css">
@@ -15,8 +15,8 @@
  <section id="collection">
   <header class="studio-hero">
    <div class="hero-copy"><p class="kicker"><i></i> MENTOR DESK · PLAY STUDIO</p>
-    <h1>街の<br><em>プレイスタジオ</em></h1>
-    <p>空港の裏側から、星を追う山の上まで。<br>今日は街のどこで遊ぶ？</p>
+    <h1>その他の<br><em>シミュレータ</em></h1>
+    <p>フェリーの操船から、港の管制、山の天文台まで。</p>
     <a class="solid" href="#studio-library">体験を選ぶ</a>
    </div>
    <div class="hero-view" aria-label="スタジオの体験プレビュー"><canvas id="cover" width="980" height="530" aria-hidden="true"></canvas>
@@ -26,13 +26,17 @@
   <div class="catalog-head" id="studio-library" tabindex="-1"><div><p class="kicker">THE COLLECTION</p><h2>体験を探す</h2></div>
    <nav id="categoryLinks" class="chips" aria-label="分類へ移動"></nav>
   </div>
+  <section class="shelf" aria-labelledby="ferry-shelf">
+   <div class="shelf-title"><h3 id="ferry-shelf">夜景航路</h3></div>
+   <a class="studio-tile studio-ferry" href="/ferry"><span class="tile-copy"><small>TOKYO BAY FERRY</small><strong>東京湾ナイトフェリー</strong><span>東京湾を渡り、お台場や横浜で接岸する。</span></span></a>
+  </section>
   <div id="catalog"></div>
  </section>
  <p id="routeLoading" class="paper load-note" hidden>体験を読み込み中</p>
  <noscript><p class="paper">体験にはJavaScriptが必要です。<a href="/bayshore">首都高へ</a> · <a href="/aquarium">水族館へ</a></p></noscript>
  <section id="playStage" hidden>
   <header class="play-head">
-   <div><a id="back" href="/simulators" class="minor">プレイスタジオ一覧</a><p id="playTag" class="kicker"></p><h1 id="playTitle"></h1><p id="playGoal"></p></div>
+   <div><a id="back" href="/simulators/others" class="minor">プレイスタジオ一覧</a><p id="playTag" class="kicker"></p><h1 id="playTitle"></h1><p id="playGoal"></p></div>
    <div class="levels" role="group" aria-label="難易度"><button type="button" id="normal" aria-pressed="true">基本</button><button type="button" id="hard" aria-pressed="false">上級</button></div>
   </header>
   <section class="machine" aria-labelledby="machineTitle">
@@ -47,7 +51,7 @@
   </section>
   <section id="result" class="paper result" hidden aria-labelledby="resultTitle" tabindex="-1">
    <div class="result-top"><div><p class="kicker">SESSION REPORT</p><h2 id="resultTitle"></h2><p id="resultNote"></p></div><div class="score-box"><strong id="grade"></strong><span id="score"></span></div></div>
-   <dl id="resultDetails" class="result-stats"></dl><div class="result-actions"><button id="retry" class="solid" type="button">もう一度</button><a id="next" class="minor" href="/simulators">次の体験</a></div>
+   <dl id="resultDetails" class="result-stats"></dl><div class="result-actions"><button id="retry" class="solid" type="button">もう一度</button><a id="next" class="minor" href="/simulators/others">次の体験</a></div>
   </section>
   <section class="paper manual" aria-labelledby="briefHeading">
    <div><p class="kicker">FIELD NOTES</p><h2 id="briefHeading">遊び方</h2></div>
@@ -56,7 +60,7 @@
   </section>
  </section>
  <p id="announce" class="sr-only" aria-live="polite"></p>
- <footer class="experience-footer"><p>架空の場所・設備を使ったブラウザ体験です。記録は端末内に保存されます。</p><div class="experience-footer-links"><a href="/simulators">体験一覧</a><a href="/">Mentor Desk ホーム</a></div></footer>
+ <footer class="experience-footer"><p>架空の場所・設備を使ったブラウザ体験です。記録は端末内に保存されます。</p><div class="experience-footer-links"><a href="/simulators/others">体験一覧</a><a href="/simulators">車・電車・飛行機</a><a href="/">Mentor Desk ホーム</a></div></footer>
 </main>
 <script type="module" src="/sim-lab.js"></script>
 </body>

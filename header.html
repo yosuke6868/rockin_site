@@ -221,7 +221,7 @@ const path=cleanPath==='/index'?'/' : cleanPath||'/';
 for(const link of header.querySelectorAll('a')){
  if(link.getAttribute('href')===path)link.setAttribute('aria-current','page');
 }
-if(['/bayshore','/train','/flight','/ferry'].includes(path)||path.startsWith('/simulators/'))document.getElementById('simulatorTab').dataset.categoryActive='';
+if(['/bayshore','/train','/flight','/ferry','/simulators'].includes(path)||path.startsWith('/simulators/'))document.getElementById('simulatorTab').dataset.categoryActive='';
 if(['/shibuya','/shibuya/walk','/savanna'].includes(path))document.getElementById('observationTab').dataset.categoryActive='';
 for(const menu of menus){
  menu.addEventListener('toggle',()=>{
