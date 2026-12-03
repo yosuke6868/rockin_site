@@ -212,6 +212,12 @@ export function stepTraffic(s,dt){
 export function carPose(o,position=o.p){
  return o.axis==='ns'?{x:o.offset,z:position*o.sign,yaw:o.sign>0?0:Math.PI}:{x:position*o.sign,z:-o.offset,yaw:o.sign>0?Math.PI/2:-Math.PI/2};
 }
+export const VEHICLE_DIMENSIONS=[
+ {length:4.63,width:1.78,height:1.44,axles:[-1.39,1.31],track:1.51},
+ {length:5.27,width:1.95,height:1.99,axles:[-1.535,1.675],track:1.67},
+ {length:4.40,width:1.70,height:1.75,axles:[-1.35,1.40],track:1.47},
+];
+export const vehicleType=(van,taxi)=>taxi?2:van?1:0;
 export const CRASH_RECOVERY=.94,CRASH_STOP=3.8;
 export const CAR_BREAK_HITS=3,WRECK_TIME=11,PUNCH_BRAKE=1.65;
 export const carStoppedByCrash=(car,time)=>car.crashAt!==undefined&&time-car.crashAt<CRASH_STOP;
@@ -230,7 +236,8 @@ export function crashView(p,time,motion){
 // so a fast approach is caught even when both move in the same frame.
 function carContact(start,goal,a,b,car,padding=.28){
  const x0=start.x-a.x,z0=start.z-a.z,dx=goal.x-b.x-x0,dz=goal.z-b.z-z0;
- const halfLength=(car.van?2.79:car.taxi?2.38:2.35)+padding,halfWidth=.95+padding;
+ const dimensions=VEHICLE_DIMENSIONS[vehicleType(car.van,car.taxi)];
+ const halfLength=dimensions.length*.5+padding,halfWidth=dimensions.width*.5+padding;
  const w=car.axis==='ns'?halfWidth:halfLength,h=car.axis==='ns'?halfLength:halfWidth;
  if(Math.abs(x0)>w+Math.abs(dx)||Math.abs(z0)>h+Math.abs(dz))return null;
  let enter=0,exit=1,nx=0,nz=0;

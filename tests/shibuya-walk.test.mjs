@@ -5,7 +5,7 @@ import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepT
 import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,carHazardMesh,CAR_RIDE_HEIGHT,SIGNALS} from '../shibuya-walk-mesh.mjs';
 import {clipWalkFace,walkSoftwareSize,createSoftwareRenderer} from '../shibuya-walk-software.mjs';
 import {createWalkRenderer} from '../shibuya-walk-render.mjs';
-import {swingFocus,carDamageEffects,carStoppedByPunch,CAR_BREAK_HITS,PUNCH_BRAKE,WRECK_TIME,SWING_COOLDOWN} from '../shibuya-walk-world.mjs';
+import {swingFocus,carDamageEffects,carStoppedByPunch,CAR_BREAK_HITS,PUNCH_BRAKE,WRECK_TIME,SWING_COOLDOWN,VEHICLE_DIMENSIONS,vehicleType} from '../shibuya-walk-world.mjs';
 import {damagedCarMesh,carDamageParticleMesh} from '../shibuya-walk-mesh.mjs';
 const tick=(s,secs)=>{for(let i=0;i<secs*30;i++)stepTraffic(s,1/30)};
 function walkTo(p,x,z){
@@ -69,7 +69,7 @@ function crashFixture(lane=0,p=-28){
  const s=newTraffic(),car=s.cars.find(c=>c.lane===lane);
  s.cars=[car];s.signalTime=car.axis==='ns'?26:44;
  car.p=p;car.speed=11;
- const pose=carPose(car,p+(car.van?2.79:car.taxi?2.38:2.35)+.46);
+ const pose=carPose(car,p+VEHICLE_DIMENSIONS[vehicleType(car.van,car.taxi)].length*.5+.46);
  return {s,car,player:newWalker({...pose,yaw:pose.yaw+Math.PI})};
 }
 test('a moving vehicle hits a stationary player on all four approaches and recovers afterward',()=>{
@@ -113,7 +113,7 @@ test('a red-light queue blocks the avatar without launching or firing the hazard
  const {s,car}=crashFixture(0,-13.5);s.signalTime=0;car.speed=0;
  const player=newWalker({x:car.offset+1.45,z:car.p,yaw:-Math.PI/2});
  for(let i=0;i<20;i++)assert.equal(stepWalkTraffic(player,s,0,1,.04,true).impact,null);
- assert.ok(player.x-car.offset>1.23);assert.equal(car.crashAt,undefined);
+ assert.ok(player.x-car.offset>VEHICLE_DIMENSIONS[vehicleType(car.van,car.taxi)].width*.5+.28);assert.equal(car.crashAt,undefined);
  const x=player.x;stepWalkTraffic(player,s,0,-1,.04);
  assert.ok(player.x>x+.1);
  for(const [van,taxi] of [[false,false],[true,false],[false,true]]){
@@ -149,8 +149,8 @@ test('eight original pedestrian silhouettes have varied fabrics and cheaper dist
  assert.equal(new Set(close).size,8);assert.equal(new Set(far).size,8);
 });
 test('vehicle curves keep smooth paint normals, recessed wheel wells and economical distant silhouettes',()=>{
- const bounds=[];
- for(const [van,taxi,axles] of [[false,false,[-1.36,1.31]],[true,false,[-1.66,1.51]],[false,true,[-1.38,1.29]]]){
+ for(const [i,{length,width,height,axles}] of VEHICLE_DIMENSIONS.entries()){
+  const van=i===1,taxi=i===2;
   for(const close of [false,true]){
    const mesh=carMesh(van,close,taxi).data,paint=[],vertices=[];
    assert.equal(mesh.length%(6*VERTEX_FLOATS),0);
@@ -160,20 +160,31 @@ test('vehicle curves keep smooth paint normals, recessed wheel wells and economi
     if(v[9]===5)paint.push(v);
    }
    for(const axle of axles){
-    const lip=paint.filter(([x,,z])=>x>.74&&Math.abs(z-axle)<.027);
+    const lip=paint.filter(([x,,z])=>x>width*.5-.12&&Math.abs(z-axle)<.027);
     assert.ok(lip.length>0&&lip.every(([,y])=>y>.64));
-    assert.ok(vertices.some(([x,y,z,,,,,,,kind])=>x>.45&&x<.69&&y<.31&&Math.abs(z-axle)<.027&&kind===5.42));
+    assert.ok(vertices.some(([x,y,z,,,,,,,kind])=>x>.45&&x<width*.5-.18&&Math.abs(y-.255)<.0001&&Math.abs(z-axle)<.027&&kind===5.42));
    }
    const hood=paint.filter(([x,y,z])=>Math.abs(x)<.01&&y<1.05&&z>1.59);
    assert.ok(new Set(hood.map(([,y])=>y.toFixed(3))).size>=(close?9:4));
    assert.ok(paint.every(v=>Math.abs(Math.hypot(...v.slice(10))-1)<.0001));
    const tyreBottom=vertices.reduce((min,v)=>Math.min(min,v[1]),1);
    assert.ok(Math.abs(tyreBottom+CAR_RIDE_HEIGHT-.032)<.002);
-   if(close)bounds.push(paint.reduce((b,v)=>[Math.max(b[0],v[1]),Math.max(b[1],v[2])],[0,0]));
+   const end=Math.max(...paint.map(v=>v[2]));
+   assert.ok(Math.abs(end-length*.5)<.06);
+   assert.ok(Math.abs(Math.max(...paint.map(v=>v[1]))+CAR_RIDE_HEIGHT-height)<.02);
+   assert.ok(paint.some(([x,y])=>x>width*.32&&y+CAR_RIDE_HEIGHT>height-.095),'full-width roof');
+   const rearGlass=vertices.filter(v=>v[9]===6&&Math.floor(v[6]*8)+8*Math.floor(v[7]*8)===59);
+   assert.ok(rearGlass.length>=(close?180:72)&&rearGlass.every(v=>v[2]<0));
+   assert.ok(Math.max(...rearGlass.map(v=>v[0]))>width*.34,'wide, separately modeled rear glass');
+   if(i===0){
+    const deck=paint.filter(([x,y,z])=>x>.34&&x<.70&&z< -1.57&&z> -2.13&&y>.80&&y<.98);
+    assert.ok(deck.length>20&&Math.max(...deck.map(v=>v[1]))-Math.min(...deck.map(v=>v[1]))<.07,'a broadly level, independent sedan trunk');
+    assert.ok(Math.min(...rearGlass.map(v=>v[2]))> -1.51,'the rear window stops before the trunk');
+   }else{
+    assert.ok(Math.min(...rearGlass.map(v=>v[2]))<-length*.44,'back glass on the tall tailgate');
+   }
   }
  }
- assert.ok(bounds[1][0]>bounds[0][0]+.3&&bounds[1][1]>bounds[0][1]+.3);
- assert.notDeepEqual(bounds[2],bounds[0]);
 });
 test('pedestrian stance keeps a foot on the ground while the other swings, and stops in reduced motion',()=>{
  const h=WALK_JOINTS.ankle,actor={onCross:false,p:0},swing=[];
