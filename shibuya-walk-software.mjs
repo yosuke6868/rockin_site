@@ -1,4 +1,4 @@
-import {eyeHeight,verticalTan,terrain,phaseOf,carPose,crashHazards,crashView,carDamageEffects,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
+import {eyeHeight,verticalTan,terrain,phaseOf,carPose,vehicleType,crashHazards,crashView,carDamageEffects,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
 import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
 
 // Same geometry and atlas as WebGL. The compatibility path has its own
@@ -210,9 +210,9 @@ export function createSoftwareRenderer(canvas){
   for(const o of s.cars){
    const a=carPose(o),taxi=o.taxi;
    if(seen(a,126)){
-    const type=taxi?2:o.van?1:0,y=terrain(a.x,a.z)+CAR_RIDE_HEIGHT;
+    const type=vehicleType(o.van,taxi),y=terrain(a.x,a.z)+CAR_RIDE_HEIGHT;
     const lod=Number((a.x-ex)**2+(a.z-ez)**2<14**2),level=o.damage?.hits??0,base=cars[type][lod];
-    const m=level?(damage[type][level*2+lod]??=prepare(damagedCarMesh(base.data,o.van,level).data)):base;
+    const m=level?(damage[type][level*2+lod]??=prepare(damagedCarMesh(base.data,o.van,level,taxi).data)):base;
     draw(m,m.quads,a.x,y,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
     if(crashHazards(o,s.time,motion)){const h=hazard[type];draw(h,h.quads,a.x,y,a.z,a.yaw)}
     if(level&&seen(a,65))for(const f of carDamageEffects(o,s.time,motion)){

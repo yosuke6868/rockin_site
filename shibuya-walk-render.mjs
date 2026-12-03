@@ -1,4 +1,4 @@
-import {eyeHeight,verticalTan,terrain,phaseOf,carPose,crashHazards,crashView,carDamageEffects,posedPedestrian,pedestrianRig,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
+import {eyeHeight,verticalTan,terrain,phaseOf,carPose,vehicleType,VEHICLE_DIMENSIONS,crashHazards,crashView,carDamageEffects,posedPedestrian,pedestrianRig,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
 import {buildCityMesh,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
 const vs=`
 attribute vec3 aPosition;
@@ -311,7 +311,7 @@ export function createWalkRenderer(canvas){
   if(light<.8){
    vc.sort((a,b)=>a.d-b.d);
    for(let i=0;i<Math.min(vc.length,4);i++){
-    const {a,o}=vc[i],x=Math.sin(a.yaw),z=Math.cos(a.yaw),r=o.van?2.80:2.32;
+    const {a,o}=vc[i],x=Math.sin(a.yaw),z=Math.cos(a.yaw),r=VEHICLE_DIMENSIONS[vehicleType(o.van,o.taxi)].length*.5;
     beams.set([a.x+r*x,a.z+r*z,x,z],i*4);
    }
   }
@@ -340,9 +340,9 @@ export function createWalkRenderer(canvas){
   }
   const phase=phaseOf(s);
   function drawCar(o,a,close){
-   const type=o.taxi?2:o.van?1:0,y=terrain(a.x,a.z)+CAR_RIDE_HEIGHT;
+   const type=vehicleType(o.van,o.taxi),y=terrain(a.x,a.z)+CAR_RIDE_HEIGHT;
    const level=o.damage?.hits??0,lod=Number(close);
-   const m=level?(damage[type][level*2+lod]??=load(damagedCarMesh(carSources[type][lod].data,o.van,level))):cars[type][lod];
+   const m=level?(damage[type][level*2+lod]??=load(damagedCarMesh(carSources[type][lod].data,o.van,level,o.taxi))):cars[type][lod];
    object(m,a.x,y,a.z,a.yaw,1,tint(o.taxi?'#d7b871':o.color));
    if(crashHazards(o,s.time,motion))object(hazard[type],a.x,y,a.z,a.yaw);
   }
