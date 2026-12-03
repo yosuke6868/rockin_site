@@ -1,6 +1,6 @@
 import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
-import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,beginSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS} from '/shibuya-walk-world.mjs';
+import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS} from '/shibuya-walk-world.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
@@ -86,13 +86,22 @@ function updateUI(){
  panel.hidden=!$('trafficCrash').hidden||(!struck&&focus?.kind!=='car');
  if(!panel.hidden){
   panel.dataset.stage=String(hits);
-  const role=(struck?.car??focus?.actor)?.role,vehicle=role==='fire'?'消防車':role==='police'?'パトカー':'車';
+  const role=(struck?.car??focus?.actor)?.role,vehicle=role==='fire'?'消防車':role==='police'?'パトカー':role==='ambulance'?'救急車':'車';
   write('carStrikeTitle',hits===CAR_BREAK_HITS?(role?vehicle+'を破壊':'車両破壊'):hits===2?'あと1発':hits===1?'ボディに命中':vehicle+'をパンチ');
-  write('carStrikeDetail',hits===CAR_BREAK_HITS?'爆発して走行不能':'ダメージ '+hits+' / '+CAR_BREAK_HITS);
+  write('carStrikeDetail',hits===CAR_BREAK_HITS?'走行不能 · 車線封鎖':'ダメージ '+hits+' / '+CAR_BREAK_HITS);
  }
  updateIncidentUI();
 }
-const STREET_ALERTS={blast:['車両が爆発！','炎上中'],dispatch:['車両炎上','警察・消防が現場へ向かっています'],police:['警察が到着','消防が接近中'],suppression:['消防が消火中','現場に放水しています'],interrupted:['消防車が破壊された','放水が止まりました'],clear:['鎮火','現場を片付けています']};
+const STREET_ALERTS={
+ blast:['車両が爆発！','炎上中 · 車線封鎖'],dispatch:['車両炎上','警察・消防が現場へ急行中'],
+ police:['警察が到着','消防が接近中'],suppression:['消防が消火中','現場に放水中 · 車線封鎖'],
+ crewDown:['消防隊員が転倒','放水が止まりました'],interrupted:['消防車が破壊された','放水が止まりました'],
+ clear:['鎮火 · 通行止め','残骸とバリケードが残っています'],
+ crashDispatch:['交通事故','見物人が集まり、警察と救急車が急行中'],crashOnSite:['事故現場に到着','救急隊が対応中'],
+ medicalDispatch:['負傷者の通報','警察と救急車が急行中'],medicalOnSite:['救急車が到着','救急隊が現場に到着'],
+ closed:['通行止め','残骸で車線が封鎖されています'],
+};
+const crewName=role=>role==='police'?'警察官':role==='fire'?'消防士':role==='ambulance'?'救急隊員':'歩行者';
 function updateIncidentUI(){
  const board=$('incidentBoard'),reaction=$('personReaction');
  let near=null,dist=38;
@@ -100,9 +109,10 @@ function updateIncidentUI(){
   const d=Math.hypot(a.x-player.x,a.z-player.z);
   if(d<dist){dist=d;near=a}
  }
- board.hidden=!near;
- if(near){
-  const phase=incidentStatus(near,traffic.time),[head,copy]=STREET_ALERTS[phase],tag=near.at+':'+phase;
+ const closed=!near&&traffic.roadblocks.find(a=>Math.hypot(a.x-player.x,a.z-player.z)<26);
+ board.hidden=!near&&!closed;
+ if(near||closed){
+  const phase=near?incidentStatus(near,traffic.time):'closed',[head,copy]=STREET_ALERTS[phase],tag=(near??closed).at+':'+phase;
   board.dataset.phase=phase;
   write('incidentTitle',head);write('incidentDetail',copy);
   if(tag!==lastIncidentNotice){lastIncidentNotice=tag;write('liveWalk',head+(head.endsWith('！')?'':'。')+copy+'。')}
@@ -110,9 +120,9 @@ function updateIncidentUI(){
  const hit=player.personStrike,t=traffic.time-(hit?.at??-Infinity);
  reaction.hidden=t>=3.62||!$('trafficCrash').hidden;
  if(!reaction.hidden){
-  write('personReactionCopy',t<.92?'歩行者が転倒':t<1.49?'起き上がり中':'「何すんだよ！」');
+  write('personReactionCopy',t<.92?crewName(hit.actor.crewRole)+'が転倒':t<1.49?'起き上がり中':'「何すんだよ！」');
   reaction.dataset.angry=String(t>=1.49);
-  if(t>=1.49&&lastAngryAt!==hit.at){lastAngryAt=hit.at;write('liveWalk','歩行者が立ち上がって怒っています。')}
+  if(t>=1.49&&lastAngryAt!==hit.at){lastAngryAt=hit.at;write('liveWalk',crewName(hit.actor.crewRole)+'が立ち上がって怒っています。')}
  }
  if(snd&&near&&traffic.time-lastSiren>.96){
   const moving=emergencyVehicles(traffic).filter(o=>!o.arrived&&!o.stopped).reduce((d,o)=>Math.min(d,Math.hypot(o.x-player.x,o.z-player.z)),34);
@@ -123,8 +133,8 @@ function updateIncidentUI(){
  }
 }
 function punch(){
- if(!drawScene||traffic.time-(player.crash?.at??-Infinity)<CRASH_RECOVERY||!beginSwing(player,traffic.time))return;
- $('strike').dataset.result='swing';
+ if(!drawScene||traffic.time-(player.crash?.at??-Infinity)<CRASH_RECOVERY)return;
+ if(queueSwing(player,traffic.time))$('strike').dataset.result='swing';
  styleChanged=true;wake();
 }
 function showImpact(impact){
@@ -155,7 +165,7 @@ function animatePunch(now){
  const active=t<SWING_TIME;
  hand.hidden=!active||motion.matches;
  if(!hand.hidden){
-  const reach=t<.12?Math.sin(Math.PI*t/.24):Math.max(0,1-(t-.12)/.24)**1.65;
+  const u=t/SWING_TIME,reach=u<.34?Math.sin(Math.PI*u/.68):Math.max(0,(1-u)/.66)**1.65;
   hand.style.setProperty('--reach',reach);
   hand.style.setProperty('--hand-light',.67+lightValues[light]*.29);
  }
@@ -183,9 +193,15 @@ function mapView(){
   g.fillStyle=player.seen.has(s.id)?'#183846':'#e3eef4';g.fillText(String(i+1),a,b+.5);
  }
  for(const event of traffic.incidents){
-  const a=x(event.x),b=z(event.z),clear=incidentStatus(event,traffic.time)==='clear';
-  g.beginPath();g.arc(a,b,6.3,0,Math.PI*2);g.fillStyle=clear?'#86d9a9':'#ffad66';g.fill();
-  g.fillStyle='#2a2331';g.fillText(clear?'✓':'!',a,b+.2);
+  if(incidentStatus(event,traffic.time)==='clear')continue;
+  const a=x(event.x),b=z(event.z),medical=event.kind==='medical';
+  g.beginPath();g.arc(a,b,6.3,0,Math.PI*2);g.fillStyle=medical?'#a1ded9':'#ffad66';g.fill();
+  g.fillStyle='#2a2331';g.fillText(medical?'+':'!',a,b+.2);
+ }
+ for(const block of traffic.roadblocks){
+  const a=x(block.x),b=z(block.z);
+  g.beginPath();g.arc(a,b,5.1,0,Math.PI*2);g.fillStyle='#f26961';g.fill();
+  g.fillStyle='#231b23';g.fillRect(a-2.7,b-.85,5.4,1.7);
  }
  g.save();g.translate(x(player.x),z(player.z));g.rotate(player.yaw);
  g.beginPath();g.moveTo(0,-8);g.lineTo(5.7,6);g.lineTo(0,3);g.lineTo(-5.7,6);g.closePath();
@@ -375,6 +391,19 @@ function fit(){
  if(compatMode&&(compat.width!==cw||compat.height!==ch)){compat.width=cw;compat.height=ch;styleChanged=true;wake()}
 }
 function wake(){if(drawScene&&!raf&&!document.hidden&&onscreen)raf=requestAnimationFrame(frame)}
+function showSwingResult(result){
+ if(!result)return;
+ $('strike').dataset.result=result;
+ if(result==='hit'){
+  impactAt=traffic.time;lastUI=-Infinity;write('liveWalk',crewName(player.personStrike.actor.crewRole)+'が倒れた。');
+  arcadeSound([['triangle',214,58,.19,.077]]);
+ }
+ if(result==='car'||result==='break'){
+  impactAt=traffic.time;lastUI=-Infinity;styleChanged=true;
+  write('liveWalk',result==='break'?'車両を破壊しました。':`車に命中。あと${CAR_BREAK_HITS-player.carStrike.hits}発。`);
+  arcadeSound(result==='break'?[['sine',118,29,.72,.21],['triangle',455,54,.57,.16],['square',785,129,.25,.045]]:[['triangle',270,81,.16,.10],['square',950,355,.105,.027]]);
+ }
+}
 function frame(now){
  raf=0;
  if(document.hidden||!onscreen||!drawScene){last=0;return}
@@ -389,19 +418,8 @@ function frame(now){
   const event=stepWalkTraffic(player,traffic,stra,front,dt/n,keys.has('Shift'));
   for(const item of event.found)spotted(item);
   if(event.impact)showImpact(event.impact);
- }
- const result=resolveSwing(player,traffic);
- if(result){
-  $('strike').dataset.result=result;
-  if(result==='hit'){
-   impactAt=traffic.time;lastUI=-Infinity;write('liveWalk','ヒット。歩行者が倒れた。');
-   arcadeSound([['triangle',214,58,.19,.077]]);
-  }
-  if(result==='car'||result==='break'){
-   impactAt=traffic.time;lastUI=-Infinity;styleChanged=true;
-   write('liveWalk',result==='break'?'車両を破壊しました。':`車に命中。あと${CAR_BREAK_HITS-player.carStrike.hits}発。`);
-   arcadeSound(result==='break'?[['sine',118,29,.72,.21],['triangle',455,54,.57,.16],['square',785,129,.25,.045]]:[['triangle',270,81,.16,.10],['square',950,355,.105,.027]]);
-  }
+  showSwingResult(resolveSwing(player,traffic));
+  if(drainSwing(player,traffic.time))$('strike').dataset.result='swing';
  }
  animatePunch(traffic.time);
  animateCrash();

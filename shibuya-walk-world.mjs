@@ -79,7 +79,7 @@ export function canStand(x,z,margin=.38){
  if(x<MAP.west+margin||x>MAP.east-margin||z<MAP.south+margin||z>MAP.north-margin)return false;
  return !DISTRICT.buildings.some(b=>x>b.x-margin&&x<b.x+b.w+margin&&z>b.z-margin&&z<b.z+b.d+margin);
 }
-export function newWalker(origin=START){return {...origin,pitch:origin.pitch??0,step:0,bob:0,walked:0,seen:new Set(),swingAt:-Infinity,swingPending:false}}
+export function newWalker(origin=START){return {...origin,pitch:origin.pitch??0,step:0,bob:0,walked:0,seen:new Set(),swingAt:-Infinity,swingPending:false,swingQueued:0}}
 function slide(x,z,dx,dz){
  if(canStand(x+dx,z))x+=dx;
  if(canStand(x,z+dz))z+=dz;
@@ -172,12 +172,17 @@ export function newTraffic(){
   const path=crossings[i%crossings.length];people.push({path,onCross:true,p:i<14?r()*path.length:0,wait:r()*5,speed:1.62+r()*.59,color:COATS[(i*7+3)%COATS.length],layer:r()*3.4-1.7,scale:.84+r()*.25,side:i%2?1:-1});
  }
  for(const o of people){o.gaitDistance=o.p;o.gaitBlend=o.p>0||!o.onCross?1:0}
- return {time:0,signalTime:0,held:false,cars,people,incidents:[]};
+ return {time:0,signalTime:0,held:false,cars,people,incidents:[],roadblocks:[]};
 }
 const stopLine=axis=>axis==='ns'?-13.5:-14.5;
+function blockedAhead(s,car){
+ let limit=Infinity;
+ for(const b of s.roadblocks??[])if(b.lane===car.lane&&car.p<b.p+4.6)limit=Math.min(limit,b.p-7);
+ return limit;
+}
 export function phaseOf(s){
  const phase=trafficPhase(s.signalTime,s.held);
- if(s.held&&s.cars.some(c=>c.p>stopLine(c.axis)+.02&&c.p<17))
+ if(s.held&&s.cars.some(c=>c.p>stopLine(c.axis)+.02&&c.p<17&&blockedAhead(s,c)>=17))
   return {...phase,walk:false,name:'交差点の車が通過中'};
  return phase;
 }
@@ -190,28 +195,23 @@ export function stepTraffic(s,dt){
  const step=clamp(dt,0,.055);
  s.time+=step;
  if(!s.held)s.signalTime+=step;
- if(s.incidents?.length)s.incidents=s.incidents.filter(i=>s.time-i.at<WRECK_TIME);
+ if(s.incidents?.length)s.incidents=s.incidents.filter(i=>s.time-i.at<INCIDENT_TIME);
  const phase=phaseOf(s);
  for(let lane=0;lane<8;lane++){
   const ordered=s.cars.filter(c=>c.lane===lane);
-  let entry;
-  for(const car of ordered)if(car.damage?.hits===CAR_BREAK_HITS&&s.time-car.damage.at>=WRECK_TIME){
-   entry??=ordered.reduce((limit,c)=>Math.min(limit,c.p-10),-162);
-   car.p=entry;entry-=10;car.speed=4;car.damage=null;car.crashAt=undefined;
-  }
   ordered.sort((a,b)=>b.p-a.p);
   let lead=Infinity;
   for(const car of ordered){
    if(carStoppedByCrash(car,s.time)||carStoppedByPunch(car,s.time)){car.speed=0;lead=car.p-(car.van?8.3:7.3);continue}
    const stop=stopLine(car.axis);
    const signal=phase[car.axis],max=signal==='green'||car.p>stop+.02?lead:Math.min(lead,stop);
-   const limit=Math.max(car.p,max);
+   const limit=Math.max(car.p,Math.min(max,blockedAhead(s,car)));
    car.speed=Math.min(11,car.speed+step*4.2);
    const next=Math.min(car.p+car.speed*step,limit);
    if(next-car.p<car.speed*step*.9)car.speed=0;
    car.p=next;lead=car.p-(car.van?8.3:7.3);
   }
-  for(const car of ordered)if(car.p>143){car.p=Math.min(-145,ordered.at(-1).p-12);car.speed=4;car.damage=null}
+  for(const car of ordered)if(car.p>143&&car.damage?.hits!==CAR_BREAK_HITS){car.p=Math.min(-145,ordered.at(-1).p-12);car.speed=4;car.damage=null}
  }
  for(const o of s.people){
   if(o.recoil&&s.time-o.recoil.at<REACTION_TIME){if(o.watch)o.watch.at+=step;continue}
@@ -252,11 +252,11 @@ export const VEHICLE_DIMENSIONS=[
 ];
 export const vehicleType=(van,taxi)=>taxi?2:van?1:0;
 export const CRASH_RECOVERY=.94,CRASH_STOP=3.8;
-export const CAR_BREAK_HITS=3,WRECK_TIME=23,PUNCH_BRAKE=1.65;
+export const CAR_BREAK_HITS=3,INCIDENT_TIME=23,PUNCH_BRAKE=1.65;
 export const carStoppedByCrash=(car,time)=>car.crashAt!==undefined&&time-car.crashAt<CRASH_STOP;
-export const carStoppedByPunch=(car,time)=>Boolean(car.damage&&time-car.damage.at<(car.damage.hits===CAR_BREAK_HITS?WRECK_TIME:PUNCH_BRAKE));
+export const carStoppedByPunch=(car,time)=>Boolean(car.damage&&(car.damage.hits===CAR_BREAK_HITS||time-car.damage.at<PUNCH_BRAKE));
 export function crashHazards(car,time,motion=true){
- const at=Math.max(carStoppedByCrash(car,time)?car.crashAt:-Infinity,carStoppedByPunch(car,time)?car.damage.at:-Infinity);
+ const at=Math.max(carStoppedByCrash(car,time)?car.crashAt:-Infinity,carStoppedByPunch(car,time)&&time-car.damage.at<INCIDENT_TIME?car.damage.at:-Infinity);
  return Number.isFinite(at)&&(!motion||((time-at)%.84)<.47);
 }
 export function crashView(p,time,motion){
@@ -275,7 +275,7 @@ export function crashView(p,time,motion){
 // so a fast approach is caught even when both move in the same frame.
 function carContact(start,goal,a,b,car,padding=.28){
  const x0=start.x-a.x,z0=start.z-a.z,dx=goal.x-b.x-x0,dz=goal.z-b.z-z0;
- const dimensions=VEHICLE_DIMENSIONS[vehicleType(car.van,car.taxi)];
+ const dimensions=car.dimensions??VEHICLE_DIMENSIONS[vehicleType(car.van,car.taxi)];
  const halfLength=dimensions.length*.5+padding,halfWidth=dimensions.width*.5+padding;
  const w=car.axis==='ns'?halfWidth:halfLength,h=car.axis==='ns'?halfLength:halfWidth;
  if(Math.abs(x0)>w+Math.abs(dx)||Math.abs(z0)>h+Math.abs(dz))return null;
@@ -310,10 +310,14 @@ export function stepWalkTraffic(p,s,strafe,forward,dt,fast=false){
   const hit=carContact(p,goal,a,b,car);
   if(hit&&(!first||hit.t<first.t))first={...hit,car,prev,speed:(car.p-prev)/(step||1)};
  }
- if(s.incidents?.length)for(const a of emergencyVehicles(s)){
+ for(const a of emergencyVehicles(s)){
   if(!a.arrived&&!a.stopped)continue;
   const hit=carContact(p,goal,a,a,a.actor);
   if(hit&&(!first||hit.t<first.t))first={...hit,car:a.actor,speed:0};
+ }
+ for(const a of roadBarricades(s)){
+  const hit=carContact(p,goal,a,a,a);
+  if(hit&&(!first||hit.t<first.t))first={...hit,car:a,speed:0};
  }
  if(!first)return {found:moveTo(p,goal),impact:null};
  const {t,nx,nz,car,prev,speed}=first;
@@ -321,12 +325,13 @@ export function stepWalkTraffic(p,s,strafe,forward,dt,fast=false){
  const found=moveTo(p,contact);
  if(speed<.55)return {found,impact:null}; // Parked and queued cars are solid without a crash.
  car.p=prev+(car.p-prev)*t;car.speed=0;car.crashAt=s.time;
+ if(!s.incidents?.some(i=>i.car===car))startIncident(s,carPose(car),'crash',car);
  if(recovering)return {found,impact:null};
  const force=clamp(speed/11,.32,1),push=5+8*force;
  const sideways=car.axis==='ns'?Math.sign(p.x-car.offset)||1:Math.sign(p.z+car.offset)||1;
  const vx=nx*push+(car.axis==='ns'&&nz?sideways*push*.56:0);
  const vz=nz*push+(car.axis==='ew'&&nx?sideways*push*.56:0);
- p.crash={at:s.time,car,vx,vz,force};p.swingAt=-Infinity;p.swingPending=false;
+ p.crash={at:s.time,car,vx,vz,force};p.swingAt=-Infinity;p.swingPending=false;p.swingQueued=0;
  return {found,impact:p.crash};
 }
 export function personPose(o){
@@ -371,8 +376,9 @@ export function pedestrianRig(o,index,motion,recoil,pose){
  const blend=pose?.gathered?0:pose?.gaitBlend??o.gaitBlend??(standing?0:1);
  if(blend<.018){
   if(pose?.time===undefined)return RIG_NEUTRAL;
-  const t=pose.time*.97+index*.87;
-  return {legs:RIG_ZERO,arms:RIG_ZERO,offset:0,lean:0,torso:[0,Math.cos(t)*.013,.006*Math.sin(t*1.35),.036*Math.sin(t*.61)]};
+  const t=pose.time*.97+index*.87,wave=pose.gathered&&(index%4===1||index%4===2);
+  const arms=wave?[-.90+.14*Math.sin(t*2.4),-.14,-.97,-.35]:RIG_ZERO;
+  return {legs:RIG_ZERO,arms,offset:0,lean:0,torso:[0,Math.cos(t)*.013,.006*Math.sin(t*1.35),.036*Math.sin(t*.61)]};
  }
  const pace=clamp(((o.speed??1.44)-1.0)/1.2,0,1),cycle=1.00+.23*pace+.034*(index%5);
  const distance=(pose?.walkingDistance??o.gaitDistance??o.p)/(o.scale??1);
@@ -442,12 +448,20 @@ export function pedestrianUpper(base,part,torso,out=[0,0,0]){
  return out;
 }
 // Fictional arcade action. A swing resolves once and cannot target through a facade.
-export const SWING_TIME=.36,SWING_COOLDOWN=.58;
+export const SWING_TIME=.195,SWING_COOLDOWN=.205,SWING_CONTACT=.062;
 export const REACTION_TIME=3.9;
 export function beginSwing(p,time){
- if(time-p.swingAt<SWING_COOLDOWN)return false;
+ if(p.swingPending||time-p.swingAt+1e-8<SWING_COOLDOWN)return false;
  p.swingAt=time;p.swingPending=true;
  return true;
+}
+export function queueSwing(p,time){
+ if(!p.swingQueued&&beginSwing(p,time))return true;
+ p.swingQueued=Math.min(2,(p.swingQueued??0)+1);return false;
+}
+export function drainSwing(p,time){
+ if(!p.swingQueued||!beginSwing(p,time))return false;
+ p.swingQueued--;return true;
 }
 function witnessPose(o,time){
  const a=personPose(o);
@@ -462,9 +476,9 @@ function witnessPose(o,time){
  const ease=leave>0?smooth(leave*w.travel/.32)*smooth((1-leave)*w.travel/.35):smooth(t/.30)*smooth((w.travel-t)/.38);
  return {x,z,yaw,gathered,gaitBlend:ease,walkingDistance:(arrive+leave)*w.travel*w.speed};
 }
-export function posedPedestrian(o,time){
- const a=witnessPose(o,time);
- if(!o.recoil)return {...a,recoil:0,time};
+export function posedPedestrian(o,time){return reactPerson(o,witnessPose(o,time),time)}
+function reactPerson(o,a,time){
+ if(!o.recoil||time-o.recoil.at>=REACTION_TIME)return {...a,recoil:0,time};
  const r=o.recoil,t=Math.max(0,time-r.at),fall=smooth(t/.30)*(1-smooth((t-.91)/.67)),angry=t>=1.50&&t<3.62;
  const displaced=smooth(t/.25)*(1-smooth((t-3.16)/.74)),yawMix=smooth(t/.15)*(1-smooth((t-3.37)/.53));
  const x=a.x+r.x*displaced,z=a.z+r.z*displaced;
@@ -482,21 +496,25 @@ export function swingFocus(p,s){
   if(!hit||hit.t>=carDepth)return;
   const x=p.x+sn*reach*hit.t,z=p.z+cs*reach*hit.t;
   if(!open(x,z))return;
-  atCar={actor:o,kind:'car',x,z,nx:hit.nx,nz:hit.nz};carDepth=hit.t;
+  atCar={actor:o,pose:a,kind:'car',x,z,nx:hit.nx,nz:hit.nz};carDepth=hit.t;
  };
  for(const o of s.cars)checkCar(o,carPose(o));
- if(s.incidents?.length)for(const a of emergencyVehicles(s))checkCar(a.actor,a);
- if(Math.abs(p.pitch)<=.64)for(const o of s.people){
-  if(o.recoil)continue;
-  const a=posedPedestrian(o,s.time),x=a.x-p.x,z=a.z-p.z,f=x*sn+z*cs,l=Math.abs(x*cs-z*sn);
-  if(f<.20||f>1.9||f-.17>carDepth*reach||l>.31+f*.17||!open(a.x,a.z))continue;
-  const v=f+l*2.15;if(v<score){best=o;score=v}
+ const responders=emergencyVehicles(s);
+ for(const a of responders)checkCar(a.actor,a);
+ if(Math.abs(p.pitch)<=.64){
+  const checkPerson=(o,a)=>{
+   const x=a.x-p.x,z=a.z-p.z,f=x*sn+z*cs,l=Math.abs(x*cs-z*sn);
+   if(f<.20||f>1.9||f-.17>carDepth*reach||l>.31+f*.17||!open(a.x,a.z))return;
+   const v=f+l*2.15;if(v<score){best={actor:o,pose:a,kind:'person'};score=v}
+  };
+  for(const o of s.people)checkPerson(o,posedPedestrian(o,s.time));
+  for(const a of responders){const crew=emergencyCrewPose(a,s.time);if(crew)checkPerson(crew.actor,crew)}
  }
- return best?{actor:best,kind:'person'}:atCar;
+ return best??atCar;
 }
 export const swingTarget=(p,s)=>swingFocus(p,s)?.actor??null;
 export function resolveSwing(p,s){
- if(!p.swingPending||s.time-p.swingAt<.11)return null;
+ if(!p.swingPending||s.time-p.swingAt<SWING_CONTACT)return null;
  p.swingPending=false;
  const point=swingFocus(p,s);
  if(!point)return 'miss';
@@ -504,19 +522,30 @@ export function resolveSwing(p,s){
  if(point.kind==='car'){
   if(target.damage?.hits===CAR_BREAK_HITS)return 'wreck';
   const hits=(target.damage?.hits??0)+1;
-  if(target.role){
+  if(target.role&&!point.pose.arrived){
    target.responseDelay=(target.responseDelay??0)+elapsedBrake(target,s.time);
    target.brakedAt=s.time;
   }
   target.damage={hits,at:s.time,x:point.x,z:point.z,nx:point.nx,nz:point.nz};
   target.speed=0;p.carStrike={at:s.time,hits,car:target};
-  if(hits===CAR_BREAK_HITS&&!target.role)breakoutIncident(s,target);
+  if(hits===CAR_BREAK_HITS){
+   if(target.role)target.wreck={...point.pose,stopped:true,wrecked:true};
+   closeLane(s,target,point.pose);
+   if(!target.role){
+    // An impact can escalate into a fire without recalling the original crowd.
+    const existing=s.incidents?.find(i=>i.car===target&&i.kind==='crash');
+    if(existing)s.incidents.splice(s.incidents.indexOf(existing),1);
+    const scene=startIncident(s,point.pose,'wreck',target,!existing);
+    if(existing)scene.watchers=existing.watchers;
+   }
+  }
   return hits===CAR_BREAK_HITS?'break':'car';
  }
- const a=posedPedestrian(target,s.time),dx=a.x-p.x,dz=a.z-p.z,d=Math.max(.1,Math.hypot(dx,dz));
+ const a=point.pose,dx=a.x-p.x,dz=a.z-p.z,d=Math.max(.1,Math.hypot(dx,dz));
  const le=.68,q=slide(a.x,a.z,le*dx/d,le*dz/d);
  target.recoil={at:s.time,x:q.x-a.x,z:q.z-a.z,yaw:Math.atan2(-dx,-dz)};
  p.personStrike={actor:target,at:s.time};
+ if(!s.incidents?.some(i=>i.teams.ambulance?.damage?.hits!==CAR_BREAK_HITS&&i.teams.ambulance&&Math.hypot(i.x-a.x,i.z-a.z)<16))startIncident(s,a,'medical');
  return 'hit';
 }
 const POLICE_AT=5.1,FIRE_AT=7.7,COOL_AT=15.8;
@@ -526,29 +555,56 @@ export function incidentPhase(age){
 export function fireIntensity(age){
  return age<0||age>=COOL_AT?0:smooth(age/.44)*(1-.88*smooth((age-FIRE_AT)/(COOL_AT-FIRE_AT)))*(1-smooth((age-14.0)/1.8));
 }
-function breakoutIncident(s,car){
- const a=carPose(car),teams=Object.fromEntries(['police','fire'].map(role=>[role,{role,axis:car.axis,van:role==='fire'}]));
- const incident={...a,car,teams,at:s.time,watchers:0};
- s.incidents??=[];
- if(s.incidents.length>=3)return;
- s.incidents.push(incident);
- const candidates=[];
- for(let i=0;i<40;i++){
-  const angle=i*2.39996,r=7.2+(i%8)*1.12,x=a.x+r*Math.cos(angle),z=a.z+r*Math.sin(angle);
-  if(!canStand(x,z,.52)||Math.abs(x)<10.38||Math.abs(z)<9.31)continue;
-  candidates.push({x,z,used:false,yaw:Math.atan2(a.x-x,a.z-z)});
+const BARRIER_SIZE={width:2.46,length:.45};
+function closeLane(s,car,pose){
+ const ns=car.axis==='ns',cross=ns?pose.x:-pose.z;
+ const sign=car.role?(cross>0?-1:1):car.sign;
+ const lane=car.lane??((ns?0:4)+(sign<0?2:0)+1);
+ const onLane=carPose({axis:car.axis,sign,offset:car.role?-sign*5.6:car.offset},(ns?pose.z:pose.x)*sign);
+ const p=(ns?pose.z:pose.x)*sign;
+ (s.roadblocks??=[]).push({lane,p,...onLane,axis:car.axis,at:s.time,wreck:car.wreck});
+}
+export function* roadBarricades(s){
+ for(const b of s.roadblocks??[])for(const side of [-1,1]){
+  const span=side*4.3;
+  yield {x:b.x+Math.sin(b.yaw)*span,z:b.z+Math.cos(b.yaw)*span,yaw:b.yaw,axis:b.axis,dimensions:BARRIER_SIZE};
+ }
+}
+const RESPONSE_ROLES={
+ police:{delay:1.3,arrive:POLICE_AT,stop:-5.4,approach:32},
+ fire:{delay:2.8,arrive:FIRE_AT,stop:4.5,approach:37},
+ ambulance:{delay:2.15,arrive:6.55,stop:4.7,approach:33},
+};
+function startIncident(s,pose,kind,car=null,crowd=kind!=='medical'){
+ const axis=car?.axis??(Math.abs(pose.x)<Math.abs(pose.z)?'ns':'ew');
+ const sign=car?.sign??((axis==='ns'?pose.z:pose.x)<0?1:-1),offset=car?.offset??-sign*5.6;
+ const yaw=car?.axis?pose.yaw:axis==='ns'?(sign>0?0:Math.PI):(sign>0?Math.PI/2:-Math.PI/2);
+ const teams=Object.fromEntries(['police',kind==='wreck'?'fire':'ambulance'].map(role=>[role,{role,axis,van:role!=='police',crew:{crewRole:role,scale:1}}]));
+ const incident={x:pose.x,z:pose.z,yaw,axis,sign,offset,kind,car,teams,at:s.time,watchers:0};
+ (s.incidents??=[]).push(incident);
+ if(crowd)gatherWitnesses(s,incident);
+ return incident;
+}
+function gatherWitnesses(s,incident){
+ const {x,z}=incident,candidates=[];
+ for(let i=0;i<96;i++){
+  const angle=i*2.39996,r=6.7+(i%14)*.89,a=x+r*Math.cos(angle),b=z+r*Math.sin(angle);
+  if(!canStand(a,b,.52)||Math.abs(a)<10.38||Math.abs(b)<9.31)continue;
+  candidates.push({x:a,z:b,yaw:Math.atan2(x-a,z-b)});
  }
  const people=s.people.filter(o=>!o.watch&&!o.recoil&&(!o.onCross||o.p>0))
-  .map(o=>({o,p:personPose(o)})).map(o=>({...o,d:Math.hypot(o.p.x-a.x,o.p.z-a.z)}))
-  .filter(o=>o.d<30).sort((l,r)=>l.d-r.d).slice(0,38);
+  .map(o=>({o,p:personPose(o)})).map(o=>({...o,d:Math.hypot(o.p.x-x,o.p.z-z)}))
+  .filter(o=>o.d<38).sort((l,r)=>l.d-r.d);
+ const claimed=s.people.flatMap(o=>o.watch?[o.watch]:[]);
  for(const {o,p} of people){
-  if(incident.watchers>=10)break;
-  const slots=candidates.filter(c=>!c.used).map(c=>({c,d:Math.hypot(c.x-p.x,c.z-p.z)})).sort((a,b)=>a.d-b.d);
-  const slot=slots.find(({c,d})=>d<13.9&&d>1.0&&[.1,.2,.3,.4,.5,.6,.7,.8,.9].every(t=>canStand(p.x+(c.x-p.x)*t,p.z+(c.z-p.z)*t,.29)));
+  if(incident.watchers>=22)break;
+  const slots=candidates.map(c=>({c,d:Math.hypot(c.x-p.x,c.z-p.z)})).sort((a,b)=>a.d-b.d);
+  const slot=slots.find(({c,d})=>d<18&&d>.68&&claimed.every(w=>Math.hypot(w.x-c.x,w.z-c.z)>.80)&&
+   [.1,.2,.3,.4,.5,.6,.7,.8,.9].every(t=>canStand(p.x+(c.x-p.x)*t,p.z+(c.z-p.z)*t,.29)));
   if(!slot)continue;
-  const {c,d}=slot,speed=1.6+(incident.watchers%3)*.19;
-  o.watch={x:c.x,z:c.z,yaw:c.yaw,at:s.time,delay:.80+(incident.watchers%5)*.32,travel:d/speed,speed,until:WRECK_TIME};
-  c.used=true;incident.watchers++;
+  const {c,d}=slot,speed=1.62+(incident.watchers%4)*.17;
+  o.watch={x:c.x,z:c.z,yaw:c.yaw,at:s.time,delay:.40+(incident.watchers%6)*.29,travel:d/speed,speed,until:INCIDENT_TIME};
+  claimed.push(c);incident.watchers++;
  }
 }
 function elapsedBrake(actor,time){
@@ -558,42 +614,54 @@ function elapsedBrake(actor,time){
 }
 function responseTime(i,actor,time){return time-i.at-(actor.responseDelay??0)-elapsedBrake(actor,time)}
 export function incidentStatus(i,time){
- const age=time-i.at;if(age<.65)return 'blast';
+ const age=time-i.at;
+ if(i.kind!=='wreck'){
+  const arrived=responseTime(i,i.teams.ambulance,time)>=RESPONSE_ROLES.ambulance.arrive&&!i.teams.ambulance.wreck;
+  return i.kind==='medical'?(arrived?'medicalOnSite':'medicalDispatch'):(arrived?'crashOnSite':'crashDispatch');
+ }
+ if(age<.65)return 'blast';
  const fire=i.teams.fire;
- if(fire.damage?.hits===CAR_BREAK_HITS)return age<21.6?'interrupted':'clear';
  const rescue=responseTime(i,fire,time);
+ if(fire.wreck)return age<21.6?'interrupted':'clear';
  if(rescue>=COOL_AT||age>=22.4)return 'clear';
- if(rescue>=FIRE_AT)return 'suppression';
+ if(rescue>=FIRE_AT){
+  if(time-(fire.crew.recoil?.at??-Infinity)<1.55)return 'crewDown';
+  return 'suppression';
+ }
  return responseTime(i,i.teams.police,time)>=POLICE_AT?'police':'dispatch';
 }
 export function emergencyVehicles(s){
  const out=[];
  for(const i of s.incidents??[]){
-  const direction=Math.sign(i.car.offset)||-1;
-  for(const [role,delay,arrive,stop,approach] of [['police',1.3,POLICE_AT,-5.4,32],['fire',2.8,FIRE_AT,4.5,37]]){
-   const actor=i.teams?.[role];if(!actor)continue;
-   const t=responseTime(i,actor,s.time);
+  const direction=Math.sign(i.offset)||-1;
+  for(const [role,actor] of Object.entries(i.teams)){
+   if(actor.wreck)continue;
+   const {delay,arrive,stop,approach}=RESPONSE_ROLES[role],t=responseTime(i,actor,s.time);
    if(t<delay)continue;
-   const drive=smooth((t-delay)/(arrive-delay)),pull=stop-approach*(1-drive),lane=(role==='fire'?-direction:direction);
-   const ns=i.car.axis==='ns',x=ns?lane*8.14:i.x+i.car.sign*pull,z=ns?i.z+i.car.sign*pull:-lane*7.24;
-   const wrecked=actor.damage?.hits===CAR_BREAK_HITS;
-   out.push({x,z,yaw:i.yaw,role,actor,arrived:t>=arrive,stopped:wrecked||actor.brakedAt!==undefined&&s.time-actor.brakedAt<PUNCH_BRAKE,wrecked,at:i.at,routeTime:t,incident:i});
+   const drive=smooth((t-delay)/(arrive-delay)),pull=stop-approach*(1-drive),lane=role==='police'?direction:-direction;
+   const ns=i.axis==='ns',x=ns?lane*8.14:i.x+i.sign*pull,z=ns?i.z+i.sign*pull:-lane*7.24;
+   out.push({x,z,yaw:yawWrap(i.yaw),role,actor,arrived:t>=arrive,stopped:actor.brakedAt!==undefined&&s.time-actor.brakedAt<PUNCH_BRAKE,wrecked:false,at:i.at,routeTime:t,incident:i});
   }
  }
+ for(const b of s.roadblocks??[])if(b.wreck)out.push(b.wreck);
  return out;
 }
-export const beaconActive=(a,time,motion=true)=>!a.wrecked&&(!motion||((time-a.at+(a.role==='fire'?.27:0))%1.05)<.62);
+export const beaconActive=(a,time,motion=true)=>!a.wrecked&&(!motion||((time-a.at+(a.role==='fire'?.27:a.role==='ambulance'?.55:0))%1.05)<.62);
 export function emergencyCrewPose(a,time){
- if(!a.arrived||a.actor.damage?.hits===CAR_BREAK_HITS)return null;
- const settle=responseTime(a.incident,a.actor,time)-(a.role==='fire'?FIRE_AT:POLICE_AT);
+ if(!a.arrived||a.wrecked)return null;
+ const settle=a.routeTime-RESPONSE_ROLES[a.role].arrive;
  if(settle<.18)return null;
  const dx=a.incident.x-a.x,dz=a.incident.z-a.z,len=Math.hypot(dx,dz)||1;
- const t=smooth((settle-.18)/.82),offset=1.04+.81*t;
- return {x:a.x+dx/len*offset,z:a.z+dz/len*offset,yaw:Math.atan2(dx,dz),role:a.role};
+ const t=smooth((settle-.18)/.82),offset=1.15+1.02*t,ns=a.actor.axis==='ns';
+ const x=a.x+(ns?(Math.sign(dx)||1)*offset:dx/len*.60),z=a.z+(ns?dz/len*.60:(Math.sign(dz)||1)*offset);
+ const base={x,z,yaw:Math.atan2(a.incident.x-x,a.incident.z-z),role:a.role,actor:a.actor.crew,gaitBlend:Math.sin(t*Math.PI),walkingDistance:t*1.02};
+ if(!canStand(base.x,base.z,.20))return null;
+ return reactPerson(base.actor,base,time);
 }
 export function incidentLights(s,p,motion=true,vehicles=emergencyVehicles(s)){
  const points=[];
  for(const i of s.incidents??[]){
+  if(i.kind!=='wreck')continue;
   const t=s.time-i.at,flame=incidentFlames(i,s.time),flash=motion?2.3*Math.max(0,1-t/.27)**2:0;
   if(flame||flash)points.push({x:i.x,z:i.z,power:flame*(motion?.78+.17*Math.sin(t*17):.82)+flash,red:false});
  }
@@ -607,7 +675,7 @@ export function incidentLights(s,p,motion=true,vehicles=emergencyVehicles(s)){
 export function hoseEffects(vehicle,time,motion=true){
  const i=vehicle.incident,t=time-i.at;
  const crew=emergencyCrewPose(vehicle,time);
- if(vehicle.role!=='fire'||!crew||responseTime(i,vehicle.actor,time)>=COOL_AT||t>=22.4)return [];
+ if(vehicle.role!=='fire'||!crew||crew.reactionTime<1.55||responseTime(i,vehicle.actor,time)>=COOL_AT||t>=22.4)return [];
  const dx=i.x-crew.x,dz=i.z-crew.z,out=[],count=motion?18:11;
  for(let j=0;j<count;j++){
   const p=(j/count+(motion?t*2.0:0))%1,spread=Math.sin(j*2.7)*.11*p;

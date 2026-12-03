@@ -1051,54 +1051,111 @@ export function carDamageParticleMesh(kind){
  }
  return m;
 }
-export function emergencyVehicleMesh(role){
- const fire=role==='fire',m=carMesh(fire,false);
- const data=m.data;
+// Round the transitions between flat panels with consistent shared edge normals.
+function coachPanel(m,center,size,radius,c,opts={},detail=2){
+ const half=size.map(v=>v*.5),r=half.map((v,i)=>Math.min(v,radius[i]??radius[0])),core=half.map((v,i)=>v-r[i]);
+ const grid=half.map((h,i)=>[...Array.from({length:detail+1},(_,j)=>-h+r[i]*j/detail),
+  ...Array.from({length:detail+1},(_,j)=>core[i]+r[i]*j/detail)].filter((v,j,a)=>!j||v-a[j-1]>1e-6));
+ for(let axis=0;axis<3;axis++)for(const sign of [-1,1]){
+  const u=(axis+1)%3,v=(axis+2)%3,A=grid[u],B=grid[v];
+  const vertices=A.map(a=>B.map(b=>{
+   const p=[];p[axis]=sign*half[axis];p[u]=a;p[v]=b;
+   const foot=p.map((k,i)=>autoClamp(k,-core[i],core[i]));
+   const delta=unit(...p.map((k,i)=>(k-foot[i])/r[i]));
+   return [center.map((k,i)=>k+foot[i]+delta[i]*r[i]),unit(...delta.map((k,i)=>k/r[i]))];
+  }));
+  for(let i=0;i<A.length-1;i++)for(let j=0;j<B.length-1;j++){
+   const a=vertices[i][j],b=vertices[i+1][j],d=vertices[i][j+1],e=vertices[i+1][j+1];
+   const face=sign<0?[a,d,e,b]:[a,b,e,d];
+   m.quad(...face.map(n=>n[0]),c,{...opts,normals:face.map(n=>n[1])});
+  }
+ }
+}
+export function emergencyVehicleMesh(role,close=true){
+ const fire=role==='fire',medical=role==='ambulance',van=fire||medical,m=carMesh(van,close);
+ const data=m.data,detail=close?4:2;
  for(let i=0;i<data.length;i+=VERTEX_FLOATS)if(data[i+9]===5){
   const y=data[i+1],f=(data[i+3]+data[i+4]+data[i+5])/3;
-  const color=fire?[.84,.14,.13]:y<.755?[.13,.18,.24]:[.98,1,1.01];
+  const color=fire?[.84,.16,.145]:medical?[.96,.96,.91]:y<.705?[.14,.19,.25]:[.98,1,1.01];
   for(let j=0;j<3;j++)data[i+3+j]=f*color[j];
  }
+ const metal={kind:5.23,em:.13},paint={kind:5,em:.13},trim={kind:5.42,em:.11};
  if(fire){
-  m.box(-.973,1.0,-2.51,1.946,1.05,2.66,'#bc302d',{em:.17});
-  m.box(-.99,2.04,-2.57,1.98,.09,2.76,'#85898d',{kind:5.23,em:.15});
+  coachPanel(m,[0,1.565,-1.17],[1.95,1.13,2.86],[.18,.17,.24],'#bd3330',paint,detail);
+  coachPanel(m,[0,2.11,-1.15],[1.96,.122,2.88],[.17,.055,.22],'#a4afb2',metal,detail);
   for(const side of [-1,1]){
-   for(const z of [-2.36,-1.17]){
-    const x=side>0?.97:-.995;
-    m.box(x,1.09,z,.026,.80,1.04,'#7d8286',{kind:5.23,em:.12});
-    for(let j=0;j<11;j++)m.box(x+side*.009,1.14+j*.064,z+.033,.026,.014,.969,'#474d53',{em:.13});
+   for(const z of [-1.82,-.60]){
+    coachPanel(m,[side*.969,1.54,z],[.050,.79,1.048],[.022,.07,.08],'#98a0a3',metal,2);
+    for(let j=0;j<10;j++)m.box(side*.995-.004,1.212+j*.071,z-.443,.009,.014,.886,'#505d64',metal);
+    m.box(side*.998-.009,1.184,z-.11,.018,.035,.22,'#d1d8db',metal);
    }
-   m.box(side*.97-.012,.72,-2.49,.033,.105,2.65,'#ece2cb',{em:.43});
-   m.box(side*.78-.038,2.13,-2.47,.076,.08,2.48,'#b6bdc3',{kind:5.23,em:.13});
+   coachPanel(m,[side*.968,1.014,-1.12],[.046,.107,2.57],[.021,.043,.13],'#f2d7a2',{em:.47});
+   coachPanel(m,[side*.77,2.20,-1.12],[.082,.088,2.46],[.036,.035,.09],'#b8c4c9',metal);
+   for(const y of [1.12,1.36])oval(m,side*.70,y,-2.57,.10,.051,.032,y<1.2?'#fa8742':'#d13338',{rows:4,sides:10,kind:8,em:.58});
   }
-  for(let k=0;k<8;k++)m.box(-.75,2.143,-2.37+k*.31,1.5,.045,.045,'#a7afb5',{kind:5.23});
-  m.box(-.65,.48,-2.64,1.30,.15,.14,'#c9cbd0',{kind:5.23,em:.19});
-  m.box(-.38,1.06,-2.57,.76,.77,.13,'#8a8c8b',{kind:5.23,em:.10});
+  for(let k=0;k<8;k++)m.box(-.75,2.189,-2.22+k*.31,1.5,.041,.046,'#a7afb5',metal);
+  coachPanel(m,[0,.46,-2.62],[1.67,.18,.25],[.13,.075,.11],'#bec4c7',metal,detail);
+  coachPanel(m,[0,1.55,-2.57],[.88,.78,.11],[.09,.08,.051],'#8c999c',metal,2);
+  for(let k=0;k<7;k++)m.box(-.365,1.27+k*.091,-2.63,.73,.018,.013,'#525d64',metal);
  }
- const top=fire?1.946:1.388,front=fire?.53:-.04;
- m.box(-.47,top,front-.12,.94,.11,.245,'#293745',{em:.15});
+ if(medical){
+  coachPanel(m,[0,1.90,-.63],[1.80,.59,3.44],[.18,.17,.29],'#f1eee1',paint,detail);
+  for(const side of [-1,1]){
+   coachPanel(m,[side*.91,1.042,-.47],[.051,.11,2.94],[.024,.041,.17],'#dd353e',{kind:5,em:.25});
+   coachPanel(m,[side*.899,1.70,-1.76],[.043,.42,.66],[.02,.076,.081],'#283e4b',{kind:5.12,em:.11});
+   coachPanel(m,[side*.91,1.46,-.68],[.036,.38,.38],[.016,.037,.037],'#e9f0ed',paint);
+   m.box(side*.932-.003,1.293,-.718,.007,.33,.076,'#447b96',{em:.22});
+   m.box(side*.934-.003,1.423,-.845,.007,.073,.33,'#447b96',{em:.22});
+  }
+  coachPanel(m,[0,1.05,-2.57],[1.56,.12,.08],[.07,.048,.036],'#d93240',{em:.38});
+ }
+ const [top,front]=fire?[1.945,.53]:medical?[2.162,.06]:[1.374,-.04];
+ coachPanel(m,[0,top+.074,front],[fire?1.20:1.06,.15,.263],[.095,.069,.088],'#2c3e4a',trim,detail);
+ coachPanel(m,[0,top+.112,front],[fire?1.12:1.00,.118,.228],[.085,.055,.081],fire?'#8c242a':'#9c2a30',{em:.30,kind:5.12},detail);
+ if(role==='police'){
+  for(const side of [-1,1])m.box(side*.884-.012,.721,-.61,.025,.043,1.08,'#d8dce2',metal);
+  coachPanel(m,[0,.472,-2.28],[.44,.126,.078],[.038,.029,.035],'#dfe8e8',metal);
+ }
  return m;
 }
 export function emergencyBeaconMesh(role){
- const m=new Mesh(),fire=role==='fire',y=fire?2.09:1.527,z=fire?.53:-.04;
- for(const s of [-1,1])oval(m,s*.31,y,z,.169,.073,.112,'#ff303c',{rows:4,sides:12,kind:8,em:2.6});
- if(fire)for(const s of [-1,1])oval(m,s*.72,2.18,-2.42,.108,.067,.090,'#fa3d47',{rows:4,sides:10,kind:8,em:2.35});
+ const m=new Mesh(),fire=role==='fire',medical=role==='ambulance',y=fire?2.092:medical?2.309:1.521,z=fire?.53:medical?.06:-.04;
+ for(const s of [-1,1])oval(m,s*.39,y,z,.143,.064,.109,'#ff3547',{rows:4,sides:12,kind:8,em:2.6});
+ if(fire||medical)for(const s of [-1,1])oval(m,s*.70,fire?2.15:2.04,fire?-2.53:-2.33,.108,.060,.090,'#fa3d47',{rows:4,sides:10,kind:8,em:2.35});
+ return m;
+}
+export function roadBarricadeMesh(){
+ const m=new Mesh(),metal={kind:5.23,em:.12};
+ for(const x of [-1.01,1.01]){
+  m.box(x-.18,.003,-.234,.36,.084,.468,'#373e47',metal);
+  m.box(x-.04,.084,-.055,.08,.77,.11,'#9da7a9',metal);
+ }
+ for(const y of [.45,.73]){
+  m.box(-1.23,y,-.082,2.46,.137,.164,'#d8d8cb',{em:.29});
+  for(const sign of [-1,1])for(let j=0;j<7;j++){
+   const x=-1.205+j*.35,z=sign*.083;
+   m.quad([x+.083,y+.131,z],[x+.243,y+.131,z],[x+.161,y+.005,z],[x+.001,y+.005,z],'#e94e39',{em:.64});
+  }
+ }
+ for(const x of [-1.03,1.03])oval(m,x,.96,0,.094,.085,.080,'#ff9250',{em:1.16,kind:8,rows:4,sides:8});
  return m;
 }
 export function emergencyCrewMesh(role){
- const m=pedestrianMesh(false,0),fire=role==='fire';
+ const m=pedestrianMesh(false,0),fire=role==='fire',medical=role==='ambulance';
  const data=m.data;
  for(let i=0;i<data.length;i+=VERTEX_FLOATS){
   const y=data[i+1],kind=data[i+9];
   if(y<.165||y>1.37||kind===.38&&y<.821)continue;
   const f=.59+(data[i+3]+data[i+4]+data[i+5])*.33;
   const highVis=fire&&(Math.abs(y-1.146)<.018||Math.abs(y-.31)<.02);
-  const ink=highVis?[.87,.91,.51]:fire?[.88,.41,.13]:[.18,.26,.39];
+  const ink=highVis?[.87,.91,.51]:fire?[.88,.41,.13]:medical?(y>.789?[.75,.86,.88]:[.16,.31,.44]):[.18,.26,.39];
   for(let c=0;c<3;c++)data[i+3+c]=ink[c]*f;
  }
+ if(!medical){
  oval(m,0,1.647,.019,.125,.045,.141,fire?'#ffd37d':'#253042',{rows:3,sides:10,em:.22});
  oval(m,0,1.666,-.013,.105,fire?.069:.042,.113,fire?'#e99232':'#34465c',{rows:4,sides:10,em:.20});
- const stripe=fire?'#f3df73':'#95aac0';
+ }
+ const stripe=fire?'#f3df73':medical?'#4c9aa6':'#95aac0';
  for(const y of (fire?[1.089,1.155]:[1.168])){
   m.quad([-.187,y,.153],[.187,y,.153],[.185,y+.025,.152],[-.185,y+.025,.152],stripe,{em:fire?.42:.20});
   m.quad([.189,y,-.143],[-.189,y,-.143],[-.190,y+.025,-.143],[.190,y+.025,-.143],stripe,{em:fire?.42:.20});
