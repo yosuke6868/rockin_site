@@ -327,6 +327,14 @@ export function stepTraffic(s,dt,player=null){
     }else if(a.role==='ambulance'){
      wish=updateTransport(s,a,b,street,step)??raw;
      if(wish.assisting){pace=2.34;role='medic'}
+     else if(!a.incident.rescue&&a.routeTime>RESPONSE_ROLES.ambulance.arrive+1.35){
+      // Even for a car-only incident, the medic walks up to check the scene.
+      const target=a.incident,d=gap(b,target);
+      if(d>1.9){
+       const targetX=target.x+(b.x-target.x)*1.7/d,targetZ=target.z+(b.z-target.z)*1.7/d;
+       if(canStand(targetX,targetZ,.31)){wish={x:targetX,z:targetZ,yaw:faces(b,target)};pace=2.15}
+      }
+     }
     }
     if(role!=='arrest'&&role!=='counter')o.action=null;
    }else o.action=null;
@@ -1263,7 +1271,9 @@ function stepResponders(s,before,step,street){
   const obstacle=hit.body;
   const permanent=obstacle.kind==='barrier'||obstacle.actor.damage?.hits===CAR_BREAK_HITS||obstacle.actor.parked;
   const distance=Math.hypot(safe.x-i.x,safe.z-i.z);
-  if(permanent&&distance<14||o.role==='riot'&&s.time-o.blockedSince>1.05&&distance<34){
+  const delayed=s.time-o.blockedSince;
+  if(permanent&&distance<14||o.role==='riot'&&delayed>1.05&&distance<34||
+     o.role==='ambulance'&&delayed>1.4&&distance<19){
    // Dismount at the roadblock. The truck does not jump to the intended parking spot.
    o.parked={x:safe.x,z:safe.z,at:s.time};
   }
@@ -1293,6 +1303,31 @@ export function emergencyVehicles(s,time=s.time){
  return out;
 }
 export const beaconActive=(a,time,motion=true)=>!a.wrecked&&(!motion||((time-a.at+(a.role==='fire'?.27:a.role==='ambulance'?.55:0))%1.05)<.62);
+function medicExitPose(unit,progress){
+ const actor=unit.actor.crew, sn=Math.sin(unit.yaw),cs=Math.cos(unit.yaw);
+ const point=(side,along,width)=>({x:unit.x+cs*side*width+sn*along,z:unit.z-sn*side*width+cs*along});
+ const toward=Math.sign((unit.incident.x-unit.x)*cs-(unit.incident.z-unit.z)*sn)||1;
+ // Only choose a side with clearance all the way from the ambulance to the shoulder.
+ // Lock it at arrival so a medic never switches sides mid-step.
+ if(!actor.medicExit){
+  for(const along of [.45,-.58,1.42,-1.52]){
+   for(const side of [toward,-toward]){
+    if([1.12,1.38,1.72,2.14].every(width=>{const p=point(side,along,width);return canStand(p.x,p.z,.27)})){
+     actor.medicExit={side,along};break;
+    }
+   }
+   if(actor.medicExit)break;
+  }
+ }
+ const exit=actor.medicExit;
+ if(exit)return point(exit.side,exit.along,1.15+1.02*progress);
+ // In a narrow spot use an accessible end of the van as a last resort.
+ for(const along of [-3.24,3.17])for(const side of [toward,-toward]){
+  const p=point(side,along,1.29);
+  if(canStand(p.x,p.z,.30))return p;
+ }
+ return actor.streetPose??null;
+}
 function wishCrew(a,time){
  if(!a.arrived||a.wrecked)return null;
  const settle=a.routeTime-RESPONSE_ROLES[a.role].arrive;
@@ -1300,6 +1335,13 @@ function wishCrew(a,time){
  const dx=a.incident.x-a.x,dz=a.incident.z-a.z,len=Math.hypot(dx,dz)||1;
  const brisk=a.role!=='ambulance',t=smooth((settle-.18)/(brisk?.58:.82)),offset=1.15+1.02*t,ns=a.actor.axis==='ns';
  const x=a.x+(ns?(Math.sign(dx)||1)*offset:dx/len*.60),z=a.z+(ns?dz/len*.60:(Math.sign(dz)||1)*offset);
+ if(a.role==='ambulance'){
+  const actor=a.actor.crew,exit=medicExitPose(a,t);
+  if(!exit)return null;
+  const pose={...exit,yaw:Math.atan2(a.incident.x-exit.x,a.incident.z-exit.z),role:a.role,actor,
+   gaitBlend:Math.sin(t*Math.PI),walkingDistance:t*1.02};
+  return reactPerson(actor,pose,time);
+ }
  const advance=a.role==='fire'?smooth((settle-.62)/1.05):0;
  const px=x+(ns?0:clamp(a.incident.x-x,-3.4,3.4)*advance),pz=z+(ns?clamp(a.incident.z-z,-3.4,3.4)*advance:0);
  const base={x:canStand(px,pz,.29)?px:x,z:canStand(px,pz,.29)?pz:z,yaw:Math.atan2(a.incident.x-px,a.incident.z-pz),

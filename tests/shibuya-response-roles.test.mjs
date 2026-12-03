@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {newTraffic,newWalker,START,stepTraffic,stepWalkTraffic,beginSwing,resolveSwing,posedPedestrian,
- emergencyVehicles,emergencyCrewPose,rescueStretchers,incidentStatus,nearbyPatient,swingFocus,
+ emergencyVehicles,emergencyCrewPose,visibleEmergencyCrews,canStand,rescueStretchers,incidentStatus,nearbyPatient,swingFocus,
  PATIENT_FLOOR_TIME,PATIENT_MAX_WAIT,CUSTODY_TIME,STREET_STAMINA,playerCanPunch} from '../shibuya-walk-world.mjs';
 
 const step=1/30, makePerson=(x,z)=>({path:{length:8,list:[{x,z,a:x,b:z+8,d:8,start:0,yaw:0}]},p:0,speed:0,layer:0,scale:1});
@@ -123,4 +123,25 @@ test('the stronger punch can intercept at two metres and pushes the target back 
  const fallen=posedPedestrian(o,s.time);
  assert.ok(fallen.z>-21.08&&fallen.tilt< -1.4);
  assert.equal(swingFocus(p,s),null);
+});
+
+
+test('medic exits on the free side when the usual exit faces a building, and renders without the van',()=>{
+ const {s,p}=fixture();
+ assert.equal(strike(s,p),'hit');
+ const i=s.incidents[0],ambulance=i.teams.ambulance;
+ i.x=52;i.z=-25;i.yaw=0;i.axis='ns';ambulance.axis='ns';
+ ambulance.parked={x:46.6,z:-25,at:0};
+ s.time=4;
+ assert.equal(canStand(ambulance.parked.x+2.17,ambulance.parked.z,.22),false);
+ const van=emergencyVehicles(s).find(a=>a.role==='ambulance');
+ const medic=emergencyCrewPose(van,s.time);
+ assert.ok(medic&&medic.x<van.x-1);
+ assert.equal(ambulance.crew.medicExit.side,-1);
+ const cutoff=van.x-.85,visible=a=>a.x<cutoff;
+ assert.equal(visible(van),false);
+ assert.ok(visibleEmergencyCrews([van],s.time,visible).some(({who})=>who.actor===ambulance.crew));
+ for(let j=0;j<15;j++)stepTraffic(s,step);
+ const registered=s.street.bodies.get(ambulance.crew);
+ assert.ok(registered&&canStand(registered.x,registered.z,.20));
 });

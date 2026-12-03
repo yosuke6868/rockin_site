@@ -153,3 +153,36 @@ test('stopped riot van visibly opens and dispatches ten officers in both rendere
   assert.equal(result.error,0);
  }finally{await browser.close()}
 });
+
+test('medic comes out on the sidewalk side of an ambulance parked beside a wall in both renderers',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,args:['--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage();
+  await page.route(new URL('/medic-test-shell',base).href,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Medic visibility</title>'}));
+  await page.goto(new URL('/medic-test-shell',base).href);
+  const result=await page.evaluate(async()=>{
+   const [{newWalker,newTraffic,stepTraffic,emergencyVehicles,emergencyCrewPose},{createWalkRenderer},{createSoftwareRenderer}]=await Promise.all([
+    import('/shibuya-walk-world.mjs'),import('/shibuya-walk-render.mjs'),import('/shibuya-walk-software.mjs')
+   ]);
+   const canvas=()=>Object.assign(document.createElement('canvas'),{width:180,height:140});
+   const web=canvas(),soft=canvas(),g=web.getContext('webgl',{preserveDrawingBuffer:true});
+   const gpu=createWalkRenderer(web),cpu=createSoftwareRenderer(soft),pixels=new Uint8Array(180*140*4);
+   const hash=bytes=>bytes.reduce((n,v)=>(Math.imul(n,31)+v)|0,0);
+   const world=newTraffic(),camera=newWalker({x:43,z:-31,yaw:0});
+   world.cars=[];world.people=[];world.time=4;
+   const ambulance={role:'ambulance',axis:'ns',van:true,crew:{crewRole:'ambulance',scale:1},parked:{x:46.6,z:-25,at:0}};
+   const police={role:'police',axis:'ns',crew:{crewRole:'police',scale:1}};
+   world.incidents=[{x:52,z:-25,at:0,yaw:0,sign:1,offset:-5.6,axis:'ns',kind:'medical',teams:{ambulance,police}}];
+   stepTraffic(world,1/30);
+   const van=emergencyVehicles(world).find(a=>a.role==='ambulance'),medic=emergencyCrewPose(van,world.time);
+   const draw=()=>{
+    gpu(camera,world,0,false);cpu(camera,world,0,false);
+    g.readPixels(0,0,180,140,g.RGBA,g.UNSIGNED_BYTE,pixels);
+    return [hash(pixels),hash(soft.getContext('2d').getImageData(0,0,180,140).data)];
+   };
+   const visible=draw();ambulance.crew.streetHidden=true;const hidden=draw();
+   return {side:Math.sign(medic.x-van.x),drawn:visible.map((v,i)=>v!==hidden[i]),error:g.getError()};
+  });
+  assert.deepEqual(result,{side:-1,drawn:[true,true],error:0});
+ }finally{await browser.close()}
+});
