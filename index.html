@@ -145,6 +145,13 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 .shell{width:min(calc(100% - 2 * var(--desk-gutter)),var(--desk-wide))}
 .intro-grid{min-height:clamp(488px,69svh,660px);gap:clamp(4px,2vw,30px)}
 .intro-copy .eyebrow{margin-bottom:clamp(13px,3vw,25px)}
+.shibuya-feature{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,21px);width:100%;max-width:32rem;min-height:104px;margin-top:clamp(14px,2.6vw,25px);padding:clamp(10px,1.7vw,17px);border:1px solid #729aaf;border-radius:14px;background:linear-gradient(115deg,#142936,#243455);color:#f5fbff;text-decoration:none;box-shadow:0 6px 20px #09162035}
+.shibuya-feature img{display:block;width:clamp(64px,10vw,92px);height:auto;border-radius:8px}
+.shibuya-feature-copy{display:grid;gap:4px;justify-items:start;line-height:1.25}
+.shibuya-feature-label{color:#bdece5;font-size:.875rem;font-weight:720}
+.shibuya-feature-title{font-size:clamp(1.375rem,3vw,2rem);font-weight:800;letter-spacing:-.045em}
+.shibuya-feature-action{margin-top:3px;color:#fce4ad;font-size:.875rem;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.shibuya-feature:is(:hover,:focus-visible){border-color:#fce4ad;background:linear-gradient(115deg,#1b3646,#2d4166)}
 .intro-text{max-width:30em;text-wrap:pretty}
 .hero-actions .cta{box-shadow:none}
 .hero-actions .cta:hover{box-shadow:0 5px 14px color-mix(in srgb,var(--lime) 18%,transparent)}
@@ -211,6 +218,14 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <div class="intro-copy">
 <p class="eyebrow">A SMALL LAB FOR BIG CURIOSITY</p>
 <h1 id="introTitle"><span>遊び心から、</span><span>次の<em>可能性</em>を。</span></h1>
+<a class="shibuya-feature" href="/shibuya/walk" aria-labelledby="shibuyaFeatureTitle shibuyaFeatureLabel shibuyaFeatureAction">
+ <img src="/shibuya/walk-icon.png" alt="" width="192" height="192">
+ <span class="shibuya-feature-copy">
+  <span class="shibuya-feature-label" id="shibuyaFeatureLabel">一人称モード</span>
+  <strong class="shibuya-feature-title" id="shibuyaFeatureTitle">渋谷さんぽ</strong>
+  <span class="shibuya-feature-action" id="shibuyaFeatureAction">渋谷を歩く</span>
+ </span>
+</a>
 <p class="intro-text">「ちょっと面白そう」を、そのままにしない。<br>作って、試して、また育てる。<br>ここは、小さな挑戦が動き出す実験ラボ。</p>
 <div class="hero-actions"><a class="text-link" href="#philosophy">私たちの理念</a><a class="cta" href="#projects">プロジェクトを見る</a></div>
 <a class="studio-announce" href="/simulators"><i aria-hidden="true"></i> 新着10本 · 街のプレイスタジオ</a>
