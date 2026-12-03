@@ -70,7 +70,7 @@ test('the officer actually chases and arrests, input is disabled and the city pe
   if(previous&&who?.encounter==='arrest')speedPeak=Math.max(speedPeak,Math.hypot(who.x-previous.x,who.z-previous.z)/step);
   previous=who?.encounter==='arrest'?who:null;
  }
- assert.ok(sawChase&&p.custody&&speedPeak>1&&speedPeak<=1.53);
+ assert.ok(sawChase&&p.custody&&speedPeak>2.55&&speedPeak<=2.73);
  const arrested=p.custody.at;
  assert.ok(arrested-firstReach>=2.15);
  assert.ok(!playerCanPunch(p,s.time)&&!beginSwing(p,s.time));
