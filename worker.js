@@ -39,6 +39,13 @@ import trainCSS from './train.css';
 import trainJS from './train-client.js';
 import trainSim from './train-sim.mjs';
 import shibuya from './shibuya.html';
+import walkPage from './shibuya-walk.html';
+import walkCSS from './shibuya-walk.css';
+import walkClient from './shibuya-walk-client.js';
+import walkWorld from './shibuya-walk-world.mjs';
+import walkMesh from './shibuya-walk-mesh.mjs';
+import walkRender from './shibuya-walk-render.mjs';
+import walkSoftware from './shibuya-walk-software.mjs';
 import shibuyaCSS from './shibuya.css';
 import shibuyaJS from './shibuya-client.js';
 import shibuyaSim from './shibuya-sim.mjs';
@@ -76,6 +83,15 @@ import { releaseVersion, versionBadge } from './release-version.mjs';
 const homePreviews = {
   '/home-media/bayshore.webp': homeBayshore,
   '/home-media/aquarium.webp': homeAquarium,
+};
+
+const walkAssets = {
+  '/shibuya-walk.css':[walkCSS,'text/css'],
+  '/shibuya-walk.js':[walkClient,'text/javascript'],
+  '/shibuya-walk-world.mjs':[walkWorld,'text/javascript'],
+  '/shibuya-walk-mesh.mjs':[walkMesh,'text/javascript'],
+  '/shibuya-walk-render.mjs':[walkRender,'text/javascript'],
+  '/shibuya-walk-software.mjs':[walkSoftware,'text/javascript'],
 };
 
 const studioAssets = {
@@ -189,6 +205,13 @@ export default {
     if(Object.hasOwn(trainAssets,url.pathname) && request.method==='GET'){
       const [asset,type]=trainAssets[url.pathname];
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    }
+    if (request.method==='GET') {
+      if (url.pathname==='/shibuya/walk'||url.pathname==='/shibuya/walk/') return html(walkPage,env);
+      if (Object.hasOwn(walkAssets,url.pathname)) {
+        const [asset,type]=walkAssets[url.pathname];
+        return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+      }
     }
     if (['/shibuya','/shibuya/','/shibuya.html'].includes(url.pathname) && request.method==='GET') {
       return html(shibuya,env);

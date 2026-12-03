@@ -68,3 +68,6 @@ h1 span{display:inline-block;font-size:clamp(.84rem,2.1vw,1.25rem);font-weight:6
 #detailView{position:absolute;inset:auto 8px 8px auto;z-index:3;min-height:44px;background:#0b1b2ae8;color:var(--ink)}
 .observation-watching .observation-view>#detailView:not([hidden]){display:inline-flex!important;align-items:center;inset-block-end:max(12px,env(safe-area-inset-bottom))}
 #followTourist{margin-block-start:6px}
+
+.shibuya-page-links{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.shibuya-page-links .shibuya-walk-entry{background:#24586a;color:#e2fff5;border-color:#a4e6dc88}

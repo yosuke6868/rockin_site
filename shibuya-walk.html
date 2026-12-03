@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja" data-fixed-theme="roam" data-theme="roam">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10182c">
+<title>渋谷さんぽ | Mentor Desk</title>
+<meta name="description" content="交差点からネオンの路地へ。目線の高さで、渋谷をモチーフにした3Dの街を自由に散策。">
+<link rel="stylesheet" href="/experience.css">
+<link rel="stylesheet" href="/shibuya-walk.css">
+</head>
+<body>
+<!-- SHARED_HEADER -->
+<main id="roam" class="experience experience--observe">
+ <header class="roam-heading"><div><p class="kicker"><i></i> SHIBUYA / STREET LEVEL</p><h1>渋谷さんぽ</h1><p>交差点から、ネオンの路地へ。</p></div><a class="back-link" href="/shibuya">上から観察</a></header>
+ <section id="walkStage" class="walk-stage" aria-labelledby="viewTitle">
+  <div class="walk-bar"><div class="view-title"><span aria-hidden="true"></span><h2 id="viewTitle">一人称ビュー</h2></div>
+   <div class="toolbar">
+    <div class="light-set" role="group" aria-label="街の明るさ"><button data-light="day" type="button" aria-pressed="false">昼</button><button data-light="dusk" type="button" aria-pressed="false">夕暮れ</button><button data-light="night" type="button" aria-pressed="true">夜</button></div>
+    <button id="hold" type="button" aria-pressed="false">歩行者青に固定</button><button id="mapToggle" type="button" aria-controls="streetMap" aria-pressed="false">地図</button>
+    <button id="sound" type="button" aria-pressed="false">環境音 OFF</button><button id="immerse" type="button" aria-pressed="false">没入表示</button>
+   </div>
+  </div>
+  <div class="walk-view" id="view">
+   <canvas id="walk" width="1280" height="700" aria-label="渋谷をモチーフにした3Dの街。視点を動かして、街を自由に歩けます。" tabindex="0"></canvas>
+   <canvas id="walkCompat" width="1" height="1" aria-hidden="true" hidden></canvas>
+   <div class="hud-corner" aria-hidden="true"><span>WALK / TOKYO</span><strong id="zone">駅前広場</strong><span id="bearing">北西</span></div>
+   <div class="street-map" id="streetMap" hidden><canvas id="mapCanvas" width="220" height="223" aria-label="散策マップ。現在地に合わせて矢印が動きます。"></canvas><p>北が上 · ①–⑦は散策スポット</p></div>
+   <div id="sighting" class="sighting" hidden><span>WALKING SPOT</span><strong id="spotName"></strong><small id="spotTip"></small></div>
+   <div class="crosshair" aria-hidden="true"></div>
+   <p class="walk-error" id="walkError" hidden>この環境では3D表示を開始できません。<a href="/shibuya">上からの観察モード</a>は引き続き遊べます。</p>
+   <noscript><p class="walk-error">3D散策にはJavaScriptが必要です。<a href="/shibuya">渋谷の観察ページへ</a></p></noscript>
+   <div class="touch-help"><div id="stick" class="walk-stick" role="group" aria-label="移動用のスティック"><i aria-hidden="true"></i><span>移動</span></div><div class="look-help" aria-hidden="true"><svg viewBox="0 0 42 30" fill="none"><path stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M2 15 8 9m-6 6 6 6m-6-6h38m0 0-6-6m6 6-6 6M21 4v22"/></svg><span>背景をドラッグして見回す</span></div></div>
+  </div>
+  <div class="walk-status"><div><i id="signalDot" aria-hidden="true"></i><strong id="signalName">歩行者が横断中</strong><small id="signalTip">車と人は信号に合わせて動きます。</small></div><div class="status-actions"><button id="lockView" type="button" aria-pressed="false">マウスで見回す</button><button id="resetWalk" type="button">駅前へ戻る</button></div></div>
+ </section>
+ <section class="walk-notes" aria-labelledby="notesTitle">
+  <div><p class="kicker">FIELD NOTES</p><h2 id="notesTitle">角を曲がってみる。</h2><p>交差点の向こうにセンター街。そこから横丁を抜けると井の頭通りとスペイン坂。駅の東側には高架下があります。</p><p class="desktop-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動。ドラッグか <kbd>←</kbd><kbd>→</kbd> で視点。<kbd>Shift</kbd> で早歩き。</p><p class="mobile-help">左下のスティックで移動しながら、右側の景色をドラッグすると見回せます。</p></div>
+  <div class="sight-list"><h3>散策スポット <span id="seenCount">0 / 7</span></h3><ol id="spots"></ol></div>
+ </section>
+ <p id="liveWalk" class="sr-only" aria-live="polite"></p>
+ <footer class="experience-footer"><p>渋谷をモチーフにした架空の3Dマップです。現実の信号・交通とは連動しません。</p><div class="experience-footer-links"><a href="/shibuya">観察モード</a><a href="/">ホーム</a></div></footer>
+</main>
+<script type="module" src="/shibuya-walk.js"></script>
+</body></html>

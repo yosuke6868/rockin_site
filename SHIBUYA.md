@@ -8,3 +8,15 @@
 - The viewer still supports day, dusk and night lighting, 1×/2×, pause, watch mode, adjustable crowd density, and following a pedestrian. A hidden tab pauses simulation and rendering, and a scrolled-away canvas is not repainted.
 
 Run `node --test tests/shibuya.test.mjs` for deterministic checks. The browser cases in `tests/home.browser.cjs` cover lighting, close-up, tourist observation, accident response, and earthquake recovery. Verify Worker packaging with `wrangler deploy --dry-run`. No bindings or migrations are added.
+
+
+## 渋谷さんぽ
+
+`/shibuya/walk` is a separate first-person WebGL walk. It retains the existing observation page and opens from its 「一人称で歩く」 button.
+
+- The fictional map covers about **260 × 258 world metres** with continuous walkable loops around the station plaza, scramble crossing, Center Street, Inokashira-dori, slope and the east-side railway viaduct. A minimap marks seven optional discoveries. Buildings are solid, while the scenic people and vehicles do not obstruct the player.
+- The 「歩行者青に固定」 switch stops cars at their stop lines after the cars already in the intersection clear. People and the player still move. Restoring automation starts with a walking phase, so pedestrians have time to leave the junction.
+- Desktop has WASD, camera drag, optional pointer lock, and Shift to walk faster. Phones have an independent left movement stick and scene drag for looking around. Immersive mode fills the browser viewport. Day/dusk/night and optional synthesized ambience are local to the walkthrough.
+- All textures and meshes are generated in the browser. A low-motion setting removes head bob and gait motion. An unsupported or lost WebGL context displays the same shared 3D city through a bounded Canvas depth buffer. If Canvas is also unavailable, the existing observation page remains linked. This is not a headset WebXR mode.
+
+Run `node --test tests/shibuya-walk.test.mjs` for traffic, collision, circulation and mesh checks. No map API or additional binding is used.

@@ -1,0 +1,236 @@
+import {createWalkRenderer} from '/shibuya-walk-render.mjs';
+import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
+import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,moveWalker,newTraffic,trafficHold,stepTraffic,phaseOf,seeded} from '/shibuya-walk-world.mjs';
+import {createDrawClock} from '/flight-performance.mjs';
+
+const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
+const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
+const write=(id,v)=>{const a=$(id);if(a.textContent!==v)a.textContent=v};
+const motion=matchMedia('(prefers-reduced-motion: reduce)'),clock=createDrawClock();
+const keys=new Set(),stopScrolling=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','q','e','r','f','Shift']);
+const lightValues={day:1,dusk:.47,night:0},seenKey='mentor-desk:shibuya-walk:v1';
+let traffic=newTraffic(),player=newWalker(),drawScene=null,cpu=null,compatMode=false,lastDraw=-Infinity;
+let light='night',snd=false,sound=null,immersed=false,mapOpen=false,onscreen=true,raf=0,last=0,lastUI=-Infinity,lastMap=-Infinity;
+let movePointer=null,lookPointer=null,dragX=0,dragY=0,joyX=0,joyY=0,visibleUntil=-1,spotList=new Map();
+let styleChanged=true;
+
+try{
+ const saved=JSON.parse(localStorage.getItem(seenKey)||'[]');
+ if(Array.isArray(saved))player.seen=new Set(saved.filter(x=>SIGHTS.some(s=>s.id===x)));
+}catch{}
+for(const s of SIGHTS){
+ const li=document.createElement('li');li.textContent=s.name;li.dataset.seen=String(player.seen.has(s.id));$('spots').append(li);spotList.set(s.id,li);
+}
+function openRenderer(useGPU=true){
+ drawScene=null;
+ if(useGPU)try{drawScene=createWalkRenderer(surface)}catch(e){console.warn('Shibuya WebGL unavailable',e)}
+ compatMode=!drawScene;
+ if(compatMode){
+  try{cpu??=createSoftwareRenderer(compat);drawScene=cpu}catch(e){console.warn('Shibuya 2D unavailable',e)}
+ }
+ compat.hidden=!(compatMode&&drawScene);
+ $('walkError').hidden=Boolean(drawScene);
+ for(const b of stage.querySelectorAll('button'))b.disabled=!drawScene;
+ if(!drawScene)$('lockView').hidden=true;
+ styleChanged=true;
+}
+function spotted(s){
+ write('spotName',s.name);write('spotTip',s.tip);$('sighting').hidden=false;write('liveWalk',s.name+'に到着。');
+ visibleUntil=traffic.time+3.8;
+ spotList.get(s.id).dataset.seen='true';
+ try{localStorage.setItem(seenKey,JSON.stringify([...player.seen]))}catch{}
+}
+function setLighting(name){
+ if(!Object.hasOwn(lightValues,name))return;
+ light=name;
+ for(const b of stage.querySelectorAll('[data-light]'))press(b,b.dataset.light===name);
+ styleChanged=true;wake();
+}
+function setSignal(){
+ trafficHold(traffic,!traffic.held);
+ press($('hold'),traffic.held);
+ write('hold',traffic.held?'信号を通常に戻す':'歩行者青に固定');
+ write('liveWalk',traffic.held?'歩行者青に固定しました。交差点内の車が退いたあと、車は停止線で待ちます。':'信号を通常運転に戻しました。');
+ lastUI=-Infinity;styleChanged=true;wake();
+}
+function bearing(h){
+ return ['北','北東','東','南東','南','南西','西','北西'][((Math.round(h/(Math.PI/4))%8)+8)%8];
+}
+function area(){
+ let best=null,dist=Infinity;
+ for(const h of SIGHTS){
+  const d=Math.hypot(player.x-h.x,player.z-h.z);
+  if(d<dist){dist=d;best=h}
+ }
+ return dist<34?best.name:player.x< -87?'西側の路地':player.z>77?'坂の上':player.z< -35?'駅南側の路地':'渋谷の街';
+}
+function updateUI(){
+ const phase=phaseOf(traffic);
+ write('zone',area());write('bearing',bearing(player.yaw));write('signalName',phase.name);
+ write('signalTip',traffic.held?(phase.walk?'車は停止線で待機。人は歩き続けます。':'車が交差点を抜けると歩行者青になります。'):'自動サイクル · 切り替えまで約 '+phase.left+' 秒');
+ $('signalDot').dataset.stop=String(!phase.walk);
+ write('seenCount',player.seen.size+' / '+SIGHTS.length);
+ if(traffic.time>=visibleUntil)$('sighting').hidden=true;
+}
+function mapView(){
+ const c=$('mapCanvas'),g=c.getContext('2d');
+ if(!g)return;
+ const x=v=>12+(v-MAP.west)/(MAP.east-MAP.west)*196;
+ const z=v=>204-(v-MAP.south)/(MAP.north-MAP.south)*189;
+ const rect=(a,b,w,d,style)=>{g.fillStyle=style;g.fillRect(x(a),z(b+d),x(a+w)-x(a),z(b)-z(b+d))};
+ g.fillStyle='#112439';g.fillRect(0,0,220,223);
+ for(let k=12;k<216;k+=16){g.fillStyle='#a1bcdb26';g.fillRect(k,10,1,199);g.fillRect(12,k,198,1)}
+ g.save();g.beginPath();g.rect(12,15,196,189);g.clip();
+ for(const r of ROADS)rect(r.x,r.z,r.w,r.d,r.kind==='main'?'#5e788c':r.kind==='walk'?'#6d848c':'#425e75');
+ for(const p of PLAZAS)rect(p.x,p.z,p.w,p.d,'#598d8b');
+ for(const b of DISTRICT.buildings)rect(b.x,b.z,b.w,b.d,'#273d59');
+ g.restore();
+ g.strokeStyle='#87bec592';g.strokeRect(12,15,196,189);
+ for(const [i,s] of SIGHTS.entries()){
+  g.textAlign='center';g.textBaseline='middle';g.font='850 8px system-ui';
+  const a=x(s.x),b=z(s.z);
+  g.beginPath();g.arc(a,b,6.7,0,Math.PI*2);g.fillStyle=player.seen.has(s.id)?'#9ce7d7':'#344f66';g.fill();
+  g.fillStyle=player.seen.has(s.id)?'#183846':'#e3eef4';g.fillText(String(i+1),a,b+.5);
+ }
+ g.save();g.translate(x(player.x),z(player.z));g.rotate(player.yaw);
+ g.beginPath();g.moveTo(0,-8);g.lineTo(5.7,6);g.lineTo(0,3);g.lineTo(-5.7,6);g.closePath();
+ g.fillStyle='#ecfff9';g.strokeStyle='#0a403e';g.lineWidth=1.6;g.fill();g.stroke();g.restore();
+ g.fillStyle='#b3e3dc';g.font='800 11px system-ui';g.textAlign='left';g.textBaseline='bottom';g.fillText('N',18,14);
+}
+function setMap(value){
+ mapOpen=value;$('streetMap').hidden=!value;press($('mapToggle'),value);
+ if(value)mapView();
+}
+function setImmersed(value){
+ immersed=value;stage.dataset.immersed=String(value);document.body.classList.toggle('roam-immersed',value);
+ press($('immerse'),value);write('immerse',value?'没入表示を終了':'没入表示');
+ fit();if(!value)stage.scrollIntoView({block:'nearest'});
+}
+function clearPointer(){
+ keys.clear();movePointer=null;lookPointer=null;setStick(0,0);last=0;
+}
+function reset(){
+ const seen=player.seen;player=newWalker();player.seen=seen;
+ clearPointer();styleChanged=true;updateUI();if(mapOpen)mapView();wake();
+}
+function look(dx,dy,f=.0044){
+ player.yaw=yawWrap(player.yaw+dx*f);
+ player.pitch=clamp(player.pitch-dy*f,-1.0,1.24);
+ styleChanged=true;wake();
+}
+function setStick(h,v){
+ joyX=h;joyY=v;
+ const a=$('stick');a.style.setProperty('--sx',(h*31)+'px');a.style.setProperty('--sz',(v*31)+'px');
+}
+function trackStick(e){
+ const b=$('stick').getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,k=Math.max(29,Math.hypot(x,y));
+ setStick(x/k,y/k);
+}
+$('stick').addEventListener('pointerdown',e=>{
+ if(!drawScene||movePointer!==null||e.pointerType==='mouse'&&e.button!==0)return;
+ e.preventDefault();movePointer=e.pointerId;
+ try{$('stick').setPointerCapture(e.pointerId)}catch{}
+ trackStick(e);wake();
+});
+$('stick').addEventListener('pointermove',e=>{if(movePointer===e.pointerId)trackStick(e)});
+for(const n of ['pointerup','pointercancel','lostpointercapture'])$('stick').addEventListener(n,e=>{if(movePointer===e.pointerId){movePointer=null;setStick(0,0)}});
+surface.addEventListener('pointerdown',e=>{
+ if(!drawScene||lookPointer!==null||e.pointerType==='mouse'&&e.button!==0||document.pointerLockElement===surface)return;
+ e.preventDefault();lookPointer=e.pointerId;dragX=e.clientX;dragY=e.clientY;surface.focus({preventScroll:true});
+ try{surface.setPointerCapture(e.pointerId)}catch{}
+});
+surface.addEventListener('pointermove',e=>{
+ if(lookPointer!==e.pointerId)return;
+ look(e.clientX-dragX,e.clientY-dragY,e.pointerType==='touch'?.0059:.0044);dragX=e.clientX;dragY=e.clientY;
+});
+for(const n of ['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(n,e=>{if(lookPointer===e.pointerId)lookPointer=null});
+surface.addEventListener('contextmenu',e=>e.preventDefault());
+$('lockView').addEventListener('click',async()=>{
+ if(document.pointerLockElement===surface){document.exitPointerLock?.();return}
+ try{await surface.requestPointerLock()}catch{write('liveWalk','クリックしたままドラッグでも視点を動かせます。')}
+});
+document.addEventListener('pointerlockchange',()=>{
+ const locked=document.pointerLockElement===surface;press($('lockView'),locked);
+ write('lockView',locked?'マウス視点を解除':'マウスで見回す');if(locked)surface.focus({preventScroll:true});
+ clearPointer();
+});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===surface)look(e.movementX,e.movementY,.0026)});
+if(!surface.requestPointerLock)$('lockView').hidden=true;
+const keyOf=e=>e.key.length===1?e.key.toLowerCase():e.key;
+window.addEventListener('keydown',e=>{
+ const k=keyOf(e);
+ if(k==='Escape'&&immersed&&document.pointerLockElement!==surface){setImmersed(false);return}
+ if(!drawScene||!onscreen||e.altKey||e.ctrlKey||e.metaKey||!stopScrolling.has(k)||e.target instanceof HTMLInputElement)return;
+ e.preventDefault();keys.add(k);wake();
+});
+window.addEventListener('keyup',e=>keys.delete(keyOf(e)));
+window.addEventListener('blur',clearPointer);
+for(const b of stage.querySelectorAll('[data-light]'))b.addEventListener('click',()=>setLighting(b.dataset.light));
+$('hold').addEventListener('click',setSignal);
+$('mapToggle').addEventListener('click',()=>setMap(!mapOpen));
+$('immerse').addEventListener('click',()=>setImmersed(!immersed));
+$('resetWalk').addEventListener('click',reset);
+$('sound').addEventListener('click',async()=>{
+ if(snd){snd=false;refreshAudio(false);return}
+ try{
+  if(!sound){
+   const C=window.AudioContext||window.webkitAudioContext;
+   const ctx=new C(),loop=ctx.createBufferSource(),volume=ctx.createGain(),low=ctx.createBiquadFilter();
+   const b=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),a=b.getChannelData(0),rng=seeded(8551);
+   let sm=0;for(let i=0;i<a.length;i++){sm=sm*.95+(rng()*2-1)*.05;a[i]=sm*(.65+.35*Math.sin(i/a.length*Math.PI)**2)}
+   loop.buffer=b;loop.loop=true;low.type='lowpass';low.frequency.value=230;volume.gain.value=0;
+   loop.connect(low).connect(volume).connect(ctx.destination);loop.start();sound={ctx,volume,low};
+  }
+  await sound.ctx.resume();snd=true;refreshAudio(true);
+ }catch{write('liveWalk','このブラウザでは環境音を再生できません。')}
+});
+function refreshAudio(active=onscreen&&!document.hidden){
+ press($('sound'),snd);write('sound',snd?'環境音 ON':'環境音 OFF');
+ if(sound){
+  const t=sound.ctx.currentTime;
+  sound.volume.gain.setTargetAtTime(snd&&active?.26:0,t,.15);
+  sound.low.frequency.setTargetAtTime(traffic.held?163:290,t,.68);
+ }
+}
+function fit(){
+ const b=view.getBoundingClientRect();
+ if(b.width===0||b.height===0)return;
+ const d=Math.min(window.devicePixelRatio||1,b.width<720?1.45:1.25,1536/b.width,1050/b.height);
+ const w=Math.round(b.width*d),h=Math.round(b.height*d);
+ const [cw,ch]=walkSoftwareSize(w,h);
+ if(surface.width!==w||surface.height!==h){surface.width=w;surface.height=h;styleChanged=true;wake()}
+ if(compatMode&&(compat.width!==cw||compat.height!==ch)){compat.width=cw;compat.height=ch;styleChanged=true;wake()}
+}
+function wake(){if(drawScene&&!raf&&!document.hidden&&onscreen)raf=requestAnimationFrame(frame)}
+function frame(now){
+ raf=0;
+ if(document.hidden||!onscreen||!drawScene){last=0;return}
+ const dt=last?clamp((now-last)/1000,0,.25):1/60;last=now;
+ const yaw=Number(keys.has('ArrowRight')||keys.has('e'))-Number(keys.has('ArrowLeft')||keys.has('q'));
+ if(yaw)player.yaw=yawWrap(player.yaw+yaw*dt*1.8);
+ if(keys.has('r')!==keys.has('f'))player.pitch=clamp(player.pitch+(keys.has('r')?1:-1)*dt*1.36,-1,1.24);
+ const stra=clamp(Number(keys.has('d'))-Number(keys.has('a'))+joyX,-1,1);
+ const front=clamp(Number(keys.has('w')||keys.has('ArrowUp'))-Number(keys.has('s')||keys.has('ArrowDown'))-joyY,-1,1);
+ const n=Math.max(1,Math.ceil(dt/.045));
+ for(let i=0;i<n;i++){
+  stepTraffic(traffic,dt/n);
+  for(const item of moveWalker(player,stra,front,dt/n,keys.has('Shift')))spotted(item);
+ }
+ if(now-lastUI>115){lastUI=now;updateUI();if(snd)refreshAudio()}
+ if(mapOpen&&now-lastMap>100){lastMap=now;mapView()}
+ if((styleChanged||!compatMode||now-lastDraw>=36)&&clock.take(now,styleChanged)){
+  drawScene(player,traffic,lightValues[light],!motion.matches);styleChanged=false;lastDraw=now;
+ }
+ wake();
+}
+surface.addEventListener('webglcontextlost',e=>{e.preventDefault();openRenderer(false);clock.reset();fit();wake()});
+surface.addEventListener('webglcontextrestored',()=>{openRenderer();styleChanged=true;clock.reset();fit();wake()});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){clearPointer();refreshAudio(false)}
+ else{clock.reset();last=0;refreshAudio();wake()}
+});
+if('ResizeObserver' in window)new ResizeObserver(fit).observe(view);else window.addEventListener('resize',fit);
+if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
+ onscreen=entries[0].isIntersecting||immersed;if(!onscreen)clearPointer();refreshAudio();wake();
+}).observe(view);
+openRenderer();fit();updateUI();wake();

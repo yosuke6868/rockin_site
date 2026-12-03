@@ -221,7 +221,7 @@ for(const link of header.querySelectorAll('a')){
  if(link.getAttribute('href')===path)link.setAttribute('aria-current','page');
 }
 if(['/bayshore','/train','/flight','/ferry'].includes(path)||path.startsWith('/simulators/'))document.getElementById('simulatorTab').dataset.categoryActive='';
-if(['/shibuya','/savanna'].includes(path))document.getElementById('observationTab').dataset.categoryActive='';
+if(['/shibuya','/shibuya/walk','/savanna'].includes(path))document.getElementById('observationTab').dataset.categoryActive='';
 for(const menu of menus){
  menu.addEventListener('toggle',()=>{
   if(menu.open)for(const other of menus){if(other!==menu)other.open=false;}
