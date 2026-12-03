@@ -355,6 +355,7 @@ export function createWalkRenderer(canvas){
    if(onScreen(a,133))vc.push({o,a,d:Math.hypot(a.x-p.x,a.z-p.z)});
   }
   for(const [i,o] of s.people.entries()){
+   if(o.streetHidden)continue;
    const a=posedPedestrian(o,s.time),d=Math.hypot(a.x-p.x,a.z-p.z);
    if(d>=.37&&onScreen(a,d>42&&i%2?58:94))vp.push({o,a,d,i,rig:pedestrianRig(o,i,motion,a.recoil,a)});
   }

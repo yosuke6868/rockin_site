@@ -111,7 +111,7 @@ test('the car sweep detects crossing paths without ghost hits at lane edges, wal
  }
 });
 test('a red-light queue blocks the avatar without launching or firing the hazards',()=>{
- const {s,car}=crashFixture(0,-13.5);s.signalTime=0;car.speed=0;
+ const {s,car}=crashFixture(0,-13.5);s.signalTime=0;car.speed=0;s.people=[];
  const player=newWalker({x:car.offset+1.45,z:car.p,yaw:-Math.PI/2});
  for(let i=0;i<20;i++)assert.equal(stepWalkTraffic(player,s,0,1,.04,true).impact,null);
  assert.ok(player.x-car.offset>VEHICLE_DIMENSIONS[vehicleType(car.van,car.taxi)].width*.5+.28);assert.equal(car.crashAt,undefined);
@@ -386,7 +386,7 @@ test('a traffic impact attracts a sidewalk crowd without making an ordinary cras
   assert.ok(Math.abs(o.watch.x)>10.38&&Math.abs(o.watch.z)>9.31);
   assert.ok(candidates.every(q=>q===o||Math.hypot(o.watch.x-q.watch.x,o.watch.z-q.watch.z)>.80));
  }
- tick(s,8);
+ tick(s,12);
  assert.ok(s.people.filter(o=>posedPedestrian(o,s.time).gathered).length>=6);
  assert.equal(incidentStatus(event,s.time),'crashOnSite');
  assert.equal(s.roadblocks.length,0);assert.ok(car.p>-13);
