@@ -4,6 +4,7 @@ import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,ELECTION_STAND,carPose,clamp,yawWrap,ne
 import {bindWalkDrag} from '/shibuya-walk-input.mjs';
 import {billboardCue,broadcastMix,createBillboardSpeaker,createBroadcastNarrator} from '/shibuya-walk-billboard.mjs';
 import {createStreetSpeakers} from '/shibuya-walk-street-audio.mjs';
+import {createNpcUI} from '/shibuya-walk-npc-ui.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
@@ -106,6 +107,7 @@ function updateUI(){
  const cue=currentBroadcast(),caption=$('broadcastCaption');
  caption.hidden=!captions||!cue.program||Boolean(notice)||!panel.hidden;
  if(!caption.hidden){write('broadcastLabel',cue.label);write('broadcastWords',cue.caption)}
+ npc.update();
  updateStreetAudio();
 }
 const crewName=role=>role==='riot'?'機動隊員':role==='police'?'警察官':role==='fire'?'消防士':role==='ambulance'?'救急隊員':'歩行者';
@@ -281,6 +283,7 @@ function clearPointer(){
  keys.clear();releaseStick();releaseLook();last=0;
 }
 function reset(){
+ npc.close();
  const seen=player.seen;player=newWalker();player.seen=seen;
  impactAt=-Infinity;$('strike').removeAttribute('data-result');
  clearPointer();styleChanged=true;animateCrash();updateUI();if(mapOpen)mapView();wake();
@@ -326,6 +329,7 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement===surfa
 if(!surface.requestPointerLock)$('lockView').hidden=true;
 const keyOf=e=>e.key.length===1?e.key.toLowerCase():e.key;
 window.addEventListener('keydown',e=>{
+ if(npc.isOpen())return;
  const k=keyOf(e);
  if(k==='Escape'&&!$('fullScreenTip').hidden){closeFullscreenTip(true);return}
  if(k==='Escape'&&immersed&&!isNative()&&document.pointerLockElement!==surface){setImmersed(false);return}
@@ -448,5 +452,9 @@ if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
 }).observe(view);
 landscape.addEventListener('change',()=>{
  keepLandscapePage=false;clearPointer();syncImmersed();
+});
+const npc=createNpcUI({
+ read:()=>({player,traffic,light,ready:Boolean(drawScene)}),
+ stopMovement(){clearPointer();if(document.pointerLockElement===surface)document.exitPointerLock?.()},
 });
 openRenderer();syncImmersed();updateUI();

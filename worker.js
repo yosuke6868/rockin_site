@@ -41,6 +41,11 @@ import trainSim from './train-sim.mjs';
 import shibuya from './shibuya.html';
 import walkPage from './shibuya-walk.html';
 import walkCSS from './shibuya-walk.css';
+import {shibuyaNpcResponse} from './shibuya-npc-api.mjs';
+export {ShibuyaNpcBudget} from './shibuya-npc-api.mjs';
+import {publicCast,TOPICS,ACTIONS} from './shibuya-npc.mjs';
+import walkNpcUI from './shibuya-walk-npc-ui.mjs';
+const walkNpcCast = 'export const CAST='+JSON.stringify(publicCast)+';export const TOPICS='+JSON.stringify(TOPICS)+';export const ACTIONS='+JSON.stringify(ACTIONS)+';';
 import walkClient from './shibuya-walk-client.js';
 import walkInput from './shibuya-walk-input.mjs';
 import walkWorld from './shibuya-walk-world.mjs';
@@ -105,6 +110,8 @@ const homePreviews = {
 const walkAssets = {
   '/shibuya-walk.css':[walkCSS,'text/css'],
   '/shibuya-walk.js':[walkClient,'text/javascript'],
+  '/shibuya-walk-npc-ui.mjs':[walkNpcUI,'text/javascript'],
+  '/shibuya-walk-npc-cast.mjs':[walkNpcCast,'text/javascript'],
   '/shibuya-walk-input.mjs':[walkInput,'text/javascript'],
   '/shibuya-walk-world.mjs':[walkWorld,'text/javascript'],
   '/shibuya-walk-mesh.mjs':[walkMesh,'text/javascript'],
@@ -205,6 +212,7 @@ export default {
     if (url.pathname==='/city-facade.mjs' && request.method==='GET') {
       return new Response(cityFacade,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
+    if (url.pathname === '/api/shibuya/npc') return shibuyaNpcResponse(request,env);
     if (url.pathname === '/api/version') return versionResponse(request.method, env);
     if (url.pathname==='/experience.css' && request.method==='GET') {
       return new Response(experienceCSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
