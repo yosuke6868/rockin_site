@@ -42,6 +42,7 @@
         "**/flight-sim.mjs",
         "**/flight-world.mjs",
         "**/flight-performance.mjs",
+        "**/city-facade.mjs",
         "**/bayshore-client.js",
         "**/bayshore-sim.mjs",
         "**/bayshore-map.mjs",

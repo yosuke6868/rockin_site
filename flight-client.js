@@ -1,5 +1,6 @@
 import {D,RW,KT,FT,angle,clamp,localizer,approachActive,start,advance} from '/flight-sim.mjs';
 import {WORLD,TOURS,LAND,WATERWAYS,DISTRICTS,LANDMARKS,BRIDGES,HARBOURS,TIDES,landAt,generateWorld,tourTarget} from '/flight-world.mjs';
+import {createFacadeRenderer,facadeProfile} from '/city-facade.mjs';
 import {createDrawClock,createFrameMeter} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('windshield'),g=canvas.getContext('2d',{alpha:false});
@@ -11,6 +12,7 @@ const drawClock=createDrawClock(),frameMeter=createFrameMeter(),fpsReadout=$('fp
 let fpsEnabled=false;
 let seed=6531261;
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const facade=createFacadeRenderer();
 const atlas=generateWorld();
 const {tiles,edges}=atlas;
 const groundShapes=LAND.map(({p,tone})=>({points:p.map(([x,z])=>[x,0,z]),tone}));
@@ -300,8 +302,21 @@ function cube(o,d){
   if(tall)light(x,h*.85,z,glaze,.75,false);
   if(h>175&&hash%3===0)light(x,h+4,z,'#ff7894',.66,false);return;
  }
+ let frontPainted=false,sidePainted=false;
+ if(d<(style==='icon'?6700:4700)){
+  const bounds=[viewLeft-4,viewRight+4,-4,H+4];
+  const material={profile:facadeProfile({style,height:h,seed:hash}),palette:o.accent,seed:hash};
+  frontPainted=facade(g,[at(a,h,front),at(a+w,h,front),at(a+w,0,front),at(a,0,front)],material,bounds);
+  sidePainted=facade(g,[at(edge,h,n),at(edge,h,n+depth),at(edge,0,n+depth),at(edge,0,n)],{...material,side:true},bounds);
+ }
  if(tall&&style!=='low'&&d<5700&&hash%3!==0){
-  volume(x,z,w*.71,h+Math.min(14,h*.09),depth*.65,glass?'#314461':'#304254','#1f3549','#455a6b',h*.94);
+  const crown=Math.min(style==='icon'?29:15,h*.10);
+  volume(x,z,w*.71,h+crown,depth*.65,glass?'#465878':'#374957','#253953','#576d83',h*.96);
+  if(style==='icon'&&hash%2===0){
+   volume(x,z,w*.37,h+crown*1.5,depth*.38,'#526482','#303f59','#647c91',h+crown);
+   segment([x,h+crown*1.5,z],[x,h+crown+21,z],'#a9bfd5',.9);
+   light(x,h+crown+22,z,'#ffa2a3',.87,d<3600);
+  }
  }
  const lod=d<2600?1:d<4100?1.25:d<6400?1.85:2.8;
  const dy=9.7*lod,dx=12.4*lod;
@@ -311,12 +326,12 @@ function cube(o,d){
  let warmWindows,regularWindows,sideWindows;
  const brightness=hash%8,edgeWin=glaze+(brightness>4?'ed':'bb'),sideWin=glaze+'ac';
  const windowHash=hash+Math.floor(x/51),left=viewLeft-12,right=viewRight+12;
- if(glass&&d<4100){
+ if(!frontPainted&&glass&&d<4100){
   for(let k=8;k<w-7;k+=w/6)segment([a+k,6,front],[a+k,h-2,front],'#60769263',.65);
   for(const y of [h*.22,h*.54,h*.80])segment([a+2,y,front],[a+w-2,y,front],'#5e74855b',.65);
  }
- for(let y=8,nth=0;y<h-3;y+=dy,nth++){
-  for(let k=8,j=0;k<w-6;k+=dx,j++){
+ if(!frontPainted||!sidePainted&&d<6500)for(let y=8,nth=0;y<h-3;y+=dy,nth++){
+  if(!frontPainted)for(let k=8,j=0;k<w-6;k+=dx,j++){
    const score=(windowHash+j*71+nth*19)%39;
    if(Math.abs(score)>(glass?22:15))continue;
    const point=at(a+k,y,front,left,right,40,490);if(!point)continue;
@@ -330,7 +345,7 @@ function cube(o,d){
    g.fillStyle=warm?'#fff3cf':edgeWin;g.fillRect(u,v,wi,hi);
    if(d<2200&&Math.abs(score)<2)cast(u+wi/2,v+hi/2,7,3,tint(glaze),.29);
   }
-  if(d<6500)for(let k=10,j=0;k<depth-9;k+=dx*1.39,j++)if((hash+j*11+nth*7)%17<6){
+  if(!sidePainted&&d<6500)for(let k=10,j=0;k<depth-9;k+=dx*1.39,j++)if((hash+j*11+nth*7)%17<6){
    const q=at(edge,y,n+k,left,right,-4,H+4);if(!q)continue;
    const [u,v,l]=q,wi=clamp(4300/l,.6,3.1),hi=clamp(2650/l,.65,2.1);
    if(batch)(sideWindows??=new Path2D()).rect(u,v,wi,hi);

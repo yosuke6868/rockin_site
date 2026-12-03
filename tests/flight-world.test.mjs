@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {WORLD,TOURS,DISTRICTS,LANDMARKS,BRIDGES,generateWorld,landAt,tourTarget} from '../flight-world.mjs';
 import {start,advance} from '../flight-sim.mjs';
 
-test('eight distinct tours start inside the expanded bay and keep the same runway',()=>{
- assert.equal(TOURS.length,8);
- assert.equal(new Set(TOURS.map(p=>p.x+','+p.z)).size,8);
+test('ten distinct tours start inside the expanded bay and keep the same runway',()=>{
+ assert.equal(TOURS.length,10);
+ assert.equal(new Set(TOURS.map(p=>p.x+','+p.z)).size,10);
  for(const p of TOURS){
   const f=start('night',p.id);
   assert.deepEqual([f.x,f.y,f.z,f.tour],[p.x,p.y,p.z,p.id]);
@@ -31,7 +31,7 @@ test('world generates districts, persistent city blocks, roads and reflections',
  for(const t of a.tiles)for(const o of t.b)assert.ok(landAt(o.x,o.z)>=0,'building belongs on land');
 });
 
-test('all eight scenic starts aim at a landmark within the first half minute',()=>{
+test('all scenic starts aim at a landmark within the first half minute',()=>{
  for(const p of TOURS){
   const f=start('night',p.id),mark=tourTarget(p.id);
   assert.ok(mark?.name,p.id);
