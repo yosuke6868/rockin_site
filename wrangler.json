@@ -37,6 +37,7 @@
         "**/phase-lock.mjs",
         "**/shibuya-client.js",
         "**/shibuya-walk-client.js",
+        "**/shibuya-walk-input.mjs",
         "**/shibuya-walk-world.mjs",
         "**/shibuya-walk-mesh.mjs",
         "**/shibuya-walk-render.mjs",
