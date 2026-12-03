@@ -1,0 +1,198 @@
+// A fictional, compressed walking map. Coordinates are world metres, north is +z.
+export const MAP={west:-158,east:102,south:-114,north:144};
+export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export const yawWrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const smooth=t=>{const u=clamp(t,0,1);return u*u*(3-2*u)};
+export const terrain=(x,z)=>4.1*smooth((z-33)/79)*smooth((-x-20)/77);
+export const START={x:23.5,z:-21,yaw:-.70,pitch:.035};
+export const SIGHTS=[
+ {id:'hachi',name:'駅前広場',x:25,z:-23,r:12,tip:'待ち合わせの広場。正面にスクランブル交差点。'},
+ {id:'cross',name:'スクランブル交差点',x:0,z:0,r:10,tip:'大画面と二方向の車列が見える交差点。'},
+ {id:'gate',name:'センター街入口',x:-20,z:29,r:11,tip:'アーチをくぐって、看板の連なる通りへ。'},
+ {id:'arcade',name:'センター街の路地',x:-103,z:29,r:15,tip:'小さな店が並ぶ歩行者通り。'},
+ {id:'inok',name:'井の頭通り',x:-121,z:69,r:14,tip:'センター街と坂の上を結ぶ通り。'},
+ {id:'slope',name:'スペイン坂',x:-75,z:94,r:13,tip:'足元が緩やかに上がり、ネオンの上が見えてくる。'},
+ {id:'east',name:'東口ガード下',x:76,z:15,r:16,tip:'高架下から見上げる、もうひとつの駅前。'},
+];
+export const ROADS=[
+ {id:'avenue',x:-10,z:-129,w:20,d:286,kind:'main',axis:'z'},
+ {id:'cross',x:-175,z:-9,w:291,d:18,kind:'main',axis:'x'},
+ {id:'center',x:-160,z:25,w:150,d:9,kind:'walk',axis:'x'},
+ {id:'inok',x:-160,z:63,w:150,d:13,kind:'side',axis:'x'},
+ {id:'north',x:-164,z:109,w:154,d:9,kind:'side',axis:'x'},
+ {id:'slope',x:-80,z:31,w:10,d:112,kind:'walk',axis:'z'},
+ {id:'westlane',x:-125,z:10,w:9,d:129,kind:'side',axis:'z'},
+ {id:'middlelane',x:-47,z:10,w:7,d:99,kind:'walk',axis:'z'},
+ {id:'south',x:-163,z:-50,w:242,d:9,kind:'side',axis:'x'},
+ {id:'southwest',x:-96,z:-114,w:9,d:104,kind:'side',axis:'z'},
+ {id:'southmid',x:-48,z:-111,w:9,d:100,kind:'walk',axis:'z'},
+ {id:'eastnorth',x:42,z:8,w:9,d:145,kind:'side',axis:'z'},
+ {id:'eastpass',x:16,z:35,w:95,d:9,kind:'walk',axis:'x'},
+ {id:'eaststreet',x:13,z:77,w:100,d:12,kind:'side',axis:'x'},
+];
+export const PLAZAS=[
+ {x:12,z:-37,w:34,d:27,id:'hachi'},{x:-115,z:81,w:24,d:24,id:'park'},
+ {x:55,z:10,w:47,d:21,id:'east'},{x:-40,z:79,w:22,d:21,id:'pocket'},
+];
+export function seeded(initial){let k=initial>>>0;return ()=>{k=(Math.imul(k,1664525)+1013904223)>>>0;return k/4294967296}}
+const ranges=[
+ // Explicit block bands leave gaps for alleys as well as the named streets.
+ {xs:[[-155,-129],[-112,-84],[-68,-49],[-39,-13]],zs:[[13,23],[36,59],[80,105],[120,139]],area:'west'},
+ {xs:[[-155,-102],[-83,-52],[-35,-13]],zs:[[-112,-77],[-71,-54],[-39,-13]],area:'south'},
+ {xs:[[15,39],[54,67],[83,103]],zs:[[14,31],[46,60],[63,73],[93,116],[123,139]],area:'east'},
+ {xs:[[14,39],[49,69],[82,104]],zs:[[-113,-89],[-80,-54],[-45,-14]],area:'station'},
+];
+const LANDMARKS=[
+ {id:'q',name:'CROSS VISION',x:-36,z:11,w:22,d:13,h:38,facade:2,screen:1,led:0,texture:3},
+ {id:'magnet',name:'NEON CORNER',x:14,z:12,w:23,d:17,h:27,facade:7,screen:2,led:1,texture:1},
+ {id:'west',name:'STUDIO 109',x:-63,z:-38,w:14,d:19,h:27,facade:3,led:4,texture:3},
+ {id:'station',name:'SHIBUYA STATION',x:48,z:-37,w:21,d:24,h:21,facade:1,led:3,texture:2},
+ {id:'tower',name:'NORTH TOWER',x:53,z:91,w:13,d:21,h:53,facade:3,led:6,texture:2},
+];
+function overlaps(a,b,margin=0){return a.x<b.x+b.w+margin&&a.x+a.w>b.x-margin&&a.z<b.z+b.d+margin&&a.z+a.d>b.z-margin}
+export function makeDistrict(){
+ const rng=seeded(312904),buildings=LANDMARKS.map(b=>({...b,base:terrain(b.x+b.w/2,b.z+b.d/2),seed:10+b.h}));
+ for(const {xs,zs,area} of ranges)for(const [x0,x1] of xs)for(const [z0,z1] of zs){
+  const W=x1-x0,D=z1-z0,n=W>28?3:W>19?2:1;
+  for(let i=0;i<n;i++){
+   const gap=1.35+1.6*rng(),x=x0+i*W/n+gap/2,z=z0+rng()*Math.min(3,D*.16);
+   const w=W/n-gap,d=D-(z-z0)-rng()*Math.min(6,D*.28)-.7;
+   const b={x,z,w,d,h:5.3+rng()*(area==='west'&&z0>33?12:29),facade:Math.floor(rng()*8),texture:Math.floor(rng()*4),led:Math.floor(rng()*12),seed:Math.floor(rng()*400)};
+   if(PLAZAS.some(p=>overlaps(p,b,1))||buildings.some(k=>overlaps(b,k,1.1)))continue;
+   b.base=terrain(x+w/2,z+d/2);
+   buildings.push(b);
+  }
+ }
+ const distant=[];
+ for(let i=0;i<97;i++){
+  const dir=i*Math.PI*2/97,rx=172+rng()*85,rz=163+rng()*65,x=-24+Math.sin(dir)*rx,z=17+Math.cos(dir)*rz;
+  distant.push({x,z,w:8+rng()*19,d:7+rng()*18,h:20+rng()*83,base:0,facade:Math.floor(rng()*8),texture:Math.floor(rng()*4),seed:i+100});
+ }
+ return {buildings,distant};
+}
+export const DISTRICT=makeDistrict();
+export const eyeHeight=1.68;
+export function canStand(x,z,margin=.38){
+ if(x<MAP.west+margin||x>MAP.east-margin||z<MAP.south+margin||z>MAP.north-margin)return false;
+ return !DISTRICT.buildings.some(b=>x>b.x-margin&&x<b.x+b.w+margin&&z>b.z-margin&&z<b.z+b.d+margin);
+}
+export function newWalker(origin=START){return {...origin,pitch:origin.pitch??0,step:0,bob:0,walked:0,seen:new Set()}}
+export function moveWalker(p,strafe,forward,dt,fast=false){
+ const d=Math.hypot(strafe,forward);
+ if(d>1){strafe/=d;forward/=d}
+ const c=Math.cos(p.yaw),s=Math.sin(p.yaw),speed=fast?7.1:4.35,distance=speed*clamp(dt,0,.055);
+ const dx=(strafe*c+forward*s)*distance,dz=(forward*c-strafe*s)*distance;
+ // Resolve each axis separately so an angled approach slides along a wall.
+ const x=p.x,z=p.z;
+ if(canStand(x+dx,z))p.x=x+dx;
+ if(canStand(p.x,z+dz))p.z=z+dz;
+ const step=Math.hypot(p.x-x,p.z-z);
+ p.walked+=step;p.step+=step*3.1;p.bob+=(Math.min(1,step*11)-p.bob)*.30;
+ const found=[];
+ for(const a of SIGHTS)if(!p.seen.has(a.id)&&Math.hypot(p.x-a.x,p.z-a.z)<a.r){p.seen.add(a.id);found.push(a)}
+ return found;
+}
+const crossing=[
+ [[-15,-12],[15,-12]], [[15,12],[-15,12]], [[-13,13],[-13,-13]],[[13,-13],[13,13]],
+ [[-14,-13],[14,13]],[[14,-12],[-14,12]],
+];
+const loops=[
+ [[-15,14],[-15,29],[-68,29],[-123,29],[-120,69],[-77,69],[-77,113],[-45,113],[-44,69],[-44,29]],
+ [[-148,29],[-124,29],[-122,69],[-77,69],[-76,113],[-124,113],[-122,68],[-145,68]],
+ [[14,-12],[33,-18],[44,-17],[45,-7],[45,37],[76,39],[77,11],[47,10],[27,10],[13,12]],
+ [[-13,-12],[-40,-12],[-43,-42],[-43,-52],[-77,-49],[-95,-44],[-94,-12]],
+];
+const makePath=pts=>{
+ const list=[];let length=0;
+ for(let i=0;i<pts.length-1;i++){
+  const [x,z]=pts[i], [a,b]=pts[i+1],d=Math.hypot(a-x,b-z);
+  if(d>0){list.push({x,z,a,b,d,start:length,yaw:Math.atan2(a-x,b-z)});length+=d}
+ }
+ return {list,length};
+};
+const paths=loops.map(a=>makePath([...a,a[0]]));
+const crossings=crossing.map(a=>makePath(a));
+export function positionOn(path,t){
+ const p=clamp(t,0,path.length),n=path.list.find(k=>p<k.start+k.d)??path.list.at(-1),q=(p-n.start)/n.d;
+ return {x:n.x+(n.a-n.x)*q,z:n.z+(n.b-n.z)*q,yaw:n.yaw};
+}
+
+export function trafficPhase(t,held){
+ if(held)return {walk:true,ns:'red',ew:'red',name:'歩行者青に固定',left:null};
+ const n=((t%64)+64)%64;
+ if(n<22)return {walk:true,ns:'red',ew:'red',name:'歩行者が横断中',left:Math.ceil(22-n)};
+ if(n<25)return {walk:false,ns:'red',ew:'red',name:'切替 · 全方向赤',left:Math.ceil(25-n)};
+ if(n<40)return {walk:false,ns:n<38?'green':'amber',ew:'red',name:'南北の車が通行',left:Math.ceil(40-n)};
+ if(n<43)return {walk:false,ns:'red',ew:'red',name:'切替 · 全方向赤',left:Math.ceil(43-n)};
+ if(n<60)return {walk:false,ns:'red',ew:n<58?'green':'amber',name:'東西の車が通行',left:Math.ceil(60-n)};
+ return {walk:false,ns:'red',ew:'red',name:'切替 · 全方向赤',left:Math.ceil(64-n)};
+}
+const CARS=['#e7d1c4','#9bc5de','#a4a9be','#d7989f','#7e9ac7','#8698ae','#ddd8d5','#c9b57e'];
+const COATS=['#cba491','#527da1','#778569','#ca838d','#818ca5','#b9af9d','#c1d1dc','#5a7489','#a98fc1','#355385'];
+export function newTraffic(){
+ const r=seeded(62587),cars=[],people=[];
+ for(let lane=0;lane<8;lane++)for(let i=0;i<5;i++){
+  const axis=lane<4?'ns':'ew',sign=lane%4<2?1:-1;
+  cars.push({lane,axis,sign,offset:-(lane%2?5.6:2.7)*sign,p:-22-i*(9+r()*2),speed:0,color:CARS[(r()*CARS.length)|0],van:r()<.23});
+ }
+ for(let i=0;i<58;i++){
+  const path=paths[i%paths.length];people.push({path,onCross:false,p:r()*path.length,speed:1.04+r()*.81,color:COATS[i%COATS.length],layer:r()*.64-.32,scale:.86+r()*.26});
+ }
+ for(let i=0;i<36;i++){
+  const path=crossings[i%crossings.length];people.push({path,onCross:true,p:i<14?r()*path.length:0,wait:r()*5,speed:1.62+r()*.59,color:COATS[(i*7+3)%COATS.length],layer:r()*3.4-1.7,scale:.84+r()*.25,side:i%2?1:-1});
+ }
+ return {time:0,signalTime:0,held:false,cars,people};
+}
+const stopLine=axis=>axis==='ns'?-13.5:-14.5;
+export function phaseOf(s){
+ const phase=trafficPhase(s.signalTime,s.held);
+ if(s.held&&s.cars.some(c=>c.p>stopLine(c.axis)+.02&&c.p<17))
+  return {...phase,walk:false,name:'交差点の車が通過中'};
+ return phase;
+}
+export function trafficHold(s,flag){
+ const next=Boolean(flag);
+ if(s.held&&!next)s.signalTime=0;
+ s.held=next;
+}
+export function stepTraffic(s,dt){
+ const step=clamp(dt,0,.055);
+ s.time+=step;
+ if(!s.held)s.signalTime+=step;
+ const phase=phaseOf(s);
+ for(let lane=0;lane<8;lane++){
+  const ordered=s.cars.filter(c=>c.lane===lane).sort((a,b)=>b.p-a.p);
+  let lead=Infinity;
+  for(const car of ordered){
+   const stop=stopLine(car.axis);
+   const signal=phase[car.axis],max=signal==='green'||car.p>stop+.02?lead:Math.min(lead,stop);
+   const limit=Math.max(car.p,max);
+   car.speed=Math.min(11,car.speed+step*4.2);
+   const next=Math.min(car.p+car.speed*step,limit);
+   if(next-car.p<car.speed*step*.9)car.speed=0;
+   car.p=next;lead=car.p-(car.van?8.3:7.3);
+  }
+  for(const car of ordered)if(car.p>143){car.p=Math.min(-145,ordered.at(-1).p-12);car.speed=4}
+ }
+ for(const o of s.people){
+  if(o.onCross){
+   if(o.p<=0){
+    o.wait=Math.max(0,o.wait-step);
+    if(!phase.walk||o.wait>0||phase.left!==null&&phase.left<Math.ceil(o.path.length/o.speed)+1)continue;
+   }
+   o.p+=o.speed*step;
+   if(o.p>o.path.length){
+    if(o.p<o.path.length+5)continue;
+    o.p=0;o.side*=-1;o.wait=1.9+Math.abs(o.layer)*1.6;
+   }
+  }else o.p=(o.p+o.speed*step)%o.path.length;
+ }
+}
+export function carPose(o){
+ return o.axis==='ns'?{x:o.offset,z:o.p*o.sign,yaw:o.sign>0?0:Math.PI}:{x:o.p*o.sign,z:-o.offset,yaw:o.sign>0?Math.PI/2:-Math.PI/2};
+}
+export function personPose(o){
+ const reverse=o.onCross&&o.side<0;
+ const v=positionOn(o.path,reverse?o.path.length-o.p:o.p);
+ return {x:v.x+Math.cos(v.yaw)*o.layer,z:v.z-Math.sin(v.yaw)*o.layer,yaw:v.yaw+(reverse?Math.PI:0)};
+}
