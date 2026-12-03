@@ -24,18 +24,20 @@
   <div class="walk-view" id="view">
    <canvas id="walk" width="1280" height="700" aria-label="渋谷をモチーフにした3Dの街。視点を動かして、街を自由に歩けます。" tabindex="0"></canvas>
    <canvas id="walkCompat" width="1" height="1" aria-hidden="true" hidden></canvas>
-   <div class="hud-corner" aria-hidden="true"><span>WALK / TOKYO</span><strong id="zone">駅前広場</strong><span id="bearing">北西</span></div>
+   <div class="hud-corner" aria-hidden="true"><span>WALK / TOKYO</span><strong id="zone">駅前広場</strong><span id="bearing">北西</span><small id="rendererTag" title="描画モード"></small></div>
    <div class="street-map" id="streetMap" hidden><canvas id="mapCanvas" width="220" height="223" aria-label="散策マップ。現在地に合わせて矢印が動きます。"></canvas><p>北が上 · ①–⑦は散策スポット</p></div>
    <div id="sighting" class="sighting" hidden><span>WALKING SPOT</span><strong id="spotName"></strong><small id="spotTip"></small></div>
-   <div class="crosshair" aria-hidden="true"></div>
+   <div class="crosshair" id="aim" aria-hidden="true"></div>
+   <div id="swingHand" class="swing-hand" aria-hidden="true" hidden><svg viewBox="0 0 240 208"><defs><linearGradient id="sleeve" x2="1" y2=".66" gradientUnits="objectBoundingBox"><stop stop-color="#222a38"/><stop offset=".5" stop-color="#646c7b"/><stop offset="1" stop-color="#26354c"/></linearGradient><linearGradient id="skin" x2=".51" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffd4ad"/><stop offset=".5" stop-color="#d99170"/><stop offset="1" stop-color="#80504e"/></linearGradient></defs><path d="M207 208H98l-14-63 60-47 96 48v62z" fill="url(#sleeve)"/><path d="M85 148l-10-26 55-36 21 17-51 53z" fill="#2c2b35"/><path d="M75 126L46 95c-10-11-10-23 1-30 0-12 7-19 18-19 3-11 12-17 23-11 8-8 17-6 26 3l21 24c10 12 4 25-3 32l-39 33c-6 4-13 4-18-1z" fill="url(#skin)" stroke="#774b48" stroke-width="2"/><path d="M49 65l18 16m0-34 17 22m5-31 17 19m-38 49c-3-11 4-22 13-22l18 6" fill="none" stroke="#995c51" stroke-width="2.4" stroke-linecap="round"/><path d="M101 150l57 58m-26-73 85 65" stroke="#a5b0bd" stroke-opacity=".32" fill="none" stroke-width="2"/></svg></div>
+   <button class="arcade-strike" id="strike" type="button" aria-keyshortcuts="Space"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 21v-4l-3-4V8a2 2 0 0 1 2-2h1V5a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v7a6 6 0 0 1-2 5v4zM7 7v4h4m0-6v5m4-6v5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>パンチ</button>
    <p class="walk-error" id="walkError" hidden>この環境では3D表示を開始できません。<a href="/shibuya">上からの観察モード</a>は引き続き遊べます。</p>
    <noscript><p class="walk-error">3D散策にはJavaScriptが必要です。<a href="/shibuya">渋谷の観察ページへ</a></p></noscript>
-   <div class="touch-help"><div id="stick" class="walk-stick" role="group" aria-label="移動用のスティック"><i aria-hidden="true"></i><span>移動</span></div><div class="look-help" aria-hidden="true"><svg viewBox="0 0 42 30" fill="none"><path stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M2 15 8 9m-6 6 6 6m-6-6h38m0 0-6-6m6 6-6 6M21 4v22"/></svg><span>背景をドラッグして見回す</span></div></div>
+   <div class="touch-help"><div id="stick" class="walk-stick" role="group" aria-label="移動用のスティック"><i aria-hidden="true"></i><span>移動</span></div></div>
   </div>
   <div class="walk-status"><div><i id="signalDot" aria-hidden="true"></i><strong id="signalName">歩行者が横断中</strong><small id="signalTip">車と人は信号に合わせて動きます。</small></div><div class="status-actions"><button id="lockView" type="button" aria-pressed="false">マウスで見回す</button><button id="resetWalk" type="button">駅前へ戻る</button></div></div>
  </section>
  <section class="walk-notes" aria-labelledby="notesTitle">
-  <div><p class="kicker">FIELD NOTES</p><h2 id="notesTitle">角を曲がってみる。</h2><p>交差点の向こうにセンター街。そこから横丁を抜けると井の頭通りとスペイン坂。駅の東側には高架下があります。</p><p class="desktop-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動。ドラッグか <kbd>←</kbd><kbd>→</kbd> で視点。<kbd>Shift</kbd> で早歩き。</p><p class="mobile-help">左下のスティックで移動しながら、右側の景色をドラッグすると見回せます。スマホを横に向けると、画面いっぱいで歩けます。</p></div>
+  <div><p class="kicker">FIELD NOTES</p><h2 id="notesTitle">角を曲がってみる。</h2><p>交差点の向こうにセンター街。そこから横丁を抜けると井の頭通りとスペイン坂。駅の東側には高架下があります。</p><p class="desktop-help"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> で移動。ドラッグか <kbd>←</kbd><kbd>→</kbd> で視点。<kbd>Shift</kbd> で早歩き、<kbd>Space</kbd> でパンチ。</p><p class="mobile-help">左下のスティックで移動、景色をドラッグして見回し、右下のボタンでパンチ。スマホを横に向けると、画面いっぱいで歩けます。</p></div>
   <div class="sight-list"><h3>散策スポット <span id="seenCount">0 / 7</span></h3><ol id="spots"></ol></div>
  </section>
  <p id="liveWalk" class="sr-only" aria-live="polite"></p>

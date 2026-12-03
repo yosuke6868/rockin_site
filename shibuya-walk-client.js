@@ -1,6 +1,6 @@
 import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
-import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,moveWalker,newTraffic,trafficHold,stepTraffic,phaseOf,seeded} from '/shibuya-walk-world.mjs';
+import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,moveWalker,newTraffic,trafficHold,stepTraffic,phaseOf,seeded,beginSwing,resolveSwing,swingTarget,SWING_TIME,SWING_COOLDOWN} from '/shibuya-walk-world.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
@@ -15,6 +15,7 @@ let light='night',snd=false,sound=null,immersed=false,mapOpen=false,onscreen=tru
 let manualImmersed=false,keepLandscapePage=false;
 let movePointer=null,lookPointer=null,dragX=0,dragY=0,joyX=0,joyY=0,stickLimit=31,visibleUntil=-1,spotList=new Map();
 let styleChanged=true;
+let impactAt=-Infinity;
 
 try{
  const saved=JSON.parse(localStorage.getItem(seenKey)||'[]');
@@ -31,6 +32,7 @@ function openRenderer(useGPU=true){
   try{cpu??=createSoftwareRenderer(compat);drawScene=cpu}catch(e){console.warn('Shibuya 2D unavailable',e)}
  }
  compat.hidden=!(compatMode&&drawScene);
+ write('rendererTag',drawScene?(compatMode?'互換描画':'WebGL'):'3D OFF');
  $('walkError').hidden=Boolean(drawScene);
  for(const b of stage.querySelectorAll('button'))b.disabled=!drawScene;
  if(!drawScene)$('lockView').hidden=true;
@@ -73,6 +75,24 @@ function updateUI(){
  $('signalDot').dataset.stop=String(!phase.walk);
  write('seenCount',player.seen.size+' / '+SIGHTS.length);
  if(traffic.time>=visibleUntil)$('sighting').hidden=true;
+ $('aim').dataset.target=String(Boolean(swingTarget(player,traffic)));
+}
+function punch(){
+ if(!drawScene||!beginSwing(player,traffic.time))return;
+ $('strike').dataset.result='swing';
+ styleChanged=true;wake();
+}
+function animatePunch(now){
+ const t=now-player.swingAt,hand=$('swingHand'),button=$('strike');
+ const active=t<SWING_TIME;
+ hand.hidden=!active||motion.matches;
+ if(!hand.hidden){
+  const reach=t<.12?Math.sin(Math.PI*t/.24):Math.max(0,1-(t-.12)/.24)**1.65;
+  hand.style.setProperty('--reach',reach);
+  hand.style.setProperty('--hand-light',.67+lightValues[light]*.29);
+ }
+ const busy=t<SWING_COOLDOWN?'true':'false';if(button.dataset.swing!==busy)button.dataset.swing=busy;
+ const hit=now-impactAt<.25?'true':'false';if($('aim').dataset.hit!==hit)$('aim').dataset.hit=hit;
 }
 function mapView(){
  const c=$('mapCanvas'),g=c.getContext('2d');
@@ -128,6 +148,7 @@ function clearPointer(){
 }
 function reset(){
  const seen=player.seen;player=newWalker();player.seen=seen;
+ impactAt=-Infinity;$('strike').removeAttribute('data-result');
  clearPointer();styleChanged=true;updateUI();if(mapOpen)mapView();wake();
 }
 function look(dx,dy,f=.0044){
@@ -179,6 +200,10 @@ const keyOf=e=>e.key.length===1?e.key.toLowerCase():e.key;
 window.addEventListener('keydown',e=>{
  const k=keyOf(e);
  if(k==='Escape'&&immersed&&document.pointerLockElement!==surface){setImmersed(false);return}
+ if(e.code==='Space'&&drawScene&&onscreen&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&
+    (document.pointerLockElement===surface||!e.target.closest?.('button,a,input,textarea,select,[contenteditable]'))){
+  e.preventDefault();if(!e.repeat)punch();return;
+ }
  if(!drawScene||!onscreen||e.altKey||e.ctrlKey||e.metaKey||!stopScrolling.has(k)||e.target instanceof HTMLInputElement)return;
  e.preventDefault();keys.add(k);wake();
 });
@@ -189,6 +214,8 @@ $('hold').addEventListener('click',setSignal);
 $('mapToggle').addEventListener('click',()=>setMap(!mapOpen));
 $('immerse').addEventListener('click',()=>setImmersed(!immersed));
 $('resetWalk').addEventListener('click',reset);
+$('strike').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();punch()});
+$('strike').addEventListener('click',e=>{if(e.detail===0)punch()});
 $('sound').addEventListener('click',async()=>{
  if(snd){snd=false;refreshAudio(false);return}
  try{
@@ -235,6 +262,12 @@ function frame(now){
   stepTraffic(traffic,dt/n);
   for(const item of moveWalker(player,stra,front,dt/n,keys.has('Shift')))spotted(item);
  }
+ const result=resolveSwing(player,traffic);
+ if(result){
+  $('strike').dataset.result=result;
+  if(result==='hit'){impactAt=traffic.time;write('liveWalk','ヒット。歩行者がよろけた。')}
+ }
+ animatePunch(traffic.time);
  if(now-lastUI>115){lastUI=now;updateUI();if(snd)refreshAudio()}
  if(mapOpen&&now-lastMap>100){lastMap=now;mapView()}
  if((styleChanged||!compatMode||now-lastDraw>=36)&&clock.take(now,styleChanged)){

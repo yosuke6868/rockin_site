@@ -1,10 +1,10 @@
-import {eyeHeight,terrain,phaseOf,carPose,personPose,clamp} from './shibuya-walk-world.mjs';
-import {buildCityMesh,makeAtlas,pedestrianMesh,carMesh,lampMesh,SIGNALS,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
+import {eyeHeight,terrain,phaseOf,carPose,posedPedestrian,clamp} from './shibuya-walk-world.mjs';
+import {buildCityMesh,makeAtlas,pedestrianMesh,carMesh,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
 
 // Same geometry and atlas as WebGL. The compatibility path has its own
 // small perspective-correct depth buffer, so it can still render and walk
 // the entire district when the browser disables GPU contexts.
-const NEAR=.14, T=1024, MAX_PIXELS=260000;
+const NEAR=.14, MAX_PIXELS=260000;
 const color=(r,g,b)=>(255<<24)|(Math.min(255,b)|0)<<16|(Math.min(255,g)|0)<<8|(Math.min(255,r)|0);
 const rgb=hex=>[(parseInt(hex.slice(1,3),16)/255),(parseInt(hex.slice(3,5),16)/255),(parseInt(hex.slice(5,7),16)/255)];
 const WHITE=[1,1,1];
@@ -39,8 +39,9 @@ export function createSoftwareRenderer(canvas){
  let w=0,h=0,image,pixels,depth;
  const at=makeAtlas(canvas.ownerDocument);
  const tex=new Uint32Array(at.getContext('2d').getImageData(0,0,T,T).data.buffer);
- const city=prepare(buildCityMesh().data),person=prepare(pedestrianMesh().data);
- const car=prepare(carMesh().data),van=prepare(carMesh(true).data);
+ const city=prepare(buildCityMesh().data),people=Array.from({length:4},(_,i)=>prepare(pedestrianMesh(true,i).data));
+ const crowd=prepare(pedestrianMesh(false).data),cars=Array.from({length:3},(_,i)=>prepare(carMesh(i===1,false,i===2).data));
+ const shoeShadow=prepare(contactMesh().data),carShadow=prepare(contactMesh(true).data);
  const lamps=Object.fromEntries(Object.entries({red:'#ff757c',green:'#81f8bd',amber:'#ffd68b'}).map(([k,v])=>[k,prepare(lampMesh(v).data)]));
  // Near geometry first saves work in the depth test. Put the huge ground
  // tiles last without penalizing facades, lamps or characters.
@@ -75,16 +76,19 @@ export function createSoftwareRenderer(canvas){
   const dux=ldx*(u1-u3)+mdx*(u2-u3),duy=ldy*(u1-u3)+mdy*(u2-u3);
   const dvx=ldx*(v1-v3)+mdx*(v2-v3),dvy=ldy*(v1-v3)+mdy*(v2-v3);
   let iz=la*(id1-id3)+ma*(id2-id3)+id3, iu=la*(u1-u3)+ma*(u2-u3)+u3, iv=la*(v1-v3)+ma*(v2-v3)+v3,l0=la,m0=ma;
-  const {tr,tg,tb,fr,fg,fb,flat,paint,wet,seed}=mat;
+  const {tr,tg,tb,fr,fg,fb,flat,paint,wet,seed,shadow}=mat;
   for(let y=minY;y<=maxY;y++){
    let l=l0,m=m0,z=iz,uq=iu,vq=iv;
    for(let x=minX,o=y*w+minX;x<=maxX;x++,o++){
     if(z>=depth[o]&&l>=-.0001&&m>=-.0001&&l+m<=1.0001){
-     depth[o]=z;
-     if(flat&&!wet)pixels[o]=paint;
+     if(shadow){
+      const u=uq/z*16/T-1,v=vq/z*16/T-1,shadow=.56*Math.max(0,1-u*u-v*v),keep=1-shadow,k=pixels[o];
+      pixels[o]=color((k&255)*keep,((k>>>8)&255)*keep,((k>>>16)&255)*keep);
+     }else if(flat&&!wet){depth[o]=z;pixels[o]=paint;}
      else{
       const u=uq/z,v=vq/z,k=tex[((v|0)*T+(u|0))];
-      const glow=wet?glints[((u*1.9|0)+seed)&255]*Math.max(0,1-Math.abs(v%110/55-1))*wet:0;
+      depth[o]=z;
+      const glow=wet?glints[((u*.93|0)+seed)&255]*Math.max(0,1-Math.abs(v%235/117.5-1))*wet:0;
       pixels[o]=color((k&255)*tr+fr+glow*77,((k>>>8)&255)*tg+fg+glow*56,((k>>>16)&255)*tb+fb+glow*85);
      }
     }
@@ -94,7 +98,7 @@ export function createSoftwareRenderer(canvas){
   }
  }
  const tmp=[],screen=[[],[],[],[],[],[]];
- function draw(mesh,faces,x=0,y=0,z=0,yaw=0,scale=1,t=WHITE,stride=0){
+ function draw(mesh,faces,x=0,y=0,z=0,yaw=0,scale=1,t=WHITE,stride=0,lean=0){
   const co=Math.cos(yaw)*scale,si=Math.sin(yaw)*scale,arr=mesh.data;
   for(const q of faces){
    const qx=x+q.x*co+q.z*si,qy=y+q.y*scale,qz=z+q.z*co-q.x*si;
@@ -103,8 +107,14 @@ export function createSoftwareRenderer(canvas){
    if(d+r<NEAR||d-r>310||Math.abs(tmp[0])-r>(d+r)*fx||Math.abs(tmp[1])-r>(d+r)*fy)continue;
    const ids=[q.a,q.b,q.c,q.d];
    for(let j=0;j<4;j++){
-    const i=ids[j],ax=arr[i],az=arr[i+2]+(q.kind>.36&&q.kind<.42?stride*Math.sign(ax)*(q.kind>.39?1:-.8)*.22:0);
-    const v=project(x+ax*co+az*si-ex,y+arr[i+1]*scale-ey,z+az*co-ax*si-ez,corners[j]);
+    const i=ids[j];let ax=arr[i],ay=arr[i+1],az=arr[i+2];
+    if((stride||lean)&&q.kind>.36&&q.kind<.42){
+     const leg=q.kind>.39,pivot=leg?.84:1.29,ang=stride*Math.sign(ax)*(leg?.39:-.43)-(leg?0:lean*1.60);
+     const ca=Math.cos(ang),sa=Math.sin(ang),dy=ay-pivot;
+     ay=pivot+dy*ca-az*sa;az=dy*sa+az*ca;
+    }
+    const tip=Math.max(0,ay-.29)*lean;ax+=tip*.32;az-=tip*.68;
+    const v=project(x+ax*co+az*si-ex,y+ay*scale-ey,z+az*co-ax*si-ez,corners[j]);
     v[3]=arr[i+6]*T;v[4]=arr[i+7]*T;
    }
    const polygon=clipWalkFace(corners);if(polygon.length<3)continue;
@@ -113,10 +123,35 @@ export function createSoftwareRenderer(canvas){
     p[0]=cx+f*a*q;p[1]=cy-f*b*q;p[2]=q;p[3]=u*q;p[4]=v*q;
    }
    const a=q.a,k=.80*(1-Math.exp(-Math.max(0,d-12)*(.0050-.002*light)));
-   const l=(amb+amp*q.em)*(1-k),tr=arr[a+3]*t[0]*l,tg=arr[a+4]*t[1]*l,tb=arr[a+5]*t[2]*l;
-   const fr=k*sr,fg=k*sg,fb=k*sb;
+   const r0=arr[a+3],g0=arr[a+4],b0=arr[a+5];
+   const nX=(arr[a+10]*co+arr[a+12]*si)/scale,nY=arr[a+11],nZ=(arr[a+12]*co-arr[a+10]*si)/scale;
+   const lightAt=(lx,ly,lz)=>{
+    const dx=lx-qx,dy=ly-qy,dz=lz-qz,len=Math.hypot(dx,dy,dz)||1;
+    return (.38+.62*Math.max(0,(dx*nX+dy*nY+dz*nZ)/len))/(1+.026*len*len);
+   };
+   const dark=1-light,orange=lightAt(23,4,9)*dark,blue=lightAt(-23,5,7.5)*dark;
+   const l=(amb+amp*q.em+.16*light*Math.max(0,-.46*nX+.78*nY-.41*nZ))*(1-k);
+   const isTint=q.kind===5||q.kind<.42&&g0>.57&&b0>.55&&Math.abs(r0-g0)<.105;
+   const spec=(q.kind===5||q.kind===6)?Math.abs((ex-qx)*nX+(ey-qy)*nY+(ez-qz)*nZ)/(Math.hypot(ex-qx,ey-qy,ez-qz)||1):1;
+   const sheen=(1-Math.min(1,spec))**2;
+   const tr=r0*(isTint?t[0]:1)*(l+.35*orange+.11*blue);
+   const tg=g0*(isTint?t[1]:1)*(l+.21*orange+.25*blue);
+   const tb=b0*(isTint?t[2]:1)*(l+.095*orange+.38*blue);
+   let fr=k*sr+sheen*19,fg=k*sg+sheen*25,fb=k*sb+sheen*32;
+   if(q.kind===2){
+    const wetShade=dark*(.32+.68*Math.sin(qx*1.63+qz*.79)**2);
+    const projectSign=(X,Y,Z,span)=>{
+     const dz=qz-ez;if(Math.abs(dz)<.05)return 0;
+     const ratio=(Z-qz)/dz;
+     if(ratio<0||ratio>8)return 0;
+     const dx=Math.abs(qx+(qx-ex)*ratio-X),dy=Math.abs(qy+(ey-qy)*ratio-Y);
+     return Math.max(0,1-dx/span)*Math.max(0,1-dy/(Y*.87+2.7))*wetShade;
+    };
+    const a=projectSign(25,12,11,17),b=projectSign(-25,18,10,16);
+    fr+=a*137+b*35;fg+=a*78+b*85;fb+=a*41+b*114;
+   }
    const flat=arr[a+6]<.125&&arr[a+7]<.125,wet=q.kind===2?(1-light)*.9:0;
-   const mat={tr,tg,tb,fr,fg,fb,flat,wet,seed:(q.x*17+q.z*59)|0,paint:color(255*tr+fr,255*tg+fg,255*tb+fb)};
+   const mat={tr,tg,tb,fr,fg,fb,flat,wet,shadow:q.kind===7,seed:(q.x*17+q.z*59)|0,paint:color(255*tr+fr,255*tg+fg,255*tb+fb)};
    for(let j=1;j<polygon.length-1;j++)fillTriangle(screen[0],screen[j],screen[j+1],mat);
   }
  }
@@ -153,21 +188,25 @@ export function createSoftwareRenderer(canvas){
   light=value;cx=w*.5;cy=h*.5;fy=w<h?.91:.66;fx=fy*w/h;f=cy/fy;
   sn=Math.sin(p.yaw);cs=Math.cos(p.yaw);sp=Math.sin(p.pitch);cp=Math.cos(p.pitch);
   ex=p.x;ey=terrain(p.x,p.z)+eyeHeight+(motion?Math.sin(p.step)*p.bob*.036:0);ez=p.z;
-  amb=.73+light*.51;amp=.78-light*.48;sr=42+113*light;sg=57+118*light;sb=88+109*light;
+  amb=.65+light*.42;amp=.78-light*.48;sr=30+125*light;sg=43+132*light;sb=60+137*light;
   depth.fill(0);sky(p);
   const seen=(a,max,wide=8)=>{
    const dx=a.x-ex,dz=a.z-ez,d=sn*dx+cs*dz;
    return d> -wide&&dx*dx+dz*dz<max*max&&Math.abs(cs*dx-sn*dz)<Math.max(d,0)*(fx+.23)+wide;
   };
+  const shadows=[];
   for(const o of s.cars){
-   const a=carPose(o),m=o.van?van:car;
-   if(seen(a,126))draw(m,m.quads,a.x,terrain(a.x,a.z)+.085,a.z,a.yaw,1,tint(o.color));
+   const a=carPose(o),taxi=o.taxi,m=cars[taxi?2:o.van?1:0];
+   if(seen(a,126))draw(m,m.quads,a.x,terrain(a.x,a.z)+.078,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
+   if(seen(a,49))shadows.push([carShadow,a,1]);
   }
   for(const [i,o] of s.people.entries()){
-   const a=personPose(o),d=Math.hypot(a.x-ex,a.z-ez);
-   if(d<.52||!seen(a,i%2?57:91))continue;
-   const wait=o.onCross&&(o.p<=0||o.p>=o.path.length),stride=motion&&!wait?Math.sin(o.p*4.7+i*.36):0;
-   draw(person,person.quads,a.x,terrain(a.x,a.z)+.071,a.z,a.yaw,o.scale,tint(o.color),stride);
+   const a=posedPedestrian(o,s.time),d=Math.hypot(a.x-ex,a.z-ez);
+   if(d<.37||!seen(a,i%2?57:91))continue;
+   const wait=a.recoil>.01||o.onCross&&(o.p<=0||o.p>=o.path.length),stride=motion&&!wait?Math.sin(o.p*4.7+i*.36):0;
+   const m=d<16?people[i%people.length]:crowd;
+   draw(m,m.quads,a.x,terrain(a.x,a.z)+.066,a.z,a.yaw,o.scale,tint(o.color),stride,motion?a.recoil:0);
+   if(d<28)shadows.push([shoeShadow,a,o.scale]);
   }
   const phase=phaseOf(s);
   for(const a of SIGNALS)if(seen(a,123)){
@@ -177,6 +216,7 @@ export function createSoftwareRenderer(canvas){
   }
   ordered.sort((a,b)=>(a.x-ex)**2+(a.z-ez)**2-(b.x-ex)**2-(b.z-ez)**2);
   for(const k of ordered)if(seen(k,k.r+315,k.r+25))draw(city,k.quads);
+  for(const [m,a,scale] of shadows)draw(m,m.quads,a.x,terrain(a.x,a.z)+.127,a.z,a.yaw,scale);
   g.putImageData(image,0,0);
  };
 }

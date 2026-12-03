@@ -76,7 +76,7 @@ export function canStand(x,z,margin=.38){
  if(x<MAP.west+margin||x>MAP.east-margin||z<MAP.south+margin||z>MAP.north-margin)return false;
  return !DISTRICT.buildings.some(b=>x>b.x-margin&&x<b.x+b.w+margin&&z>b.z-margin&&z<b.z+b.d+margin);
 }
-export function newWalker(origin=START){return {...origin,pitch:origin.pitch??0,step:0,bob:0,walked:0,seen:new Set()}}
+export function newWalker(origin=START){return {...origin,pitch:origin.pitch??0,step:0,bob:0,walked:0,seen:new Set(),swingAt:-Infinity,swingPending:false}}
 export function moveWalker(p,strafe,forward,dt,fast=false){
  const d=Math.hypot(strafe,forward);
  if(d>1){strafe/=d;forward/=d}
@@ -111,6 +111,7 @@ const makePath=pts=>{
  return {list,length};
 };
 const paths=loops.map(a=>makePath([...a,a[0]]));
+const plazaPath=makePath([[19,-17],[27,-20],[37,-24],[38,-32],[27,-33],[17,-26],[19,-17]]);
 const crossings=crossing.map(a=>makePath(a));
 export function positionOn(path,t){
  const p=clamp(t,0,path.length),n=path.list.find(k=>p<k.start+k.d)??path.list.at(-1),q=(p-n.start)/n.d;
@@ -133,10 +134,12 @@ export function newTraffic(){
  const r=seeded(62587),cars=[],people=[];
  for(let lane=0;lane<8;lane++)for(let i=0;i<5;i++){
   const axis=lane<4?'ns':'ew',sign=lane%4<2?1:-1;
-  cars.push({lane,axis,sign,offset:-(lane%2?5.6:2.7)*sign,p:-22-i*(9+r()*2),speed:0,color:CARS[(r()*CARS.length)|0],van:r()<.23});
+  const p=-22-i*(9+r()*2),color=CARS[(r()*CARS.length)|0],van=r()<.23;
+  cars.push({lane,axis,sign,offset:-(lane%2?5.6:2.7)*sign,p,speed:0,color,van,taxi:!van&&(i+2*lane)%7===0});
  }
  for(let i=0;i<58;i++){
-  const path=paths[i%paths.length];people.push({path,onCross:false,p:r()*path.length,speed:1.04+r()*.81,color:COATS[i%COATS.length],layer:r()*.64-.32,scale:.86+r()*.26});
+  const path=i<3?plazaPath:paths[i%paths.length],start=r()*path.length;
+  people.push({path,onCross:false,p:i===0?0:i===1?9:i===2?34:start,speed:1.04+r()*.81,color:COATS[i%COATS.length],layer:r()*.64-.32,scale:.86+r()*.26});
  }
  for(let i=0;i<36;i++){
   const path=crossings[i%crossings.length];people.push({path,onCross:true,p:i<14?r()*path.length:0,wait:r()*5,speed:1.62+r()*.59,color:COATS[(i*7+3)%COATS.length],layer:r()*3.4-1.7,scale:.84+r()*.25,side:i%2?1:-1});
@@ -175,6 +178,8 @@ export function stepTraffic(s,dt){
   for(const car of ordered)if(car.p>143){car.p=Math.min(-145,ordered.at(-1).p-12);car.speed=4}
  }
  for(const o of s.people){
+  if(o.recoil&&s.time-o.recoil.at<.46)continue;
+  if(o.recoil&&s.time-o.recoil.at>=1.5)o.recoil=null;
   if(o.onCross){
    if(o.p<=0){
     o.wait=Math.max(0,o.wait-step);
@@ -195,4 +200,42 @@ export function personPose(o){
  const reverse=o.onCross&&o.side<0;
  const v=positionOn(o.path,reverse?o.path.length-o.p:o.p);
  return {x:v.x+Math.cos(v.yaw)*o.layer,z:v.z-Math.sin(v.yaw)*o.layer,yaw:v.yaw+(reverse?Math.PI:0)};
+}
+// Fictional, non-injury arcade action. A swing resolves once and never
+// targets through a facade. Reactions are visual and return to the path.
+export const SWING_TIME=.36,SWING_COOLDOWN=.58;
+export function beginSwing(p,time){
+ if(time-p.swingAt<SWING_COOLDOWN)return false;
+ p.swingAt=time;p.swingPending=true;
+ return true;
+}
+export function posedPedestrian(o,time){
+ const a=personPose(o);
+ if(!o.recoil)return {...a,recoil:0};
+ const t=Math.max(0,time-o.recoil.at),offset=smooth(t/.18)*(1-smooth((t-.36)/.96));
+ const x=a.x+o.recoil.x*offset,z=a.z+o.recoil.z*offset;
+ if(canStand(x,z,.14)){a.x=x;a.z=z}
+ return {...a,recoil:Math.sin(Math.min(t/.50,1)*Math.PI)*.27};
+}
+export function swingTarget(p,s){
+ const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
+ let best=null,score=Infinity;
+ if(Math.abs(p.pitch)>.64)return null;
+ for(const o of s.people){
+  if(o.recoil)continue;
+  const a=personPose(o),x=a.x-p.x,z=a.z-p.z,f=x*sn+z*cs,l=Math.abs(x*cs-z*sn);
+  if(f<.20||f>1.9||l>.31+f*.17)continue;
+  if([.25,.5,.75,1].some(t=>!canStand(p.x+x*t,p.z+z*t,.06)))continue;
+  const v=f+l*2.15;if(v<score){best=o;score=v}
+ }
+ return best;
+}
+export function resolveSwing(p,s){
+ if(!p.swingPending||s.time-p.swingAt<.11)return null;
+ p.swingPending=false;
+ const target=swingTarget(p,s);
+ if(!target)return 'miss';
+ const a=personPose(target),dx=a.x-p.x,dz=a.z-p.z,d=Math.max(.1,Math.hypot(dx,dz));
+ target.recoil={at:s.time,x:.64*dx/d,z:.64*dz/d};
+ return 'hit';
 }

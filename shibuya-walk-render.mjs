@@ -1,27 +1,37 @@
-import {eyeHeight,terrain,phaseOf,carPose,personPose} from './shibuya-walk-world.mjs';
-import {buildCityMesh,makeAtlas,pedestrianMesh,carMesh,lampMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
+import {eyeHeight,terrain,phaseOf,carPose,posedPedestrian} from './shibuya-walk-world.mjs';
+import {buildCityMesh,makeAtlas,pedestrianMesh,carMesh,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
 const vs=`
 attribute vec3 aPosition;
 attribute vec3 aColor;
 attribute vec2 aUv;
 attribute vec2 aFlags;
+attribute vec3 aNormal;
 uniform vec3 uEye,uRight,uUp,uForward,uOrigin,uTint;
 uniform vec2 uRotation,uTan;
-uniform float uScale,uStride;
-varying vec3 vTint,vScene;
+uniform float uScale,uStride,uLean;
+varying vec3 vTint,vScene,vNormal;
 varying vec2 vUv,vFlags;
 varying float vDepth;
 void main(){
- vec3 p=aPosition*uScale;
+ vec3 p=aPosition,n=aNormal;
  if(aFlags.y>.36&&aFlags.y<.42){
-  p.z+=uStride*sign(p.x)*(aFlags.y>.39?1.0:-.80)*.22;
-  p.y+=abs(uStride)*.065;
+  bool leg=aFlags.y>.39;
+  float t=uStride*sign(p.x)*(leg?.39:-.43)-(leg?0.0:uLean*1.60),pivot=leg?.84:1.29;
+  mat2 r=mat2(cos(t),sin(t),-sin(t),cos(t));
+  p.yz=r*vec2(p.y-pivot,p.z)+vec2(pivot,0.0);
+  n.yz=r*n.yz;
  }
+ float le=max(0.0,p.y-.29)*uLean;
+ p.z-=le*.68;p.x+=le*.32;
+ p*=uScale;
  vec3 w=vec3(p.x*uRotation.y+p.z*uRotation.x,p.y,p.z*uRotation.y-p.x*uRotation.x)+uOrigin;
  vec3 v=w-uEye;
  float dist=dot(v,uForward);
  gl_Position=vec4(dot(v,uRight)/uTan.x,dot(v,uUp)/uTan.y,1.0006*dist-.241,dist);
- vTint=aColor*uTint;
+ float cloth=(aColor.g>.57&&aColor.b>.55&&abs(aColor.r-aColor.g)<.105&&aFlags.y<.42)?1.0:0.0;
+ float paint=(aFlags.y>4.9&&aFlags.y<5.1)?1.0:0.0;
+ vTint=aColor*mix(vec3(1.0),uTint,max(cloth,paint));
+ vNormal=vec3(n.x*uRotation.y+n.z*uRotation.x,n.y,n.z*uRotation.y-n.x*uRotation.x);
  vScene=w;vUv=aUv;vFlags=aFlags;vDepth=dist;
 }
 `;
@@ -29,39 +39,75 @@ const fs=`
 precision PIXEL float;
 uniform sampler2D uAtlas;
 uniform float uLight,uTime;
-varying vec3 vTint,vScene;
+uniform vec3 uEye;
+uniform vec4 uCarLight[4];
+varying vec3 vTint,vScene,vNormal;
 varying vec2 vUv,vFlags;
 varying float vDepth;
-float hash(vec2 p){return fract(sin(dot(p,vec2(21.743,45.113)))*4273.621);}
+float hash(vec2 p){return fract(sin(mod(dot(p,vec2(21.743,45.113)),6.283))*4071.6);}
+vec3 pool(vec3 a,vec3 c,vec3 n){
+ vec3 d=a-vScene;float scale=1.0/(1.0+dot(d,d)*.035);
+ return c*scale*(.32+.68*max(0.0,dot(normalize(d),n)));
+}
+float mirrorSign(vec3 ray,vec3 center,vec2 size,float ripple){
+ float rz=ray.z;if(abs(rz)<.01)return 0.0;
+ float t=(center.z-vScene.z)/rz;
+ if(t<0.0||t>110.0)return 0.0;
+ vec2 a=abs((vScene+ray*t).xy-center.xy);
+ return (1.0-smoothstep(size.x*.42,size.x+2.0,a.x+ripple))*(1.0-smoothstep(size.y*.71,size.y+4.0,a.y))/(1.0+.017*t);
+}
 void main(){
- vec3 p=texture2D(uAtlas,vUv).rgb*vTint;
+ float kind=vFlags.y;
+ if(kind>6.9&&kind<7.1){
+  vec2 q=(vUv*8.0-.5)*2.05;
+  gl_FragColor=vec4(vec3(1.0-.61*(1.0-smoothstep(.05,1.0,dot(q,q)))),1.0);return;
+ }
+ vec3 base=texture2D(uAtlas,vUv).rgb*vTint;
+ vec3 n=normalize(vNormal+vec3(.00001,.00001,0.0)),V=normalize(uEye-vScene);
  float dark=1.0-uLight;
  float em=vFlags.x;
- vec3 color=p*(.54+(.70*uLight)+em*(.80-uLight*.52));
- if(vFlags.y>1.9&&vFlags.y<2.1){
-  // Stretched highlights approximate the reflections on wet asphalt.
-  vec2 x=vScene.xz;
-  vec2 band=floor(x*vec2(1.7,.29));
-  float glint=hash(band);
-  float stay=(1.0-abs(fract(x.x*1.7)-.5)*2.0)*sin(3.14159*fract(x.y*.29));
-  float plaza=1.0-smoothstep(17.0,61.0,length(x));
-  float glow=stay*smoothstep(.62,.99,glint)*(.13+plaza*.58);
-  float shift=.5+.5*sin(band.x*.6+band.y*.07);
-  color+=mix(vec3(.22,.57,.68),vec3(.82,.37,.58),shift)*glow*dark;
-  color+=hash(floor(x*7.0))*.025;
+ vec3 sun=normalize(vec3(-.46,.78,-.41));
+ vec3 col=base*(.57+(.33+.27*max(dot(n,sun),0.0))*uLight+em*(.82-uLight*.43));
+ vec3 neon=pool(vec3(23.0,3.75,9.0),vec3(1.0,.52,.26),n)+pool(vec3(-23.0,5.0,7.5),vec3(.31,.75,1.0),n)+pool(vec3(21.0,4.5,-22.0),vec3(.73,.66,.51),n);
+ col+=base*neon*dark*.45;
+ if(kind>1.9&&kind<2.1){
+  vec2 x=vScene.xz;vec3 ray=reflect(-V,vec3(0.0,1.0,0.0));
+  float grit=hash(floor(x*13.0)),ripple=.9*(grit-.5),fres=pow(1.0-max(0.0,V.y),2.2);
+  float patch=.39+.61*smoothstep(.22,.58,sin(x.x*.83)+.52*sin(x.y*.49)+.64*grit);
+  vec3 reflection=vec3(.83,.48,.22)*mirrorSign(ray,vec3(25.5,13.0,11.25),vec2(11.0,6.5),ripple);
+  reflection+=vec3(.22,.67,.79)*mirrorSign(ray,vec3(-25.0,19.0,10.24),vec2(10.0,9.0),ripple);
+  reflection+=vec3(1.0,.57,.31)*mirrorSign(ray,vec3(-6.0,2.6,11.4),vec2(24.0,1.4),ripple)*.38;
+  col+=dark*fres*patch*(reflection*.79+vec3(.052,.087,.16)+neon*.075);
+  for(int i=0;i<4;i++){
+   vec4 a=uCarLight[i];
+   vec2 off=x-a.xy;
+   float along=dot(off,a.zw),side=abs(dot(off,vec2(a.w,-a.z)));
+   float beam=smoothstep(.1,1.8,along)*(1.0-smoothstep(5.0,15.0,along))*(1.0-smoothstep(.36,1.30+.30*along,side));
+   col+=dark*beam*(.55+.45*patch)*vec3(.24,.20,.143);
+  }
+  col+=.035*grit;
  }
- if(vFlags.y>2.9&&vFlags.y<3.1){
-  float f=fract(vUv.y*80.0+uTime*.28);
-  color*=.94+f*.15;
-  color+=vec3(.06,.07,.12)*(.27+.21*sin(uTime*1.13));
+ if(kind>2.9&&kind<3.1){
+  float pulse=.96+.035*sin(uTime*.71);
+  col=col*pulse+vec3(.054,.065,.075);
  }
- if(vFlags.y>3.9&&vFlags.y<4.1){
+ if(kind>3.9&&kind<4.1){
   vec2 v=fract(vUv*8.0)-.5;
-  color+=vec3(.46,.32,.18)*(.7-smoothstep(.02,.64,length(v))*.7)*dark;
+  col+=vec3(.46,.32,.18)*(.7-smoothstep(.02,.64,length(v))*.7)*dark;
+ }
+ if(kind>4.9&&kind<6.1){
+  vec3 r=reflect(-V,n);
+  float fres=pow(1.0-clamp(dot(V,n),0.0,1.0),2.4);
+  float spec=pow(max(0.0,dot(r,sun)),18.0)*uLight;
+  float stripe=smoothstep(.03,.17,r.y)*exp(-abs(r.y-.19)*5.0);
+  float specNight=stripe*(.45+.55*sin(r.z*9.0+r.x*3.0));
+  vec3 sh=vec3(.45,.62,.82)*(.37+.63*uLight);
+  col+=sh*(fres*.18+spec*.39)+dark*specNight*(neon*.38+vec3(.09,.12,.16));
  }
  float fog=1.0-exp(-max(vDepth-11.0,0.0)*(.0046-uLight*.0015));
- vec3 haze=mix(vec3(.155,.213,.325),vec3(.60,.70,.77),uLight);
- gl_FragColor=vec4(mix(color,haze,fog*.84),1.0);
+ vec3 haze=mix(vec3(.103,.145,.21),vec3(.60,.70,.77),uLight);
+ col=col/(1.0+max(col-vec3(.62),0.0)*.62);
+ gl_FragColor=vec4(mix(col,haze,fog*.84),1.0);
 }
 `;
 const skyVS=`
@@ -111,7 +157,8 @@ function compile(gl,kind,source){
 }
 function program(gl,v,f,uniforms,attrs){
  const precision=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision?'highp':'mediump';
- const p=gl.createProgram(),a=compile(gl,gl.VERTEX_SHADER,v),b=compile(gl,gl.FRAGMENT_SHADER,f.replace('PIXEL',precision));
+ const source=x=>x.replace(/\b(varying|uniform) (float|vec\d) /g,'$1 '+precision+' $2 ');
+ const p=gl.createProgram(),a=compile(gl,gl.VERTEX_SHADER,source(v)),b=compile(gl,gl.FRAGMENT_SHADER,source(f.replace('PIXEL',precision)));
  gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);gl.deleteShader(a);gl.deleteShader(b);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p)||'Link failed');
  const u=Object.fromEntries(uniforms.map(s=>[s,gl.getUniformLocation(p,s)]));
@@ -126,7 +173,7 @@ function buffer(gl,values){
 export function createWalkRenderer(canvas){
  const g=canvas.getContext('webgl',{alpha:false,depth:true,antialias:true,stencil:false,powerPreference:'high-performance'});
  if(!g)return null;
- const scene=program(g,vs,fs,['uAtlas','uLight','uTime','uEye','uRight','uUp','uForward','uOrigin','uTint','uRotation','uTan','uScale','uStride'],['aPosition','aColor','aUv','aFlags']);
+ const scene=program(g,vs,fs,['uAtlas','uLight','uTime','uEye','uRight','uUp','uForward','uOrigin','uTint','uRotation','uTan','uScale','uStride','uLean','uCarLight[0]'],['aPosition','aColor','aUv','aFlags','aNormal']);
  const sky=program(g,skyVS,skyFS,['uLight','uYaw','uPitch','uTan'],['aPoint']);
  const skyBuffer=buffer(g,quad);
  const tex=g.createTexture();g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex);
@@ -137,9 +184,11 @@ export function createWalkRenderer(canvas){
  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
  g.generateMipmap(g.TEXTURE_2D);
  const load=mesh=>({b:buffer(g,mesh.data),count:mesh.data.length/VERTEX_FLOATS});
- const city=load(buildCityMesh()),person=load(pedestrianMesh()),car=load(carMesh()),van=load(carMesh(true));
+ const city=load(buildCityMesh()),people=Array.from({length:4},(_,i)=>load(pedestrianMesh(true,i))),crowd=load(pedestrianMesh(false));
+ const cars=Array.from({length:3},(_,i)=>[load(carMesh(i===1,false,i===2)),load(carMesh(i===1,true,i===2))]);
+ const shoeShadow=load(contactMesh()),carShadow=load(contactMesh(true));
  const lights={red:load(lampMesh('#ff757c')),green:load(lampMesh('#81f8bd')),amber:load(lampMesh('#ffd68b'))};
- const attrs=Object.values(scene.at).filter(x=>x>=0),u=scene.u,layout=[['aPosition',3,0],['aColor',3,3],['aUv',2,6],['aFlags',2,8]];
+ const attrs=Object.values(scene.at).filter(x=>x>=0),u=scene.u,layout=[['aPosition',3,0],['aColor',3,3],['aUv',2,6],['aFlags',2,8],['aNormal',3,10]];
  g.disable(g.CULL_FACE);g.disable(g.BLEND);g.depthFunc(g.LEQUAL);g.clearDepth(1);
  let bound=null;
  function geometry(m){
@@ -148,10 +197,10 @@ export function createWalkRenderer(canvas){
   for(const [a,n,o] of layout)if(scene.at[a]>=0)g.vertexAttribPointer(scene.at[a],n,g.FLOAT,false,VERTEX_FLOATS*4,o*4);
   bound=m;
  }
- function object(m,x,y,z,yaw=0,scale=1,c=null,stride=0){
+ function object(m,x,y,z,yaw=0,scale=1,c=null,stride=0,lean=0){
   geometry(m);
   g.uniform3f(u.uOrigin,x,y,z);g.uniform2f(u.uRotation,Math.sin(yaw),Math.cos(yaw));
-  g.uniform1f(u.uScale,scale);g.uniform1f(u.uStride,stride);
+  g.uniform1f(u.uScale,scale);g.uniform1f(u.uStride,stride);g.uniform1f(u.uLean,lean);
   if(c)g.uniform3f(u.uTint,c[0],c[1],c[2]);else g.uniform3f(u.uTint,1,1,1);
   g.drawArrays(g.TRIANGLES,0,m.count);
  }
@@ -172,21 +221,40 @@ export function createWalkRenderer(canvas){
   g.uniform2f(u.uTan,tx,ty);g.uniform3f(u.uEye,p.x,y,p.z);
   g.uniform3f(u.uRight,c,0,-sn);g.uniform3f(u.uUp,-sn*sp,cp,-c*sp);g.uniform3f(u.uForward,sn*cp,sp,c*cp);
   g.uniform1f(u.uLight,light);g.uniform1f(u.uTime,s.time);g.uniform1i(u.uAtlas,0);
-  object(city,0,0,0);
   const onScreen=(o,d)=>{
    const x=o.x-p.x,z=o.z-p.z,depth=x*sn+z*c;
    return depth> -6&&x*x+z*z<d*d&&Math.abs(x*c-z*sn)<Math.max(0,depth)*tx+8;
   };
+  const vc=[],vp=[];
   for(const o of s.cars){
    const a=carPose(o);
-   if(onScreen(a,133))object(o.van?van:car,a.x,terrain(a.x,a.z)+.085,a.z,a.yaw,1,tint(o.color));
+   if(onScreen(a,133))vc.push({o,a,d:Math.hypot(a.x-p.x,a.z-p.z)});
   }
   for(const [i,o] of s.people.entries()){
-   const a=personPose(o),d=Math.hypot(a.x-p.x,a.z-p.z);
-   if(d<.52||!onScreen(a,d>42&&i%2?58:94))continue;
-   const wait=o.onCross&&(o.p<=0||o.p>=o.path.length);
+   const a=posedPedestrian(o,s.time),d=Math.hypot(a.x-p.x,a.z-p.z);
+   if(d>=.37&&onScreen(a,d>42&&i%2?58:94))vp.push({o,a,d,i});
+  }
+  const beams=new Float32Array(16);
+  if(light<.8){
+   vc.sort((a,b)=>a.d-b.d);
+   for(let i=0;i<Math.min(vc.length,4);i++){
+    const {a,o}=vc[i],x=Math.sin(a.yaw),z=Math.cos(a.yaw),r=o.van?2.80:2.32;
+    beams.set([a.x+r*x,a.z+r*z,x,z],i*4);
+   }
+  }
+  g.uniform4fv(u['uCarLight[0]'],beams);object(city,0,0,0);
+  g.enable(g.BLEND);g.blendFunc(g.ZERO,g.SRC_COLOR);g.depthMask(false);
+  for(const {a,d} of vc)if(d<58)object(carShadow,a.x,terrain(a.x,a.z)+.130,a.z,a.yaw);
+  for(const {a,d,o} of vp)if(d<37)object(shoeShadow,a.x,terrain(a.x,a.z)+.127,a.z,a.yaw,o.scale);
+  g.depthMask(true);g.disable(g.BLEND);
+  for(const {o,a,d} of vc){
+   const taxi=o.taxi;
+   object(cars[taxi?2:o.van?1:0][Number(d<33)],a.x,terrain(a.x,a.z)+.078,a.z,a.yaw,1,tint(taxi?'#d7b871':o.color));
+  }
+  for(const {o,a,d,i} of vp){
+   const wait=a.recoil>.01||o.onCross&&(o.p<=0||o.p>=o.path.length);
    const stride=motion&&!wait?Math.sin(o.p*4.7+i*.36):0;
-   object(person,a.x,terrain(a.x,a.z)+.071+(motion?Math.abs(stride)*.032:0),a.z,a.yaw,o.scale,tint(o.color),stride);
+   object(d<24?people[i%people.length]:crowd,a.x,terrain(a.x,a.z)+.066,a.z,a.yaw,o.scale,tint(o.color),stride,motion?a.recoil:0);
   }
   const phase=phaseOf(s);
   for(const a of SIGNALS)if(onScreen(a,122)){
