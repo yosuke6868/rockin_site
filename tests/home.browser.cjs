@@ -50,6 +50,26 @@ async function withPage(options, run) {
   }
 }
 
+test('the Shibuya first-person card fits in the first screen and opens the walking mode directly', async () => {
+  for (const width of [320, 375, 768, 1440]) {
+    const height = width < 700 ? 667 : 900;
+    await withPage({ viewport: { width, height }, isMobile: width < 700, hasTouch: width < 700,
+      javaScriptEnabled: false, reducedMotion: 'reduce' }, async (page, go) => {
+      await go('/');
+      const card = page.getByRole('link', { name: '渋谷さんぽ 一人称モード 渋谷を歩く' });
+      const box = await card.boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= width && box.y >= 0
+        && box.y + box.height <= height && box.width >= 250 && box.height >= 100, `${width}px`);
+      assert.ok(await card.locator('img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      if (width < 700) await card.tap();
+      else await card.click();
+      await page.waitForURL('**/shibuya/walk');
+      assert.equal(await page.getByRole('heading', { name: '一人称ビュー' }).isVisible(), true);
+    });
+  }
+});
+
 test('home keeps the original design and one starting card per experience group', async () => {
   for (const width of [320, 375, 430, 768, 1440]) {
     await withPage({ viewport: { width, height: width < 700 ? 667 : 900 }, isMobile: width < 700, reducedMotion: 'reduce' }, async (page, go) => {
@@ -86,7 +106,7 @@ test('home keeps the original design and one starting card per experience group'
       assert.equal(await page.locator('#animals-title').textContent(), '動物コーナー');
       assert.equal(await page.locator('#small-plays-title').textContent(), '暇つぶしコーナー');
       assert.equal(await page.locator('a:is([href="/train"], [href="/flight"], [href="/shibuya"])').count(), 0);
-      const actual = await page.locator('main a[href^="/"]:not([href^="/#"])').evaluateAll(
+      const actual = await page.locator('main .project-shelf a.project').evaluateAll(
         links => links.map(link => link.getAttribute('href'))
       );
       assert.deepEqual(actual, Object.values(shelves).flat());
