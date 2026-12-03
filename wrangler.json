@@ -9,7 +9,7 @@
     "binding": "CF_VERSION_METADATA"
   },
   "ai": {"binding": "AI"},
-  "vars": {"SHIBUYA_BROADCAST_AI": "on"},
+  "vars": {"SHIBUYA_BROADCAST_AI": "on", "SHIBUYA_DIRECTOR_AI": "on"},
   "rules": [
     {
       "type": "Data",
@@ -44,6 +44,8 @@
         "**/shibuya-walk-input.mjs",
         "**/shibuya-walk-editions.mjs",
         "**/shibuya-walk-world.mjs",
+        "**/shibuya-walk-events.mjs",
+        "**/shibuya-walk-director.mjs",
         "**/shibuya-walk-mesh.mjs",
         "**/shibuya-walk-render.mjs",
         "**/shibuya-walk-software.mjs",
@@ -89,7 +91,7 @@
   ],
   "previews": {
     "ai": {"binding": "AI"},
-    "vars": {"SHIBUYA_BROADCAST_AI": "on"},
+    "vars": {"SHIBUYA_BROADCAST_AI": "on", "SHIBUYA_DIRECTOR_AI": "on"},
     "durable_objects": {
       "bindings": [
         {"name": "SHIBUYA_BROADCAST", "class_name": "ShibuyaNpcBudget"}

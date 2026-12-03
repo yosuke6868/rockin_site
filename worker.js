@@ -44,6 +44,9 @@ import walkCSS from './shibuya-walk.css';
 import walkClient from './shibuya-walk-client.js';
 import walkInput from './shibuya-walk-input.mjs';
 import walkWorld from './shibuya-walk-world.mjs';
+import walkEvents from './shibuya-walk-events.mjs';
+import walkDirector from './shibuya-walk-director.mjs';
+import {shibuyaDirectorResponse} from './shibuya-director-api.mjs';
 import walkMesh from './shibuya-walk-mesh.mjs';
 import walkRender from './shibuya-walk-render.mjs';
 import walkSoftware from './shibuya-walk-software.mjs';
@@ -110,6 +113,8 @@ const walkAssets = {
   '/shibuya-walk.js':[walkClient,'text/javascript'],
   '/shibuya-walk-input.mjs':[walkInput,'text/javascript'],
   '/shibuya-walk-world.mjs':[walkWorld,'text/javascript'],
+  '/shibuya-walk-events.mjs':[walkEvents,'text/javascript'],
+  '/shibuya-walk-director.mjs':[walkDirector,'text/javascript'],
   '/shibuya-walk-mesh.mjs':[walkMesh,'text/javascript'],
   '/shibuya-walk-render.mjs':[walkRender,'text/javascript'],
   '/shibuya-walk-software.mjs':[walkSoftware,'text/javascript'],
@@ -209,6 +214,7 @@ export default {
     if (url.pathname==='/city-facade.mjs' && request.method==='GET') {
       return new Response(cityFacade,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
+    if (url.pathname === '/api/shibuya/director') return shibuyaDirectorResponse(request,env);
     if (url.pathname === '/api/shibuya/broadcast') return shibuyaBroadcastResponse(request,env);
     if (url.pathname === '/api/version') return versionResponse(request.method, env);
     if (url.pathname==='/experience.css' && request.method==='GET') {

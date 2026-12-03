@@ -27,10 +27,17 @@ export function createWalkEditions({
  function resolve(cue,sound){
   const key=cue.cycle+'/'+cue.program;
   if(key!==landing?.key){
-   const text=edition?.expires>now()&&(cue.program==='ad'||cue.program==='news')&&cue.voiceTrack!=='closed'?edition[cue.program]:null;
+   const text=cue.eventNews??(edition?.expires>now()&&(cue.program==='ad'||cue.program==='news')&&cue.voiceTrack!=='closed'?edition[cue.program]:null);
    // Latch which script the slot will use so a fetch cannot cut off a recording.
    const chosen=Boolean(text&&(!sound||jp)&&(!sound||cue.offset<cue.start+1));
    landing={key,text:chosen?text:null,boardText:cue.program==='news'?text:null,failed:false,attempted:false};
+  }
+  if(cue.eventNews){
+   // Report the scene we actually staged. A fixed recording about a different
+   // story would contradict the screen, so on unsupported devices use text only.
+   const voiced=Boolean(landing.text&&!landing.failed&&(!sound||jp));
+   return {...cue,boardText:cue.eventNews,caption:cue.eventNews,label:'架空放送 · 街の速報',
+    voiceTrack:null,edition:voiced?landing:null,spoken:voiced?cue.eventNews:null};
   }
   if(sound&&!jp&&landing.text)landing.failed=true;
   // The screen still gets the actual story on devices without a Japanese voice.

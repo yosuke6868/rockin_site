@@ -1,5 +1,6 @@
 import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,pedestrianUpper,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
-import {buildCityMesh,billboardMesh,billboardPosition,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
+import {buildCityMesh,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
+import {streetEventActors,streetEventParticles} from './shibuya-walk-events.mjs';
 import {billboardCue,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
 
 // Same geometry and atlas as WebGL. The compatibility path has its own
@@ -53,7 +54,7 @@ export function createSoftwareRenderer(canvas){
  const city=prepare(buildCityMesh().data),people=[false,'mid',true].map(lod=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>prepare(pedestrianMesh(lod,i).data)));
  const cars=Array.from({length:3},(_,i)=>[false,true].map(close=>prepare(carMesh(i===1,close,i===2).data)));
  const promo=[false,true].map(close=>prepare(promoTruckMesh(close).data)),promoDamage=[];
- const candidate=prepare(pedestrianMesh('mid',1).data);
+ const candidate=prepare(pedestrianMesh('mid',1).data),liveStage=prepare(streetLiveMesh().data);
  const damage=Array.from({length:3},()=>[]),effects=Object.fromEntries(['spark','shard','smoke','blast','core','fire','water','flare'].map(k=>[k,prepare(carDamageParticleMesh(k).data)]));
  const responders=Object.fromEntries(['police','fire','ambulance','riot'].map(k=>[k,{
   body:[false,true].map(close=>prepare(emergencyVehicleMesh(k,close).data)),damage:[],
@@ -264,6 +265,17 @@ export function createSoftwareRenderer(canvas){
   const stageDamage=(o,pose,incident)=>{if(o.damage)for(const f of carDamageEffects(o,s.time,motion,pose,incident)){
    if(f.type==='spark'||f.type==='shard')drawParticle(f,f.yaw);else translucent.push(f);
   }};
+  const sceneEvent=s.streetEvent;
+  if(sceneEvent&&seen(sceneEvent,74)){
+   translucent.push(...streetEventParticles(s,motion));
+   const raised=sceneEvent.type==='live'?.17:0;
+   if(raised)draw(liveStage,liveStage.quads,sceneEvent.x,terrain(sceneEvent.x,sceneEvent.z),sceneEvent.z);
+   for(const a of streetEventActors(s,motion)){
+    const rig=a.rig??pedestrianRig({speed:3.9},a.look,motion,0,a);
+    const mesh=a.role==='police'?responders.police.crew[1]:people[1][a.look];
+    draw(mesh,mesh.quads,a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+raised+(rig.offset??0),a.z,a.yaw,1,WHITE,rig);
+   }
+  }
   const shadows=[],speaker=electionSpeaker(s.time,motion);
   if(seen(speaker,28))draw(candidate,candidate.quads,speaker.x,terrain(speaker.x,speaker.z)+.28,speaker.z,speaker.yaw,1,WHITE,speaker.rig);
   for(const o of s.cars){
