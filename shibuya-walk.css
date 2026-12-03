@@ -141,25 +141,3 @@ kbd{display:inline-block;min-width:21px;text-align:center;padding:0 3px;margin-i
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .captions-option{display:flex;align-items:center;gap:.5rem;font-size:.85rem;cursor:pointer;margin:0 0 .8rem}.captions-option input{accent-color:#83c9d2}
-
-/* One small affordance beside the punch control. The modal stays usable in immersive mode. */
-.npc-talk{position:absolute;z-index:3;right:calc(max(15px,env(safe-area-inset-right)) + 77px);bottom:16px;min-height:44px;padding:5px 11px;border:1px solid #a8e8df9e;border-radius:13px;background:#142a36ed;color:#ddfff5;font-weight:750;font-size:.78rem}
-.npc-talk[hidden]{display:none}
-.npc-dialog{position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding:14px;color:#edfaf6;background:#14263a;border:1px solid #8bc4bc;border-radius:16px}
-.npc-dialog::backdrop{background:#0b1426a6}
-.npc-dialog header,.npc-dialog form{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.npc-dialog h3{margin:0;font-size:1.15rem}
-.npc-dialog small{color:#b6d7d4;font-size:.72rem}
-.npc-dialog p{margin:8px 0 3px;line-height:1.45;min-height:2.9em;overflow-wrap:anywhere}
-.npc-dialog button,.npc-dialog input{min-height:44px;border:1px solid #759caa;border-radius:9px;padding:4px 9px;background:#20364a;color:#edfaf6}
-.npc-dialog button{font-size:.8rem}
-.npc-dialog button:disabled{opacity:.55}
-.npc-dialog header button{min-width:44px}
-.npc-dialog input{min-width:0;width:100%;font-size:16px}
-.npc-dialog input::placeholder{color:#b6cbd2}
-.npc-dialog form button{white-space:nowrap}
-#npcTopics{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 6px}
-#npcHint{display:block;margin-top:4px}
-@media (max-height:520px) and (orientation:landscape){
- .walk-stage .npc-talk{right:var(--walk-right,15px);bottom:81px}
-}

@@ -3,8 +3,8 @@ import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mj
 import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,ELECTION_STAND,carPose,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS,nearbyPatient,playerCanPunch,STREET_STAMINA} from '/shibuya-walk-world.mjs';
 import {bindWalkDrag} from '/shibuya-walk-input.mjs';
 import {billboardCue,broadcastMix,createBillboardSpeaker,createBroadcastNarrator} from '/shibuya-walk-billboard.mjs';
+import {createWalkEditions} from '/shibuya-walk-editions.mjs';
 import {createStreetSpeakers} from '/shibuya-walk-street-audio.mjs';
-import {createNpcUI} from '/shibuya-walk-npc-ui.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
@@ -24,6 +24,7 @@ let manualImmersed=standApp,keepLandscapePage=false,nativeActive=false;
 let dragX=0,dragY=0,joyX=0,joyY=0,stickLimit=31,spotList=new Map(),captions=false;
 let styleChanged=true;
 let impactAt=-Infinity;
+const editions=createWalkEditions();
 let lastSiren=-Infinity,lastGroan=-Infinity,lastStreetHit=-Infinity,lastCustody=-Infinity,newsCycle=null,newsHasClosures=false;
 
 try{
@@ -80,9 +81,9 @@ function area(){
 }
 function currentBroadcast(){
  const closed=traffic.roadblocks.length>0,cue=billboardCue(traffic.time,closed);
- if(cue.program!=='news'){newsCycle=null;return cue}
+ if(cue.program!=='news'){newsCycle=null;return editions.resolve(cue,snd)}
  if(newsCycle!==cue.cycle){newsCycle=cue.cycle;newsHasClosures=closed}
- return closed===newsHasClosures?cue:billboardCue(traffic.time,newsHasClosures);
+ return editions.resolve(closed===newsHasClosures?cue:billboardCue(traffic.time,newsHasClosures),snd);
 }
 function updateUI(){
  const phase=phaseOf(traffic);
@@ -107,7 +108,6 @@ function updateUI(){
  const cue=currentBroadcast(),caption=$('broadcastCaption');
  caption.hidden=!captions||!cue.program||Boolean(notice)||!panel.hidden;
  if(!caption.hidden){write('broadcastLabel',cue.label);write('broadcastWords',cue.caption)}
- npc.update();
  updateStreetAudio();
 }
 const crewName=role=>role==='riot'?'機動隊員':role==='police'?'警察官':role==='fire'?'消防士':role==='ambulance'?'救急隊員':'歩行者';
@@ -283,7 +283,6 @@ function clearPointer(){
  keys.clear();releaseStick();releaseLook();last=0;
 }
 function reset(){
- npc.close();
  const seen=player.seen;player=newWalker();player.seen=seen;
  impactAt=-Infinity;$('strike').removeAttribute('data-result');
  clearPointer();styleChanged=true;animateCrash();updateUI();if(mapOpen)mapView();wake();
@@ -329,7 +328,6 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement===surfa
 if(!surface.requestPointerLock)$('lockView').hidden=true;
 const keyOf=e=>e.key.length===1?e.key.toLowerCase():e.key;
 window.addEventListener('keydown',e=>{
- if(npc.isOpen())return;
  const k=keyOf(e);
  if(k==='Escape'&&!$('fullScreenTip').hidden){closeFullscreenTip(true);return}
  if(k==='Escape'&&immersed&&!isNative()&&document.pointerLockElement!==surface){setImmersed(false);return}
@@ -353,6 +351,7 @@ $('strike').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventD
 $('strike').addEventListener('click',e=>{if(e.detail===0)punch()});
 $('captionToggle').addEventListener('change',e=>{
  captions=e.target.checked;
+ if(captions)editions.load();
  try{localStorage.setItem('mentor-desk:shibuya-captions',captions?'on':'off')}catch{}
  updateUI();
 });
@@ -367,7 +366,7 @@ $('sound').addEventListener('click',async()=>{
    loop.buffer=b;loop.loop=true;low.type='lowpass';low.frequency.value=230;volume.gain.value=0;
    loop.connect(low).connect(volume).connect(ctx.destination);loop.start();sound={ctx,volume,low,billboard:createBillboardSpeaker(ctx),narrator:createBroadcastNarrator(ctx),street:createStreetSpeakers(ctx)};
   }
-  await sound.ctx.resume();snd=true;sound.narrator.preload();sound.street.preload();refreshAudio(true);
+  await sound.ctx.resume();snd=true;editions.load();sound.narrator.preload();sound.street.preload();refreshAudio(true);
  }catch{write('liveWalk','このブラウザでは環境音を再生できません。')}
 });
 function refreshAudio(active=onscreen&&!document.hidden){
@@ -379,7 +378,8 @@ function refreshAudio(active=onscreen&&!document.hidden){
   sound.low.frequency.setTargetAtTime(traffic.held?163:290,t,.68);
   const street=sound.street(traffic,player,snd&&active);
   sound.billboard(cue,street?{gain:broadcastMix.gain*(1-.49*street),pan:0}:broadcastMix,snd&&active);
-  sound.narrator(cue,snd&&active,street);
+  const edited=editions.play(cue,snd&&active,street);
+  sound.narrator(edited?cue:currentBroadcast(),snd&&active&&!edited,street);
  }
 }
 function fit(){
@@ -444,7 +444,7 @@ surface.addEventListener('webglcontextlost',e=>{e.preventDefault();clearPointer(
 surface.addEventListener('webglcontextrestored',()=>{clearPointer();openRenderer();styleChanged=true;clock.reset();syncImmersed()});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){clearPointer();refreshAudio(false)}
- else{clock.reset();last=0;refreshAudio();wake()}
+ else{if(snd||captions)editions.load();clock.reset();last=0;refreshAudio();wake()}
 });
 if('ResizeObserver' in window)new ResizeObserver(fit).observe(view);else window.addEventListener('resize',fit);
 if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
@@ -453,8 +453,5 @@ if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
 landscape.addEventListener('change',()=>{
  keepLandscapePage=false;clearPointer();syncImmersed();
 });
-const npc=createNpcUI({
- read:()=>({player,traffic,light,ready:Boolean(drawScene)}),
- stopMovement(){clearPointer();if(document.pointerLockElement===surface)document.exitPointerLock?.()},
-});
 openRenderer();syncImmersed();updateUI();
+if(captions)editions.load();
