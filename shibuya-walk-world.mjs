@@ -191,51 +191,91 @@ export function trafficHold(s,flag){
  if(s.held&&!next)s.signalTime=0;
  s.held=next;
 }
-export function stepTraffic(s,dt){
- const step=clamp(dt,0,.055);
+export function stepTraffic(s,dt,player=null){
+ const step=clamp(dt,0,.055),before=s.time;
  s.time+=step;
  if(!s.held)s.signalTime+=step;
  if(s.incidents?.length)s.incidents=s.incidents.filter(i=>s.time-i.at<INCIDENT_TIME);
- const phase=phaseOf(s);
+ const phase=phaseOf(s),street=new StreetGrid(),units=emergencyVehicles(s,before);
+ for(const car of s.cars)street.add(car,carPose(car),'vehicle',vehicleShape(car));
+ for(const b of roadBarricades(s))street.add(b,b,'barrier',vehicleShape(b));
+ for(const u of units)street.add(u.actor,u,'vehicle',vehicleShape(u.actor));
+ if(player)street.add(player,player,'player',{r:PLAYER_RADIUS,w:PLAYER_RADIUS,h:PLAYER_RADIUS});
+ for(const u of units){
+  const pose=emergencyCrewPose(u,before);
+  if(pose){
+   if(pose.actor.streetPose)street.add(pose.actor,pose,'person',personShape(pose.actor));
+   else spawnPerson(street,pose.actor,pose);
+  }
+ }
+ for(const o of s.people){
+  if(o.streetPose)street.add(o,o.streetPose,'person',personShape(o));
+  else spawnPerson(street,o,wishPedestrian(o,before));
+ }
  for(let lane=0;lane<8;lane++){
-  const ordered=s.cars.filter(c=>c.lane===lane);
-  ordered.sort((a,b)=>b.p-a.p);
+  const ordered=s.cars.filter(c=>c.lane===lane).sort((a,b)=>b.p-a.p);
   let lead=Infinity;
   for(const car of ordered){
    if(carStoppedByCrash(car,s.time)||carStoppedByPunch(car,s.time)){car.speed=0;lead=car.p-(car.van?8.3:7.3);continue}
-   const stop=stopLine(car.axis);
-   const signal=phase[car.axis],max=signal==='green'||car.p>stop+.02?lead:Math.min(lead,stop);
+   const stop=stopLine(car.axis),signal=phase[car.axis];
+   const max=signal==='green'||car.p>stop+.02?lead:Math.min(lead,stop);
    const limit=Math.max(car.p,Math.min(max,blockedAhead(s,car)));
+   const b=street.bodies.get(car),start=car.p;
    car.speed=Math.min(11,car.speed+step*4.2);
-   const next=Math.min(car.p+car.speed*step,limit);
-   if(next-car.p<car.speed*step*.9)car.speed=0;
-   car.p=next;lead=car.p-(car.van?8.3:7.3);
+   const next=Math.min(start+car.speed*step,limit),goal=carPose(car,next);
+   const hit=street.hit(b,goal,vehicleObstacles);
+   car.p=start+(next-start)*castFraction(b,goal,hit);
+   if(car.p-start<car.speed*step*.9)car.speed=0;
+   street.move(b,carPose(car));lead=car.p-(car.van?8.3:7.3);
   }
-  for(const car of ordered)if(car.p>143&&car.damage?.hits!==CAR_BREAK_HITS){car.p=Math.min(-145,ordered.at(-1).p-12);car.speed=4;car.damage=null}
+  for(const car of ordered)if(car.p>143&&car.damage?.hits!==CAR_BREAK_HITS){
+   car.p=Math.min(-145,ordered.at(-1).p-12);car.speed=4;car.damage=null;
+   const b=street.bodies.get(car),pose=carPose(car);
+   street.move(b,pose);b.oldX=pose.x;b.oldZ=pose.z;
+  }
  }
+ stepResponders(s,before,step,street);
  for(const o of s.people){
-  if(o.recoil&&s.time-o.recoil.at<REACTION_TIME){if(o.watch)o.watch.at+=step;continue}
-  if(o.recoil)o.recoil=null;
-  if(o.watch&&s.time-o.watch.at<o.watch.until)continue;
-  if(o.watch)o.watch=null;
-  let travel=0;
-  if(o.onCross){
-   if(o.p<=0){
-    o.wait=Math.max(0,o.wait-step);
-    if(!phase.walk||o.wait>0||phase.left!==null&&phase.left<Math.ceil(o.path.length/o.speed)+1){updateGait(o,step,0);continue}
-   }
-   travel=Math.min(o.speed*step,Math.max(0,o.path.length-o.p));
-   o.p+=o.speed*step;
-   if(o.p>o.path.length){
-    if(o.p>=o.path.length+5){o.p=0;o.side*=-1;o.wait=1.9+Math.abs(o.layer)*1.6}
-   }
-  }else{
-   const before=o.path.loop?positionOn(o.path,o.p):null;
-   o.p=(o.p+o.speed*step)%o.path.length;travel=o.speed*step;
-   if(before){const after=positionOn(o.path,o.p);travel=Math.hypot(after.x-before.x,after.z-before.z)}
+  const b=street.bodies.get(o),raw=personPose(o),catchingUp=b&&Math.hypot(b.x-raw.x,b.z-raw.z)>2.05;
+  const reacting=o.recoil&&s.time-o.recoil.at<REACTION_TIME;
+  if(!reacting)o.recoil=null;
+  if(o.watch&&(reacting||s.time-o.watch.at>=o.watch.until)){
+   if(reacting)o.watch.at+=step;
+   else o.watch=null;
   }
+  const waiting=o.onCross&&o.p<=0;
+  let walking=true;
+  if(!reacting&&!o.watch){
+   if(waiting){
+    o.wait=Math.max(0,o.wait-step);
+    if(!phase.walk||o.wait>0||phase.left!==null&&phase.left<Math.ceil(o.path.length/o.speed)+1)walking=false;
+   }
+   if(walking&&!catchingUp){
+    if(o.onCross){
+     o.p+=o.speed*step;
+     if(o.p>=o.path.length+5){o.p=0;o.side*=-1;o.wait=1.9+Math.abs(o.layer)*1.6}
+    }else o.p=(o.p+o.speed*step)%o.path.length;
+   }
+  }
+  const wish=wishPedestrian(o,s.time);
+  if(!b){o.streetHidden=true;continue}
+  o.streetHidden=false;
+  const pace=reacting?4.65:(o.watch?.speed??o.speed??1.5);
+  const travel=walking||o.watch||reacting?moveStreetPerson(street,b,wish,pace,step,!reacting):0;
   updateGait(o,step,travel);
+  o.streetPose={x:b.x,z:b.z,gathered:!reacting&&wish.gathered&&Math.hypot(b.x-wish.x,b.z-wish.z)<.66};
  }
+ for(const a of emergencyVehicles(s)){
+  const raw=wishCrew(a,s.time);
+  if(!raw)continue;
+  const o=raw.actor,b=street.bodies.get(o)??spawnPerson(street,o,raw);
+  if(!b){o.streetHidden=true;continue}
+  o.streetHidden=false;
+  const progress=moveStreetPerson(street,b,raw,raw.tilt||raw.recoil>0?4.65:1.65,step,!raw.tilt);
+  updateGait(o,step,progress);
+  o.streetPose={x:b.x,z:b.z};
+ }
+ s.street=street;
 }
 function updateGait(o,dt,travel){
  o.gaitDistance=(o.gaitDistance??Math.max(0,o.p-travel))+travel;
@@ -271,64 +311,211 @@ export function crashView(p,time,motion){
  const jump=Math.sin(Math.PI*clamp(t/.38,0,1))*.29,down=Math.sin(Math.PI*clamp((t-.24)/.76,0,1));
  return {...p,cameraLift:jump-down*.43,pitch:clamp(p.pitch+(.12*jump-.64*down)*p.crash.force,-1,1.24),bob:0};
 }
-// Cars travel on cardinal axes. Sweep the player and car in relative space
-// so a fast approach is caught even when both move in the same frame.
-function carContact(start,goal,a,b,car,padding=.28){
- const x0=start.x-a.x,z0=start.z-a.z,dx=goal.x-b.x-x0,dz=goal.z-b.z-z0;
- const dimensions=car.dimensions??VEHICLE_DIMENSIONS[vehicleType(car.van,car.taxi)];
- const halfLength=dimensions.length*.5+padding,halfWidth=dimensions.width*.5+padding;
- const w=car.axis==='ns'?halfWidth:halfLength,h=car.axis==='ns'?halfLength:halfWidth;
- if(Math.abs(x0)>w+Math.abs(dx)||Math.abs(z0)>h+Math.abs(dz))return null;
+// A single ground-plane contact model for both renderers. Vehicles/barriers use
+// cardinal rectangles, people use circles, and every displacement is swept.
+const PERSON_RADIUS=.33,PLAYER_RADIUS=.28,CONTACT_GAP=.012;
+const vehicleShape=actor=>{
+ const {length,width}=actor.dimensions??VEHICLE_DIMENSIONS[vehicleType(actor.van,actor.taxi)];
+ return {w:(actor.axis==='ns'?width:length)*.5,h:(actor.axis==='ns'?length:width)*.5,r:0};
+};
+const personShape=o=>{
+ const r=PERSON_RADIUS*(o.scale??1);
+ return {w:r,h:r,r};
+};
+function overlapsBody(a,x,z,b){
+ const dx=Math.abs(x-b.x),dz=Math.abs(z-b.z);
+ if(a.r&&b.r)return dx*dx+dz*dz<(a.r+b.r-1e-6)**2;
+ if(!a.r&&!b.r)return dx<a.w+b.w-1e-6&&dz<a.h+b.h-1e-6;
+ const box=a.r?b:a,r=a.r||b.r,u=Math.max(0,dx-box.w),v=Math.max(0,dz-box.h);
+ return u*u+v*v<(r-1e-6)**2;
+}
+function sweepCircle(x,z,dx,dz,r){
+ const k=dx*dx+dz*dz,c=x*x+z*z-r*r,dot=x*dx+z*dz;
+ if(k<1e-12||dot>=0)return null;
+ const dd=dot*dot-k*c;
+ if(dd<0)return null;
+ const t=c<=0?0:(-dot-Math.sqrt(dd))/k;
+ if(t>1)return null;
+ const u=x+dx*t,v=z+dz*t,l=Math.hypot(u,v)||1;
+ return {t,nx:u/l,nz:v/l};
+}
+function sweepRect(x,z,dx,dz,w,h){
+ if(Math.abs(x)>w+Math.abs(dx)||Math.abs(z)>h+Math.abs(dz)||(!dx&&!dz))return null;
  let enter=0,exit=1,nx=0,nz=0;
- for(const [v,d,r,axis] of [[x0,dx,w,0],[z0,dz,h,1]]){
-  if(Math.abs(d)<1e-8){if(Math.abs(v)>r)return null;continue}
-  const n=-Math.sign(d),lo=(n*r-v)/d,hi=(-n*r-v)/d;
-  if(lo>enter){enter=lo;nx=axis?0:n;nz=axis?n:0}
+ if(Math.abs(dx)<1e-8){if(Math.abs(x)>=w)return null}
+ else{
+  const n=-Math.sign(dx),lo=(n*w-x)/dx,hi=(-n*w-x)/dx;
+  if(lo>enter){enter=lo;nx=n}
   exit=Math.min(exit,hi);
-  if(exit<enter)return null;
  }
- if(exit<=1e-6||(!dx&&!dz))return null;
+ if(Math.abs(dz)<1e-8){if(Math.abs(z)>=h)return null}
+ else{
+  const n=-Math.sign(dz),lo=(n*h-z)/dz,hi=(-n*h-z)/dz;
+  if(lo>enter){enter=lo;nx=0;nz=n}
+  exit=Math.min(exit,hi);
+ }
+ if(exit<enter||exit<=1e-7)return null;
  if(!nx&&!nz){
-  if(w-Math.abs(x0)<h-Math.abs(z0))nx=Math.sign(x0)||1;
-  else nz=Math.sign(z0)||1;
-  if(dx*nx+dz*nz>0)return null; // Allow separation from an existing overlap.
+  if(w-Math.abs(x)<h-Math.abs(z))nx=Math.sign(x)||-Math.sign(dx)||1;
+  else nz=Math.sign(z)||-Math.sign(dz)||1;
+  if(dx*nx+dz*nz>=0)return null;
  }
  return {t:enter,nx,nz};
 }
+function sweepBodies(a,goal,b,relative=false){
+ const bx=relative?b.oldX:b.x,bz=relative?b.oldZ:b.z;
+ const x=a.x-bx,z=a.z-bz,dx=goal.x-a.x+bx-b.x,dz=goal.z-a.z+bz-b.z;
+ if(a.r&&b.r)return sweepCircle(x,z,dx,dz,a.r+b.r);
+ if(!a.r&&!b.r)return sweepRect(x,z,dx,dz,a.w+b.w,a.h+b.h);
+ const box=a.r?b:a,r=a.r||b.r;
+ let first=sweepRect(x,z,dx,dz,box.w+r,box.h);
+ const test=h=>{if(h&&(!first||h.t<first.t))first=h};
+ test(sweepRect(x,z,dx,dz,box.w,box.h+r));
+ if(Math.abs(x)>box.w-r-Math.abs(dx)&&Math.abs(z)>box.h-r-Math.abs(dz)){
+  for(const sx of [-1,1])for(const sz of [-1,1])test(sweepCircle(x-sx*box.w,z-sz*box.h,dx,dz,r));
+ }
+ return first;
+}
+class StreetGrid{
+ constructor(){this.cells=new Map();this.bodies=new Map()}
+ key(x,z){return Math.floor(x*.25)+Math.floor(z*.25)*1024}
+ add(actor,pose,kind,shape){
+  const b={actor,kind,...shape,x:pose.x,z:pose.z,oldX:pose.x,oldZ:pose.z};
+  this.bodies.set(actor,b);this.move(b,pose);
+  return b;
+ }
+ move(b,{x,z}){
+  const key=this.key(x,z);
+  if(key!==b.key){
+   this.cells.get(b.key)?.delete(b);
+   if(!this.cells.has(key))this.cells.set(key,new Set());
+   this.cells.get(key).add(b);b.key=key;
+  }
+  b.x=x;b.z=z;
+ }
+ *near(a,goal,pad=3){
+  // Maximum other half extent is 2.64m, with extra room for relative sweeps.
+  const minX=Math.floor((Math.min(a.x,goal.x)-a.w-pad)*.25),maxX=Math.floor((Math.max(a.x,goal.x)+a.w+pad)*.25);
+  const minZ=Math.floor((Math.min(a.z,goal.z)-a.h-pad)*.25),maxZ=Math.floor((Math.max(a.z,goal.z)+a.h+pad)*.25);
+  for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){
+   const cell=this.cells.get(x+z*1024);
+   if(cell)for(const b of cell)if(b!==a)yield b;
+  }
+ }
+ occupied(a,x,z){
+  const probe={...a,x,z};
+  for(const b of this.near(probe,probe))if(b!==a&&overlapsBody(a,x,z,b))return true;
+  return false;
+ }
+ hit(a,goal,accept=()=>true,relative=false){
+  let first=null,t=1;
+  for(const b of this.near(a,goal,relative?4:3)){
+   if(!accept(b))continue;
+   const hit=sweepBodies(a,goal,b,relative);
+   if(hit&&hit.t<t){first={...hit,body:b};t=hit.t}
+  }
+  return first;
+ }
+}
+const castFraction=(a,goal,hit)=>hit?Math.max(0,hit.t-CONTACT_GAP/(Math.hypot(goal.x-a.x,goal.z-a.z)||1)):1;
+const onSegment=(a,b,t)=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
+const vehicleObstacles=b=>b.kind!=='player';
+function spawnPerson(grid,actor,wish){
+ const shape=personShape(actor);
+ const free=(x,z)=>canStand(x,z,.38)&&!grid.occupied(shape,x,z);
+ if(free(wish.x,wish.z))return grid.add(actor,wish,'person',shape);
+ // Sidewalk routes share starting points. Reserve a free place before showing anyone.
+ for(let range=.44;range<=5.4;range+=.44)for(let j=0;j<12;j++){
+  const angle=wish.yaw+(j+.5)*Math.PI/6,x=wish.x+Math.sin(angle)*range,z=wish.z+Math.cos(angle)*range;
+  if(free(x,z))return grid.add(actor,{x,z},'person',shape);
+ }
+ return null;
+}
+function moveStreetPerson(grid,b,wish,speed,dt,detour){
+ const dx=wish.x-b.x,dz=wish.z-b.z,d=Math.hypot(dx,dz);
+ if(d<.001||speed<=0)return 0;
+ const scale=Math.min(1,speed*dt/d),ux=dx*scale,uz=dz*scale;
+ const tryMove=(x,z)=>{
+  const goal=slide(b.x,b.z,x,z);
+  return onSegment(b,goal,castFraction(b,goal,grid.hit(b,goal)));
+ };
+ let next=tryMove(ux,uz);
+ const sidestep=detour?b.actor.sidestep:null;
+ if(sidestep?.left>0){
+  sidestep.left-=dt;
+  const past=tryMove(sidestep.x*speed*dt,sidestep.z*speed*dt);
+  if(Math.hypot(past.x-b.x,past.z-b.z)>speed*dt*.50){
+   const moved=Math.hypot(past.x-b.x,past.z-b.z);
+   grid.move(b,past);return moved;
+  }
+  sidestep.left=0;
+ }
+ if(detour&&Math.hypot(next.x-b.x,next.z-b.z)<Math.hypot(ux,uz)*.86){
+  let best=Math.hypot(next.x-wish.x,next.z-wish.z)-.24*Math.hypot(next.x-b.x,next.z-b.z),direction=null;
+  // Keep right on head-on encounters. Try a left turn if the right is boxed in.
+  for(const [c,s] of [[.48,.877],[.12,.993],[.48,-.877],[.12,-.993]]){
+   const x=c*ux+s*uz,z=c*uz-s*ux,alt=tryMove(x,z);
+   const score=Math.hypot(alt.x-wish.x,alt.z-wish.z)-.36*Math.hypot(alt.x-b.x,alt.z-b.z)+(s<0?.004:0);
+   if(score<best-1e-5){next=alt;best=score;direction={x,z}}
+  }
+  if(direction){
+   const n=Math.hypot(direction.x,direction.z);
+   b.actor.sidestep={x:direction.x/n,z:direction.z/n,left:.44};
+  }
+ }
+ const moved=Math.hypot(next.x-b.x,next.z-b.z);
+ grid.move(b,next);
+ return moved;
+}
+// Player-vehicle strikes use relative motion with the same vehicle dimensions.
+function carContact(start,goal,a,b,car,padding=PLAYER_RADIUS){
+ const {w,h}=vehicleShape(car);
+ return sweepRect(start.x-a.x,start.z-a.z,goal.x-b.x-start.x+a.x,goal.z-b.z-start.z+a.z,w+padding,h+padding);
+}
 export function stepWalkTraffic(p,s,strafe,forward,dt,fast=false){
- const step=clamp(dt,0,.055),previous=s.cars.map(c=>c.p);
- stepTraffic(s,step);
+ const step=clamp(dt,0,.055),previous=s.cars.map(c=>c.p),unitsBefore=new Map(emergencyVehicles(s).map(a=>[a.actor,a]));
+ stepTraffic(s,step,p);
  const recovering=p.crash&&s.time-p.crash.at<CRASH_RECOVERY;
  const elapsed=recovering?s.time-p.crash.at:0;
  const decay=recovering?Math.exp(-5.3*elapsed):0;
- const goal=recovering?slide(p.x,p.z,p.crash.vx*step*decay,p.crash.vz*step*decay):walkGoal(p,strafe,forward,step,fast);
+ let goal=recovering?slide(p.x,p.z,p.crash.vx*step*decay,p.crash.vz*step*decay):walkGoal(p,strafe,forward,step,fast);
+ const playerBody=s.street.bodies.get(p);
+ const person=s.street.hit(playerBody,goal,b=>b.kind==='person',true);
+ if(person)goal=onSegment(p,goal,castFraction(p,goal,person));
  let first=null;
  for(const [i,car] of s.cars.entries()){
-  if(recovering&&car===p.crash.car)continue;
   const prev=car.p<previous[i]?car.p:previous[i]; // Ignore the end-of-map wrap.
   const a=carPose(car,prev),b=carPose(car);
   const hit=carContact(p,goal,a,b,car);
   if(hit&&(!first||hit.t<first.t))first={...hit,car,prev,speed:(car.p-prev)/(step||1)};
  }
  for(const a of emergencyVehicles(s)){
-  if(!a.arrived&&!a.stopped)continue;
-  const hit=carContact(p,goal,a,a,a.actor);
-  if(hit&&(!first||hit.t<first.t))first={...hit,car:a.actor,speed:0};
+  const prev=unitsBefore.get(a.actor)??a;
+  const hit=carContact(p,goal,prev,a,a.actor);
+  if(hit&&(!first||hit.t<first.t))first={...hit,car:a.actor,unit:a,previousUnit:prev,speed:Math.hypot(a.x-prev.x,a.z-prev.z)/(step||1)};
  }
  for(const a of roadBarricades(s)){
   const hit=carContact(p,goal,a,a,a);
   if(hit&&(!first||hit.t<first.t))first={...hit,car:a,speed:0};
  }
  if(!first)return {found:moveTo(p,goal),impact:null};
- const {t,nx,nz,car,prev,speed}=first;
+ const {t,nx,nz,car,prev,speed,unit,previousUnit}=first;
  const contact=slide(p.x,p.z,(goal.x-p.x)*t+nx*.012,(goal.z-p.z)*t+nz*.012);
  const found=moveTo(p,contact);
  if(speed<.55)return {found,impact:null}; // Parked and queued cars are solid without a crash.
- car.p=prev+(car.p-prev)*t;car.speed=0;car.crashAt=s.time;
- if(!s.incidents?.some(i=>i.car===car))startIncident(s,carPose(car),'crash',car);
+ let impactPose;
+ if(unit){
+  const hitTime=responseTimeAt(unit.incident,car,previousUnit.routeTime,unit.routeTime,t);
+  car.trafficDelay=(car.trafficDelay??0)+unit.routeTime-hitTime;
+  brakeResponse(car,s.time,CRASH_STOP);impactPose=responseUnit(unit.incident,car,hitTime);
+ }else{
+  car.p=prev+(car.p-prev)*t;car.speed=0;impactPose=carPose(car);
+ }
+ car.crashAt=s.time;
+ if(!unit&&!s.incidents?.some(i=>i.car===car))startIncident(s,impactPose,'crash',car);
  if(recovering)return {found,impact:null};
  const force=clamp(speed/11,.32,1),push=5+8*force;
- const sideways=car.axis==='ns'?Math.sign(p.x-car.offset)||1:Math.sign(p.z+car.offset)||1;
+ const sideways=car.axis==='ns'?Math.sign(p.x-impactPose.x)||1:Math.sign(p.z-impactPose.z)||1;
  const vx=nx*push+(car.axis==='ns'&&nz?sideways*push*.56:0);
  const vz=nz*push+(car.axis==='ew'&&nx?sideways*push*.56:0);
  p.crash={at:s.time,car,vx,vz,force};p.swingAt=-Infinity;p.swingPending=false;p.swingQueued=0;
@@ -476,12 +663,18 @@ function witnessPose(o,time){
  const ease=leave>0?smooth(leave*w.travel/.32)*smooth((1-leave)*w.travel/.35):smooth(t/.30)*smooth((w.travel-t)/.38);
  return {x,z,yaw,gathered,gaitBlend:ease,walkingDistance:(arrive+leave)*w.travel*w.speed};
 }
-export function posedPedestrian(o,time){return reactPerson(o,witnessPose(o,time),time)}
+function wishPedestrian(o,time){return reactPerson(o,witnessPose(o,time),time)}
+export function posedPedestrian(o,time){
+ const wish=wishPedestrian(o,time);
+ if(!o.streetPose)return wish;
+ return {...wish,...o.streetPose,walkingDistance:o.gaitDistance,gaitBlend:o.gaitBlend};
+}
 function reactPerson(o,a,time){
  if(!o.recoil||time-o.recoil.at>=REACTION_TIME)return {...a,recoil:0,time};
  const r=o.recoil,t=Math.max(0,time-r.at),fall=smooth(t/.30)*(1-smooth((t-.91)/.67)),angry=t>=1.50&&t<3.62;
  const displaced=smooth(t/.25)*(1-smooth((t-3.16)/.74)),yawMix=smooth(t/.15)*(1-smooth((t-3.37)/.53));
- const x=a.x+r.x*displaced,z=a.z+r.z*displaced;
+ const anchor=1-smooth((t-3.16)/.74);
+ const x=a.x+((r.baseX??a.x)-a.x)*anchor+r.x*displaced,z=a.z+((r.baseZ??a.z)-a.z)*anchor+r.z*displaced;
  if(canStand(x,z,.16)){a.x=x;a.z=z}
  return {...a,yaw:yawWrap(a.yaw+yawWrap(r.yaw-a.yaw)*yawMix),tilt:-1.50*fall,angry,reactionTime:t,recoil:.16*Math.sin(Math.min(t/.30,1)*Math.PI)};
 }
@@ -507,7 +700,7 @@ export function swingFocus(p,s){
    if(f<.20||f>1.9||f-.17>carDepth*reach||l>.31+f*.17||!open(a.x,a.z))return;
    const v=f+l*2.15;if(v<score){best={actor:o,pose:a,kind:'person'};score=v}
   };
-  for(const o of s.people)checkPerson(o,posedPedestrian(o,s.time));
+  for(const o of s.people)if(!o.streetHidden)checkPerson(o,posedPedestrian(o,s.time));
   for(const a of responders){const crew=emergencyCrewPose(a,s.time);if(crew)checkPerson(crew.actor,crew)}
  }
  return best??atCar;
@@ -522,10 +715,7 @@ export function resolveSwing(p,s){
  if(point.kind==='car'){
   if(target.damage?.hits===CAR_BREAK_HITS)return 'wreck';
   const hits=(target.damage?.hits??0)+1;
-  if(target.role&&!point.pose.arrived){
-   target.responseDelay=(target.responseDelay??0)+elapsedBrake(target,s.time);
-   target.brakedAt=s.time;
-  }
+  if(target.role&&!point.pose.arrived)brakeResponse(target,s.time,PUNCH_BRAKE);
   target.damage={hits,at:s.time,x:point.x,z:point.z,nx:point.nx,nz:point.nz};
   target.speed=0;p.carStrike={at:s.time,hits,car:target};
   if(hits===CAR_BREAK_HITS){
@@ -543,7 +733,7 @@ export function resolveSwing(p,s){
  }
  const a=point.pose,dx=a.x-p.x,dz=a.z-p.z,d=Math.max(.1,Math.hypot(dx,dz));
  const le=.68,q=slide(a.x,a.z,le*dx/d,le*dz/d);
- target.recoil={at:s.time,x:q.x-a.x,z:q.z-a.z,yaw:Math.atan2(-dx,-dz)};
+ target.recoil={at:s.time,x:q.x-a.x,z:q.z-a.z,baseX:a.x,baseZ:a.z,yaw:Math.atan2(-dx,-dz)};
  p.personStrike={actor:target,at:s.time};
  if(!s.incidents?.some(i=>i.teams.ambulance?.damage?.hits!==CAR_BREAK_HITS&&i.teams.ambulance&&Math.hypot(i.x-a.x,i.z-a.z)<16))startIncident(s,a,'medical');
  return 'hit';
@@ -610,44 +800,100 @@ function gatherWitnesses(s,incident){
 function elapsedBrake(actor,time){
  if(actor.brakedAt===undefined)return 0;
  const t=Math.max(0,time-actor.brakedAt);
- return actor.damage?.hits===CAR_BREAK_HITS?t:Math.min(PUNCH_BRAKE,t);
+ return actor.damage?.hits===CAR_BREAK_HITS?t:Math.min(actor.brakeFor??PUNCH_BRAKE,t);
 }
-function responseTime(i,actor,time){return time-i.at-(actor.responseDelay??0)-elapsedBrake(actor,time)}
+function brakeResponse(actor,time,duration){
+ const remaining=(actor.brakedAt??-Infinity)+(actor.brakeFor??PUNCH_BRAKE)-time;
+ actor.responseDelay=(actor.responseDelay??0)+elapsedBrake(actor,time);
+ actor.brakedAt=time;actor.brakeFor=Math.max(remaining,duration);
+}
+function responseTime(i,actor,time){return time-i.at-(actor.responseDelay??0)-elapsedBrake(actor,time)-(actor.trafficDelay??0)}
 export function incidentStatus(i,time){
  const age=time-i.at;
  if(i.kind!=='wreck'){
-  const arrived=responseTime(i,i.teams.ambulance,time)>=RESPONSE_ROLES.ambulance.arrive&&!i.teams.ambulance.wreck;
+  const ambulance=i.teams.ambulance,arrived=!!(ambulance.parked||responseTime(i,ambulance,time)>=RESPONSE_ROLES.ambulance.arrive)&&!ambulance.wreck;
   return i.kind==='medical'?(arrived?'medicalOnSite':'medicalDispatch'):(arrived?'crashOnSite':'crashDispatch');
  }
  if(age<.65)return 'blast';
  const fire=i.teams.fire;
- const rescue=responseTime(i,fire,time);
+ const rescue=onSceneTime(i,fire,time);
  if(fire.wreck)return age<21.6?'interrupted':'clear';
  if(rescue>=COOL_AT||age>=22.4)return 'clear';
  if(rescue>=FIRE_AT){
   if(time-(fire.crew.recoil?.at??-Infinity)<1.55)return 'crewDown';
   return 'suppression';
  }
- return responseTime(i,i.teams.police,time)>=POLICE_AT?'police':'dispatch';
+ return onSceneTime(i,i.teams.police,time)>=POLICE_AT?'police':'dispatch';
 }
-export function emergencyVehicles(s){
- const out=[];
- for(const i of s.incidents??[]){
-  const direction=Math.sign(i.offset)||-1;
-  for(const [role,actor] of Object.entries(i.teams)){
-   if(actor.wreck)continue;
-   const {delay,arrive,stop,approach}=RESPONSE_ROLES[role],t=responseTime(i,actor,s.time);
-   if(t<delay)continue;
-   const drive=smooth((t-delay)/(arrive-delay)),pull=stop-approach*(1-drive),lane=role==='police'?direction:-direction;
-   const ns=i.axis==='ns',x=ns?lane*8.14:i.x+i.sign*pull,z=ns?i.z+i.sign*pull:-lane*7.24;
-   out.push({x,z,yaw:yawWrap(i.yaw),role,actor,arrived:t>=arrive,stopped:actor.brakedAt!==undefined&&s.time-actor.brakedAt<PUNCH_BRAKE,wrecked:false,at:i.at,routeTime:t,incident:i});
+function onSceneTime(i,actor,time){return actor.parked?RESPONSE_ROLES[actor.role].arrive+Math.max(0,time-actor.parked.at):responseTime(i,actor,time)}
+function responseUnit(i,actor,t,time=i.at+t){
+ const role=actor.role,direction=Math.sign(i.offset)||-1;
+ const {delay,arrive,stop,approach}=RESPONSE_ROLES[role];
+ const drive=smooth((t-delay)/(arrive-delay)),pull=stop-approach*(1-drive),lane=role==='police'?direction:-direction;
+ const ns=i.axis==='ns',x=ns?lane*8.14:i.x+i.sign*pull,z=ns?i.z+i.sign*pull:-lane*7.24;
+ return {x,z,yaw:yawWrap(i.yaw),role,actor,arrived:t>=arrive,stopped:!!actor.trafficBlocked||time-actor.brakedAt<(actor.brakeFor??PUNCH_BRAKE),
+  wrecked:false,at:i.at,routeTime:t,incident:i};
+}
+function responseTimeAt(i,actor,from,to,f){
+ if(f>=1||from>=to)return to;
+ if(f<=0)return from;
+ const {delay,arrive}=RESPONSE_ROLES[actor.role],drive=t=>smooth((t-delay)/(arrive-delay));
+ const target=drive(from)+(drive(to)-drive(from))*f;
+ let lo=from,hi=to;
+ for(let k=0;k<12;k++){
+  const mid=(lo+hi)*.5;
+  if(drive(mid)<=target)lo=mid;else hi=mid;
+ }
+ return lo;
+}
+function stepResponders(s,before,step,street){
+ for(const next of emergencyVehicles(s)){
+  const o=next.actor,i=next.incident;
+  if(next.wrecked||o.parked)continue;
+  const {delay}=RESPONSE_ROLES[o.role],oldTime=Math.max(delay,responseTime(i,o,before));
+  let b=street.bodies.get(o);
+  if(!b){
+   const shape=vehicleShape(o),at=responseUnit(i,o,delay);
+   if(street.occupied(shape,at.x,at.z)){
+    // Wait off-stage rather than spawning through a vehicle in the approach.
+    o.trafficDelay=(o.trafficDelay??0)+Math.max(step,next.routeTime-delay+.001);continue;
+   }
+   b=street.add(o,at,'vehicle',shape);
   }
+  const hit=street.hit(b,next,vehicleObstacles);
+  o.trafficBlocked=Boolean(hit);
+  if(!hit){street.move(b,next);continue}
+  const f=castFraction(b,next,hit),t=responseTimeAt(i,o,oldTime,next.routeTime,f);
+  const safe=responseUnit(i,o,t,s.time);
+  street.move(b,safe);
+  o.trafficDelay=(o.trafficDelay??0)+Math.max(0,next.routeTime-t);
+  const obstacle=hit.body;
+  const permanent=obstacle.kind==='barrier'||obstacle.actor.damage?.hits===CAR_BREAK_HITS||obstacle.actor.parked;
+  if(permanent&&Math.hypot(safe.x-i.x,safe.z-i.z)<14){
+   // Dismount at the roadblock. The truck does not jump to the intended parking spot.
+   o.parked={x:safe.x,z:safe.z,at:s.time};
+  }
+ }
+}
+export function emergencyVehicles(s,time=s.time){
+ const out=[];
+ for(const i of s.incidents??[])for(const actor of Object.values(i.teams)){
+  if(actor.wreck)continue;
+  const {delay,arrive}=RESPONSE_ROLES[actor.role];
+  const t=responseTime(i,actor,time);
+  if(t<delay)continue;
+  const u=responseUnit(i,actor,t,time);
+  if(actor.parked){
+   u.x=actor.parked.x;u.z=actor.parked.z;u.arrived=true;u.stopped=true;
+   u.routeTime=arrive+Math.max(0,time-actor.parked.at);
+  }
+  out.push(u);
  }
  for(const b of s.roadblocks??[])if(b.wreck)out.push(b.wreck);
  return out;
 }
 export const beaconActive=(a,time,motion=true)=>!a.wrecked&&(!motion||((time-a.at+(a.role==='fire'?.27:a.role==='ambulance'?.55:0))%1.05)<.62);
-export function emergencyCrewPose(a,time){
+function wishCrew(a,time){
  if(!a.arrived||a.wrecked)return null;
  const settle=a.routeTime-RESPONSE_ROLES[a.role].arrive;
  if(settle<.18)return null;
@@ -657,6 +903,12 @@ export function emergencyCrewPose(a,time){
  const base={x,z,yaw:Math.atan2(a.incident.x-x,a.incident.z-z),role:a.role,actor:a.actor.crew,gaitBlend:Math.sin(t*Math.PI),walkingDistance:t*1.02};
  if(!canStand(base.x,base.z,.20))return null;
  return reactPerson(base.actor,base,time);
+}
+export function emergencyCrewPose(a,time){
+ const wish=wishCrew(a,time);
+ if(!wish||wish.actor.streetHidden)return null;
+ const o=wish.actor;
+ return o.streetPose?{...wish,...o.streetPose,walkingDistance:o.gaitDistance,gaitBlend:o.gaitBlend}:wish;
 }
 export function incidentLights(s,p,motion=true,vehicles=emergencyVehicles(s)){
  const points=[];
@@ -675,7 +927,7 @@ export function incidentLights(s,p,motion=true,vehicles=emergencyVehicles(s)){
 export function hoseEffects(vehicle,time,motion=true){
  const i=vehicle.incident,t=time-i.at;
  const crew=emergencyCrewPose(vehicle,time);
- if(vehicle.role!=='fire'||!crew||crew.reactionTime<1.55||responseTime(i,vehicle.actor,time)>=COOL_AT||t>=22.4)return [];
+ if(vehicle.role!=='fire'||!crew||crew.reactionTime<1.55||onSceneTime(i,vehicle.actor,time)>=COOL_AT||t>=22.4)return [];
  const dx=i.x-crew.x,dz=i.z-crew.z,out=[],count=motion?18:11;
  for(let j=0;j<count;j++){
   const p=(j/count+(motion?t*2.0:0))%1,spread=Math.sin(j*2.7)*.11*p;
@@ -688,7 +940,7 @@ function incidentFlames(i,time){
  const age=time-i.at,fire=i.teams?.fire;
  if(!fire)return fireIntensity(age);
  if(fire.damage?.hits===CAR_BREAK_HITS)return smooth(age/.44)*(1-smooth((age-15)/6.6));
- return fireIntensity(responseTime(i,fire,time))*(1-smooth((age-20)/2.4));
+ return fireIntensity(onSceneTime(i,fire,time))*(1-smooth((age-20)/2.4));
 }
 // Rendered debris is analytical and decorative. No loose physics bodies remain in traffic.
 export function carDamageEffects(car,time,motion=true,pose=null,incident=null){

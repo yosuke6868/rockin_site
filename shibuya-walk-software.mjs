@@ -287,6 +287,7 @@ export function createSoftwareRenderer(canvas){
   for(const a of roadBarricades(s))if(seen(a,78))draw(barricade,barricade.quads,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
   const visiblePeople=[];
   for(const [i,o] of s.people.entries()){
+   if(o.streetHidden)continue;
    const a=posedPedestrian(o,s.time),d=Math.hypot(a.x-ex,a.z-ez);
    if(d<.37||!seen(a,i%2?57:91))continue;
    visiblePeople.push({a,d,i,o});
