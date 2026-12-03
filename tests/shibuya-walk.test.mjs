@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepTraffic,trafficHold,phaseOf,trafficPhase,carPose,personPose,terrain,beginSwing,resolveSwing,swingTarget,posedPedestrian} from '../shibuya-walk-world.mjs';
+import {MAP,START,SIGHTS,DISTRICT,canStand,newWalker,moveWalker,newTraffic,stepTraffic,trafficHold,phaseOf,trafficPhase,carPose,personPose,terrain,verticalTan,beginSwing,resolveSwing,swingTarget,posedPedestrian} from '../shibuya-walk-world.mjs';
 import {VERTEX_FLOATS,WALK_ATLAS_SIZE,buildCityMesh,pedestrianMesh,carMesh,SIGNALS} from '../shibuya-walk-mesh.mjs';
 import {clipWalkFace,walkSoftwareSize,createSoftwareRenderer} from '../shibuya-walk-software.mjs';
+import {createWalkRenderer} from '../shibuya-walk-render.mjs';
 const tick=(s,secs)=>{for(let i=0;i<secs*30;i++)stepTraffic(s,1/30)};
 function walkTo(p,x,z){
  for(let k=0;k<3400;k++){
@@ -111,6 +112,27 @@ test('Canvas fallback clips near faces, caps pixel work and renders the same cam
  render(p,s,1,false);assert.notDeepEqual(frame,night);
  p.yaw+=1.3;render(p,s,0,false);assert.notDeepEqual(frame,night);
 });
+test('wide screens preserve proportions and WebGL confines the reflection to a scaled first pass',()=>{
+ assert.equal(verticalTan(16/9)*(16/9),1.12);assert.ok(verticalTan(932/370)*(932/370)<1.13);
+ const calls=[],sizes=[],uniforms=[],grad=()=>({addColorStop(){}});
+ let target=null,texUnit=0,id=0;const tags=new Map();
+ const g=new Proxy({
+  getShaderPrecisionFormat:()=>({precision:1}),getShaderParameter:()=>true,getProgramParameter:()=>true,
+  getUniformLocation:(_p,n)=>n,getAttribLocation:(_p,n)=>['aPosition','aColor','aUv','aFlags','aNormal','aPoint'].indexOf(n)%5,
+  bindFramebuffer:(_type,f)=>{target=f},viewport:(_x,_y,w,h)=>sizes.push([w,h]),
+  checkFramebufferStatus:()=>g.FRAMEBUFFER_COMPLETE,
+  activeTexture:n=>{texUnit=n},drawArrays:()=>calls.push(target),
+  uniform1i:(n,v)=>{if(n==='uReflection')uniforms.push([target,v,texUnit])},
+ },{get:(obj,k)=>obj[k]??(String(k).startsWith('create')?()=>({id:++id}):String(k).toUpperCase()===k?(tags.has(k)?tags.get(k):tags.set(k,tags.size).get(k)):()=>{})});
+ const a=new Proxy({createLinearGradient:grad},{get:(o,k)=>o[k]??(()=>{})});
+ const canvas={width:1200,height:560,getContext:()=>g,ownerDocument:{createElement:()=>({getContext:()=>a})}};
+ const draw=createWalkRenderer(canvas),p=newWalker(),s=newTraffic();
+ draw(p,s,0,true);
+ assert.deepEqual(sizes,[[512,239],[1200,560]]);
+ assert.ok(calls.some(t=>t!==null)&&calls.at(-1)===null);
+ assert.deepEqual(uniforms.map(([t,v])=>[t!==null,v]),[[true,0],[false,1]]);
+ sizes.length=0;draw(p,s,1,true);assert.deepEqual(sizes,[[1200,560]]);
+});
 test('Worker and observation link serve the separate walk without replacing the diorama',()=>{
  const read=x=>readFileSync(new URL('../'+x,import.meta.url),'utf8');
  const html=read('shibuya.html'),worker=read('worker.js'),config=JSON.parse(read('wrangler.json'));
@@ -118,4 +140,8 @@ test('Worker and observation link serve the separate walk without replacing the 
  assert.match(html,/id="street"/);
  assert.match(worker,/url\.pathname==='\/shibuya\/walk'/);
  for(const p of ['world','mesh','render','software'])assert.ok(config.rules.some(r=>r.globs.includes('**/shibuya-walk-'+p+'.mjs')));
+ assert.match(read('shibuya-walk.html'),/id="fullScreen"/);
+ assert.match(read('shibuya-walk.html'),/href="\/shibuya\/walk.webmanifest"/);
+ assert.match(worker,/start_url:'\/shibuya\/walk',scope:'\/shibuya\/',display:'standalone'/);
+ assert.ok(readFileSync(new URL('../shibuya-media/street-surfaces.webp',import.meta.url)).length<50000);
 });

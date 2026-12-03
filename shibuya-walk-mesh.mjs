@@ -129,7 +129,26 @@ export function makeAtlas(doc){
   fill(0,0,128,128,'#353b3e');
   for(let i=0;i<11;i++)for(let j=0;j<11;j++)fill(7+i*11,7+j*11,6,6,(i+j)%3?'#61605b':'#4a4b45');
  });
+ cell(51,()=>fill(0,0,128,128,'#555960'));
+ cell(52,()=>fill(0,0,128,128,'#777371'));
  return c;
+}
+export function addPhotographicSurfaces(atlas,onReady){
+ const ImageCtor=atlas.ownerDocument?.defaultView?.Image;
+ if(!ImageCtor)return;
+ const im=new ImageCtor();im.decoding='async';
+ im.onload=()=>{
+  if(im.naturalWidth!==512||im.naturalHeight!==256)return;
+  const g=atlas.getContext('2d'),s=PIX*SAMPLING;
+  const copy=(cell,col,alpha)=>{
+   g.globalAlpha=alpha;
+   g.drawImage(im,col*s,0,s,s,(cell%AT)*s,Math.floor(cell/AT)*s,s,s);
+  };
+  g.save();copy(51,0,1);copy(52,1,1);copy(46,0,.86);
+  for(let i=9;i<=12;i++)copy(i,1,.61);
+  g.restore();onReady();
+ };
+ im.src='/shibuya/street-surfaces.webp';
 }
 export class Mesh{
  constructor(){this.data=[]}
@@ -331,7 +350,7 @@ export function buildCityMesh(){
    else m.ground(by,center-.053,2.8,.106,'#cad6d3',{em:.37},.083);
   }
  }
- for(const p of PLAZAS)m.land(p.x,p.z,p.w,p.d,p.id==='park'?'#9ca9a7':'#a5b9c1',{tile:p.id==='park'?11:10,em:.23},.065,5);
+ for(const p of PLAZAS)m.land(p.x,p.z,p.w,p.d,p.id==='park'?'#a3a8a5':'#b1b9bf',{tile:p.id==='park'?11:10,kind:9,em:.23},.065,5);
  for(const [x,z] of [[19,-14],[27,-18],[-20,11],[-18,-10],[18,12],[3,15],[45,10]]){
   m.ground(x,z,.84,.51,'#a7a69f',{tile:50},.122);
   m.box(x-.02,terrain(x,z)+.094,z-.02,.88,.026,.55,'#414b50',{kind:5});

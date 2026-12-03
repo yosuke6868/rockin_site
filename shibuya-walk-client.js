@@ -7,12 +7,15 @@ const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat')
 const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
 const write=(id,v)=>{const a=$(id);if(a.textContent!==v)a.textContent=v};
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),clock=createDrawClock();
-const landscape=matchMedia('(orientation: landscape) and (max-height: 520px) and (max-width: 1100px)');
+const landscape=matchMedia('(orientation: landscape) and (max-height: 520px) and (max-width: 1100px), (orientation: landscape) and (max-height: 680px) and (any-pointer: coarse)');
+const standApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const appleTouch=/iPhone|iPod|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const isNative=()=> (document.fullscreenElement??document.webkitFullscreenElement)===stage;
 const keys=new Set(),stopScrolling=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','q','e','r','f','Shift']);
 const lightValues={day:1,dusk:.47,night:0},seenKey='mentor-desk:shibuya-walk:v1';
 let traffic=newTraffic(),player=newWalker(),drawScene=null,cpu=null,compatMode=false,lastDraw=-Infinity;
 let light='night',snd=false,sound=null,immersed=false,mapOpen=false,onscreen=true,raf=0,last=0,lastUI=-Infinity,lastMap=-Infinity;
-let manualImmersed=false,keepLandscapePage=false;
+let manualImmersed=standApp,keepLandscapePage=false,nativeActive=false;
 let movePointer=null,lookPointer=null,dragX=0,dragY=0,joyX=0,joyY=0,stickLimit=31,visibleUntil=-1,spotList=new Map();
 let styleChanged=true;
 let impactAt=-Infinity;
@@ -124,10 +127,13 @@ function setMap(value){
  if(value)mapView();
 }
 function syncImmersed(scrollBack=false){
- const value=Boolean(drawScene&&(manualImmersed||landscape.matches&&!keepLandscapePage));
+ const native=isNative();
+ const value=Boolean(drawScene&&(native||manualImmersed||landscape.matches&&!keepLandscapePage));
  if(immersed!==value)clearPointer();
  immersed=value;stage.dataset.immersed=String(value);document.body.classList.toggle('roam-immersed',value);
  press($('immerse'),value);write('immerse',value?(landscape.matches?'ページ表示':'没入表示を終了'):(landscape.matches?'全画面表示':'没入表示'));
+ press($('fullScreen'),native||standApp&&value||value&&!nativeAvailable());
+ write('fullScreenLabel',native?'全画面を終了':standApp&&value?'ページ表示':'全画面');
  if(value)onscreen=true;
  fit();wake();
  if(!value&&scrollBack)stage.scrollIntoView({block:'nearest'});
@@ -139,6 +145,54 @@ function setImmersed(value){
  }else manualImmersed=value;
  syncImmersed(!value);
 }
+function nativeAvailable(){
+ return Boolean(stage.requestFullscreen&&document.fullscreenEnabled!==false||
+  stage.webkitRequestFullscreen&&document.webkitFullscreenEnabled!==false);
+}
+function closeFullscreenTip(restoreFocus=false){
+ if($('fullScreenTip').hidden)return;
+ $('fullScreenTip').hidden=true;
+ $('fullScreen').setAttribute('aria-expanded','false');
+ if(restoreFocus)$('fullScreen').focus({preventScroll:true});
+}
+function leaveNative(){
+ try{
+  const exit=document.exitFullscreen||document.webkitExitFullscreen;
+  Promise.resolve(exit?.call(document)).catch(()=>{});
+ }catch{}
+}
+async function showFullscreen(){
+ if(isNative()){leaveNative();return}
+ if(standApp&&immersed){setImmersed(false);return}
+ if(!standApp&&nativeAvailable()){
+  try{
+   if(stage.requestFullscreen&&document.fullscreenEnabled!==false)await stage.requestFullscreen({navigationUI:'hide'});
+   else {stage.webkitRequestFullscreen();return}
+   if(isNative())return;
+  }catch{}
+ }
+ fallbackFullscreen();
+}
+function fallbackFullscreen(){
+ if(!immersed)setImmersed(true);
+ if(standApp)return;
+ const hint=$('fullScreenTip');
+ if(!hint.hidden){closeFullscreenTip();return}
+ if(!appleTouch){
+  write('fullScreenHead','ページ内で全画面表示中');
+  write('fullScreenCopy','このブラウザではアドレスバーまで隠せません。ホーム画面に追加できる場合は、追加したアイコンから開いてみてください。');
+ }
+ hint.hidden=false;
+ $('fullScreen').setAttribute('aria-expanded','true');
+}
+function nativeChanged(){
+ const active=isNative();
+ if(nativeActive&&!active)closeFullscreenTip();
+ if(active)closeFullscreenTip();
+ nativeActive=active;syncImmersed();
+}
+for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,nativeChanged);
+document.addEventListener('webkitfullscreenerror',()=>{if(!isNative()&&$('fullScreenTip').hidden)fallbackFullscreen()});
 function clearPointer(){
  const move=movePointer,look=lookPointer;
  keys.clear();movePointer=null;lookPointer=null;setStick(0,0);last=0;
@@ -199,7 +253,8 @@ if(!surface.requestPointerLock)$('lockView').hidden=true;
 const keyOf=e=>e.key.length===1?e.key.toLowerCase():e.key;
 window.addEventListener('keydown',e=>{
  const k=keyOf(e);
- if(k==='Escape'&&immersed&&document.pointerLockElement!==surface){setImmersed(false);return}
+ if(k==='Escape'&&!$('fullScreenTip').hidden){closeFullscreenTip(true);return}
+ if(k==='Escape'&&immersed&&!isNative()&&document.pointerLockElement!==surface){setImmersed(false);return}
  if(e.code==='Space'&&drawScene&&onscreen&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&
     (document.pointerLockElement===surface||!e.target.closest?.('button,a,input,textarea,select,[contenteditable]'))){
   e.preventDefault();if(!e.repeat)punch();return;
@@ -212,7 +267,9 @@ window.addEventListener('blur',clearPointer);
 for(const b of stage.querySelectorAll('[data-light]'))b.addEventListener('click',()=>setLighting(b.dataset.light));
 $('hold').addEventListener('click',setSignal);
 $('mapToggle').addEventListener('click',()=>setMap(!mapOpen));
-$('immerse').addEventListener('click',()=>setImmersed(!immersed));
+$('immerse').addEventListener('click',()=>{closeFullscreenTip();if(isNative())leaveNative();else setImmersed(!immersed)});
+$('fullScreen').addEventListener('click',showFullscreen);
+$('fullScreenTipClose').addEventListener('click',()=>closeFullscreenTip(true));
 $('resetWalk').addEventListener('click',reset);
 $('strike').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();punch()});
 $('strike').addEventListener('click',e=>{if(e.detail===0)punch()});

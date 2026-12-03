@@ -12,7 +12,9 @@
     {
       "type": "Data",
       "globs": [
-        "**/home-media/*.webp"
+        "**/home-media/*.webp",
+        "**/shibuya-media/*.png",
+        "**/shibuya-media/*.webp"
       ],
       "fallthrough": true
     },
