@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {newTraffic,newWalker,stepWalkTraffic,emergencyVehicles,hoseEffects,canStand,visibleEmergencyCrews,startStreetFire} from '../shibuya-walk-world.mjs';
+import {newTraffic,newWalker,stepWalkTraffic,stepTraffic,beginSwing,resolveSwing,swingFocus,carPose,electionSpeaker,emergencyVehicles,hoseEffects,canStand,visibleEmergencyCrews,startStreetFire} from '../shibuya-walk-world.mjs';
 import {EVENT_VENUES,STREET_EVENT_TYPES,streetEventProps,localStreetPlan,eventVenue,startStreetEvent,advanceStreetEvent,streetEventActors,streetEventParticles,streetEventReport} from '../shibuya-walk-events.mjs';
 import {createStreetDirector,DIRECTOR_FIRST,DIRECTOR_GAP} from '../shibuya-walk-director.mjs';
 import {DIRECTOR_LIMITS,DirectorBudget,shibuyaDirectorResponse,streetDirectorOptions} from '../shibuya-director-api.mjs';
@@ -175,4 +175,59 @@ test('an officer on foot is visible even if the patrol car fails the view test',
  assert.ok(vehicle);assert.equal(visible(vehicle),false);
  const officer=visibleEmergencyCrews(units,w.time,visible).find(a=>a.unit===vehicle);
  assert.ok(officer);assert.equal(officer.who.x,43);
+});
+
+
+test('all scripted casts have stable person bodies at their rendered position',()=>{
+ for(const venue of Object.keys(EVENT_VENUES))for(const type of STREET_EVENT_TYPES){
+  const w=newTraffic();
+  w.cars=[];w.people=[];
+  startStreetEvent(w,{event:type,pace:'quick'},venue);
+  for(let i=0;i<30;i++){
+   stepTraffic(w,.05);advanceStreetEvent(w);
+   const actors=streetEventActors(w);
+   if(type!=='fire')assert.ok(actors.length>=2,type+' @ '+venue);
+   for(const a of actors){
+    const body=w.street.bodies.get(a.actor);
+    assert.equal(body?.kind,'person',type+' @ '+venue);
+    assert.deepEqual([body.x,body.z],[a.x,a.z]);
+   }
+  }
+ }
+});
+
+test('the magician physically stops the player and takes an ordinary swipe',()=>{
+ const w=newTraffic();
+ w.cars=[];w.people=[];
+ startStreetEvent(w,{event:'magic',pace:'quick'},'station');
+ for(let i=0;i<32;i++){stepTraffic(w,.05);advanceStreetEvent(w)}
+ const target=streetEventActors(w).find(a=>a.role==='reveal');
+ const p=newWalker({x:target.x,z:target.z+1.4,yaw:Math.PI,pitch:0});
+ for(let i=0;i<25;i++)stepWalkTraffic(p,w,0,1,.05);
+ const current=streetEventActors(w).find(a=>a.role==='reveal');
+ assert.ok(p.z-current.z>=.60&&p.z-current.z<.68);
+ assert.equal(current.actor,target.actor);
+ assert.equal(swingFocus(p,w)?.actor,target.actor);
+ assert.ok(beginSwing(p,w.time));
+ stepTraffic(w,.054,p);assert.equal(resolveSwing(p,w),'hit');
+ assert.equal(w.incidents.find(i=>i.kind==='medical')?.rescue.patient,target.actor);
+ for(let i=0;i<8;i++)stepTraffic(w,.05,p);
+ const reaction=streetEventActors(w).find(a=>a.actor===target.actor);
+ assert.ok(reaction.rig.tilt<-.8);
+ w.streetEvent=null;stepTraffic(w,.05,p);
+ assert.ok(streetEventActors(w).some(a=>a.actor===target.actor),'a patient stays visible after the event ends');
+});
+
+test('the scripted candidate and each street car are solid and targetable',()=>{
+ const w=newTraffic();w.people=[];
+ stepTraffic(w,0);
+ const speaker=electionSpeaker(w.time,false,w);
+ assert.equal(w.street.bodies.get(speaker.actor)?.kind,'person');
+ const p=newWalker({x:speaker.x,z:speaker.z+1.2,yaw:Math.PI,pitch:0});
+ assert.equal(swingFocus(p,w)?.actor,speaker.actor);
+ for(const car of w.cars)assert.equal(w.street.bodies.get(car)?.kind,'vehicle');
+ const car=w.cars.find(c=>c.p>-24);
+ const body=w.street.bodies.get(car),a=carPose(car);
+ const q=newWalker({x:a.x+body.w+.8,z:a.z,yaw:-Math.PI/2,pitch:0});
+ assert.equal(swingFocus(q,w)?.actor,car);
 });

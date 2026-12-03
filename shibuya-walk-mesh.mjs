@@ -1454,6 +1454,8 @@ export function stretcherMesh(){
   }
  }
  for(const z of [-.78,.78])coachPanel(m,[0,.72,z],[.64,.074,.072],[.033,.035,.034],'#c1cbd0',alloy);
+ for(const s of [-1,1])coachPanel(m,[s*.24,.76,-.94],[.055,.059,.28],[.022,.027,.055],'#cbdbdb',alloy);
+ coachPanel(m,[0,.76,-1.065],[.57,.065,.068],[.024,.027,.027],'#9ce7d7',{...alloy,em:.36});
  return m;
 }
 export function fireNozzleMesh(){
