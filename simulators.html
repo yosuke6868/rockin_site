@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>シミュレータ | Mentor Desk</title>
+<meta name="description" content="車・電車・飛行機から選べるMentor Deskのシミュレータ。">
+<link rel="stylesheet" href="/vehicles.css">
+</head>
+<body class="simulator-page">
+<!-- SHARED_HEADER -->
+<main class="simulator-hub" id="main" tabindex="-1">
+ <p class="vehicle-kicker">MENTOR DESK · SIMULATORS</p>
+ <h1>シミュレータ</h1>
+ <p class="vehicle-lead">車・電車・飛行機。今日はどれに乗る？</p>
+ <!-- VEHICLE_CARDS -->
+ <a class="vehicle-secondary" href="/simulators/others">その他のシミュレータ</a>
+</main>
+<script>
+ // Old catalog links used fragments under /simulators.
+ if (['#studio-library','#drive','#operate','#play','#study'].includes(location.hash)) {
+  location.replace('/simulators/others'+location.search+location.hash);
+ }
+</script>
+</body>
+</html>

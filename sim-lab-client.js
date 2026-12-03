@@ -1,4 +1,4 @@
-import {SIMS,byId,CATEGORIES,LEGACY} from '/sim-lab-catalog.mjs';
+import {SIMS,byId,CATEGORIES} from '/sim-lab-catalog.mjs';
 import {createStudioRun,startStudio,tickStudio,useControl,studioHud,controlActive,STUDIO_RECORDS,readStudioRecords,saveStudioRecord,studioBest} from '/sim-lab-model.mjs';
 import {formatTime} from '/sim-lab-common.mjs';
 import {studioRenderer} from '/sim-lab-render.mjs';
@@ -44,14 +44,6 @@ function collection(){
    c.append(f,caption);m.append(c);canvases.push({art,id:entry.id});
   }
   s.append(h,m);
-  if(id==='drive'){
-   const legacy=node('div','legacy');
-   for(const item of LEGACY){
-    const a=node('a');a.href=item.href;a.style.setProperty('--tone',item.color);
-    a.append(node('small',null,item.en),node('strong',null,item.title),node('span',null,item.info));legacy.append(a);
-   }
-   s.append(legacy);
-  }
   mount.append(s);
  }
  if('IntersectionObserver' in window){
@@ -71,7 +63,7 @@ function play(entry){
  $('studio').style.setProperty('--tone',entry.color);$('studio').style.setProperty('--tint',entry.dark);
  document.title=entry.title+' | Mentor Desk';
  set('playTitle',entry.title);set('playGoal',entry.goal);set('playTag',CATEGORIES[entry.category]+' · '+entry.en);
- $('back').href='/simulators#'+entry.category;
+ $('back').href='/simulators/others#'+entry.category;
  set('stageBrief',entry.goal);set('instruction',entry.note);set('expertNote','上級 · '+entry.expert);
  const next=SIMS[(SIMS.findIndex(x=>x.id===entry.id)+1)%SIMS.length];
  $('next').href=url(next.id);set('next','次は '+next.title);

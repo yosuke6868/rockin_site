@@ -23,7 +23,9 @@ import ferryRender from './ferry-render.mjs';
 import studio from './sim-lab.html';
 import studioCSS from './sim-lab.css';
 import studioClient from './sim-lab-client.js';
-import studioHome from './sim-lab-home.js';
+import simulators from './simulators.html';
+import vehicleCards from './vehicle-cards.html';
+import vehiclesCSS from './vehicles.css';
 import studioCatalog from './sim-lab-catalog.mjs';
 import studioCommon from './sim-lab-common.mjs';
 import studioMotion from './sim-lab-motion.mjs';
@@ -142,7 +144,7 @@ const walkMedia={
 const studioAssets = {
   '/sim-lab.css': [studioCSS, 'text/css'],
   '/sim-lab.js': [studioClient, 'text/javascript'],
-  '/sim-lab-home.js': [studioHome, 'text/javascript'],
+  '/vehicles.css': [vehiclesCSS, 'text/css'],
   '/sim-lab-catalog.mjs': [studioCatalog, 'text/javascript'],
   '/sim-lab-common.mjs': [studioCommon, 'text/javascript'],
   '/sim-lab-motion.mjs': [studioMotion, 'text/javascript'],
@@ -182,7 +184,7 @@ function json(value,status=200) {
 
 function html(page, env) {
   const badge = versionBadge(releaseVersion(buildCommit, env.CF_VERSION_METADATA));
-  const document = page.replace('<!-- SHARED_HEADER -->', sharedHeader);
+  const document = page.replace('<!-- SHARED_HEADER -->', () => sharedHeader).replace('<!-- VEHICLE_CARDS -->', () => vehicleCards);
   // Home has its own site footer. Do not change the existing in-page footers elsewhere.
   const body = page === home
     ? document.replace('<!-- SITE_VERSION -->', () => badge)
@@ -202,8 +204,9 @@ export default {
     const url = new URL(request.url);
     if (request.method==='GET') {
       const route = url.pathname.match(/^\/simulators(?:\/([a-z]+))?\/?$/);
-      if (route && (!route[1] || studioRoutes.has(route[1]))) {
-        const page=route[1]?studio.replace('<section id="collection">','<section id="collection" hidden>').replace('class="paper load-note" hidden','class="paper load-note"'):studio;
+      if (route && !route[1]) return html(simulators,env);
+      if (route && (route[1]==='others' || studioRoutes.has(route[1]))) {
+        const page=route[1]!=='others'?studio.replace('<section id="collection">','<section id="collection" hidden>').replace('class="paper load-note" hidden','class="paper load-note"'):studio;
         return html(page,env);
       }
       if (Object.hasOwn(studioAssets,url.pathname)) {
