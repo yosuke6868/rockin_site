@@ -46,6 +46,8 @@ import walkWorld from './shibuya-walk-world.mjs';
 import walkMesh from './shibuya-walk-mesh.mjs';
 import walkRender from './shibuya-walk-render.mjs';
 import walkSoftware from './shibuya-walk-software.mjs';
+import walkIcon from './shibuya-media/walk-icon.png';
+import walkSurfaces from './shibuya-media/street-surfaces.webp';
 import shibuyaCSS from './shibuya.css';
 import shibuyaJS from './shibuya-client.js';
 import shibuyaSim from './shibuya-sim.mjs';
@@ -92,6 +94,16 @@ const walkAssets = {
   '/shibuya-walk-mesh.mjs':[walkMesh,'text/javascript'],
   '/shibuya-walk-render.mjs':[walkRender,'text/javascript'],
   '/shibuya-walk-software.mjs':[walkSoftware,'text/javascript'],
+};
+const walkManifest = {
+  id:'/shibuya/walk',name:'渋谷さんぽ',short_name:'渋谷さんぽ',lang:'ja',
+  start_url:'/shibuya/walk',scope:'/shibuya/',display:'standalone',
+  background_color:'#10182c',theme_color:'#10182c',
+  icons:[{src:'/shibuya/walk-icon.png',sizes:'192x192',type:'image/png'}],
+};
+const walkMedia={
+  '/shibuya/walk-icon.png':[walkIcon,'image/png'],
+  '/shibuya/street-surfaces.webp':[walkSurfaces,'image/webp'],
 };
 
 const studioAssets = {
@@ -208,6 +220,11 @@ export default {
     }
     if (request.method==='GET') {
       if (url.pathname==='/shibuya/walk'||url.pathname==='/shibuya/walk/') return html(walkPage,env);
+      if (url.pathname==='/shibuya/walk.webmanifest')return Response.json(walkManifest,{headers:{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+      if (Object.hasOwn(walkMedia,url.pathname)){
+        const [image,type]=walkMedia[url.pathname];
+        return new Response(image,{headers:{'Content-Type':type,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}});
+      }
       if (Object.hasOwn(walkAssets,url.pathname)) {
         const [asset,type]=walkAssets[url.pathname];
         return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});

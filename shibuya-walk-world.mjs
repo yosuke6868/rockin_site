@@ -72,6 +72,9 @@ export function makeDistrict(){
 }
 export const DISTRICT=makeDistrict();
 export const eyeHeight=1.68;
+// Cap the horizontal field of view so objects at the edge of a very wide
+// phone viewport still look in proportion.
+export const verticalTan=aspect=>aspect<1?.82:Math.min(.66,1.12/aspect);
 export function canStand(x,z,margin=.38){
  if(x<MAP.west+margin||x>MAP.east-margin||z<MAP.south+margin||z>MAP.north-margin)return false;
  return !DISTRICT.buildings.some(b=>x>b.x-margin&&x<b.x+b.w+margin&&z>b.z-margin&&z<b.z+b.d+margin);
