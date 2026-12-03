@@ -3,6 +3,7 @@ import {NETWORK_ENTRIES,NETWORK_MAINLINES,directionLabels,mainlineCoords} from '
 
 import {daikokuAvailable,YOKOHAMA_SIGHTS} from '/yokohama-scene.mjs';
 import {makeYokohamaRenderer} from '/yokohama-render.mjs';
+import {createFacadeRenderer,facadeProfile} from '/city-facade.mjs';
 import {createDrawClock,createFrameMeter} from '/flight-performance.mjs';
 
 const enclosed=kind=>kind==='tunnel'||kind==='spiral';
@@ -17,6 +18,7 @@ let portView=false,fpsEnabled=false;
 const drawClock=createDrawClock(),frameMeter=createFrameMeter();
 let clipL=0,clipR=W,clipT=0,clipB=H;
 const outside=(l,t,r,b,pad=0)=>r<clipL-pad||l>clipR+pad||b<clipT-pad||t>clipB+pad;
+const facade=createFacadeRenderer();
 const random=seeded(70512),pick=a=>a[Math.floor(random()*a.length)];
 const sky=document.createElement('canvas');sky.width=W;sky.height=H;
 const colors={warm:'#ffca85',tail:'#ff6466',ice:'#84c9ff',teal:'#64f3e4',white:'#eff8ff',violet:'#b28dff',fire:'#ff8e39',soot:'#41384b'};
@@ -100,12 +102,18 @@ function makeScenery(course){
  put(course.end-65,0,'sign',{num:course.sections.at(-1).code,title:course.stops?.at(-1).name??(course.id==='bay'?'葛西JCT':'浜崎橋JCT'),sub:'ドライブ終点'});
  for(let d=90;d<course.end+360;d+=31+rnd()*28){
   const z=terrainAt(d,course.id),city=z==='city'||z==='canyon'||z==='loop'||z==='ramp';
+  const palette=z==='city'||z==='east'?'teal':z==='canyon'?'ice':z==='loop'?'amber':'rose';
   if(enclosed(z)||z==='bridge'||(course.network&&port.lotNear(trackPoint(d,course.id))))continue;
   for(const sign of [-1,1]){
    const near=sign*(24+rnd()*29)+(sign>0?9:0),mid=sign*(62+rnd()*105),chance=rnd();
    const blocks=['#294766','#323758','#344363','#504160','#4a566f','#374775'];
-   put(d,near,city||chance>.52?'box':'cargo',{width:11+rnd()*16,height:city?13+rnd()*58:4+rnd()*13,depth:10+rnd()*23,coat:blocks[(rnd()*blocks.length)|0],salt:(rnd()*100)|0});
-   if(city||rnd()<.45)put(d+8,mid,'box',{width:16+rnd()*33,height:city?27+rnd()*82:7+rnd()*18,depth:14+rnd()*36,coat:blocks[(rnd()*blocks.length)|0],salt:(rnd()*97)|0});
+   put(d,near,city||chance>.52?'box':'cargo',{width:11+rnd()*16,height:city?13+rnd()*58:4+rnd()*13,palette,depth:10+rnd()*23,coat:blocks[(rnd()*blocks.length)|0],salt:(rnd()*100)|0});
+   if(city||rnd()<.45)put(d+8,mid,'box',{width:16+rnd()*33,height:city?27+rnd()*82:7+rnd()*18,palette,depth:14+rnd()*36,coat:blocks[(rnd()*blocks.length)|0],salt:(rnd()*97)|0});
+   // A second tier set back from the road breaks up the near row of boxes.
+   if(city&&Math.floor(d/46)%4===0){
+    const salt=Math.floor(d)+sign*31;
+    put(d+22,sign*(154+salt%44),'box',{width:23+salt%19,height:80+salt%73,depth:30+salt%13,palette,coat:'#273956',salt});
+   }
    if(!city&&chance<.075)put(d+13,sign*(47+rnd()*32),'crane',{face:-sign});
   }
  }
@@ -454,18 +462,29 @@ function sceneryShape(o){
  if(type==='box'||type==='cargo'||type==='quay'){
   const h=o.height,w=o.width,dep=o.depth??w;
   const y=type==='quay'?-height(d)-1.2:-.87,z2=d+dep,edge=x+(x<0?w*.5:-w*.5),colour=o.coat||'#3d526b',salt=o.salt||Math.trunc(d);
-  panel(d,x-w*.5,x+w*.5,y,y+h,colour);
-  face(d,z2,edge,y,y+h,'#233a52');
+  const a=x-w*.5,b=x+w*.5,top=y+h,bounds=[clipL,clipR,clipT,clipB];
+  const profile=facadeProfile({height:h,seed:salt,style:h>40&&salt%3===0?'glass':type==='cargo'?'warehouse':'block'});
+  const material={profile,palette:o.palette??(type==='cargo'?'amber':'ice'),seed:salt};
+  const f=[P(d,a,top),P(d,b,top),P(d,b,y),P(d,a,y)];
+  const near=P(d,edge,top),deep=P(z2,edge,top),nearBase=P(d,edge,y),deepBase=P(z2,edge,y);
+  const side=near[0]<deep[0]?[near,deep,deepBase,nearBase]:[deep,near,nearBase,deepBase];
+  if(!facade(g,f,material,bounds))quad(...f,colour);
+  if(!facade(g,side,{...material,side:true},bounds))quad(...side,'#233a52');
   strip(d,z2,x-w*.5,x+w*.5,y+h,'#43546a');
   if(type==='cargo'){
-   for(let a=x-w*.37;a<x+w*.44;a+=2.1)line(P(d,a,y+.08),P(d,a,y+h-.3),'#8b819a55',.8);
-   if(z<460)for(let a=x-w*.36;a<x+w*.37;a+=5.2)lit(d,a,y+h,'warm',.73);
-  }else{
-   for(let j=3;j<h-1;j+=3.8)for(let i=-w*.38;i<w*.39;i+=3.4){
-    if(Math.abs(Math.floor(i*17+j*19+salt))%11>5)continue;
-    panel(d,i+x,i+x+.77,y+j,y+j+.62,(j+i)%3?'#d5c7a9':'#95bddf');
+   if(z<380)for(let i=-1;i<=1;i++)lit(d,x+i*w*.31,top,'warm',.73);
+  }else if(h>24&&z<740){
+   if(salt%3!==2){
+    const c=d+dep*.18,end=d+dep*.80,left=x-w*.32,right=x+w*.32,cap=top+Math.min(11,h*.14);
+    panel(c,left,right,top,cap,'#344960');
+    face(c,end,x<0?right:left,top,cap,'#263c55');
+    strip(c,end,left,right,cap,'#4f6380');
+    if(h>58&&salt%2===0){
+     line(P(c,x,cap),P(c,x,cap+6),'#7290a3',.8);
+     lit(c,x,cap+6,'tail',.9);
+    }
    }
-   if(z<620&&h>16)lit(d,x,y+h,'tail',.93);
+   if(profile==='glass')line(P(d,a,top),P(d,b,top),'#b4dbf9b0',clamp(100/z,.65,1.8));
   }
   if(type==='quay'){
    const q=P(d,x,y+.2),r=clamp(540/z,2,23);

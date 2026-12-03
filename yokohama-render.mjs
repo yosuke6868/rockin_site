@@ -1,6 +1,8 @@
+import {createFacadeRenderer} from './city-facade.mjs';
 import {DAIKOKU_CENTER,paPoint,YOKOHAMA_SIGHTS} from './yokohama-scene.mjs';
 
 export function makeYokohamaRenderer(g,mapMetres,{F,X,W,H,glow}){
+ const facade=createFacadeRenderer();
  const toWorld=m=>mapMetres(paPoint(m));
  const all=YOKOHAMA_SIGHTS.map(s=>({...s,...mapMetres(s.ll)}));
  const look=mapMetres([139.6352,35.4555]);
@@ -53,6 +55,9 @@ export function makeYokohamaRenderer(g,mapMetres,{F,X,W,H,glow}){
   [400,-303,89,48],[547,-403,64,76],[690,-347,52,71],[711,-125,43,83],
   [-413,469,89,87],[-539,521,128,73],[-651,553,146,55],[185,578,108,62],[278,643,78,58],
  ];
+ // Additional silhouettes behind the shoreline towers give their heights context.
+ row.push([-565,-210,125,80],[-470,-115,164,65],[-660,365,110,78],[-735,190,126,90],
+  [-109,-375,96,72],[-262,-485,122,66],[-460,645,114,70],[-760,710,112,89]);
  const facades=row.map(([x,n,height,width],i)=>({...offset(look,x,n),height,width,kind:'silhouette',i}));
  const shore=[
   [139.6244,35.4628],[139.6286,35.4596],[139.6331,35.4635],[139.6367,35.4629],
@@ -94,9 +99,23 @@ export function makeYokohamaRenderer(g,mapMetres,{F,X,W,H,glow}){
      path([[cx-w*.45,y],[cx-w*.45,top+h*.35],[cx,top],[cx+w*.45,top+h*.35],[cx+w*.45,y]],'#945942','#efac68');
     }
     break;
-   default:
-    g.fillStyle=fill;g.fillRect(x-w*.5,top,w,h);
-    g.fillStyle='#162634';g.fillRect(x+w*.19,top,w*.31,h);
+   default:{
+    const seed=o.i??0,split=x+w*.24,baseX=x-w*.5;
+    const quad=(a,b)=>[[a,top],[b,top],[b,y],[a,y]];
+    const material={palette:['ice','teal','amber','rose'][seed%4],profile:seed%3===0?'glass':'office',seed};
+    g.fillStyle=fill;g.fillRect(baseX,top,w,h);
+    g.fillStyle='#162634';g.fillRect(split,top,w*.26,h);
+    facade(g,quad(baseX,split),material);
+    facade(g,quad(split,x+w*.5),{...material,side:true});
+    if(h>18&&seed%3!==2){
+     const crown=h*.047;
+     path([[x-w*.30,top],[x-w*.27,top-crown],[x+w*.16,top-crown],[split,top]],'#546480');
+     if(h>32&&seed%3===1){
+      g.fillStyle='#f9a6a5';g.fillRect(x+w*.05,top-crown-1.3,1.8,1.3);
+     }
+    }
+    return;
+   }
   }
   if(!['wheel','marine'].includes(o.kind)){
    const ct=o.kind==='tower'?4:o.kind==='brick'?8:5;
@@ -111,6 +130,19 @@ export function makeYokohamaRenderer(g,mapMetres,{F,X,W,H,glow}){
    }
   }
  }
+ // These reflections are tied to projected building positions, not the screen.
+ function reflections(objects,time){
+  const tunes=['#91cbe644','#efbf8662','#8ecfdc49','#c9a7f24d'];
+  for(const [i,b] of objects.entries()){
+   const q=pt(b,0,cam);if(q.z<48||q.z>7500)continue;
+   const [x,y]=screen(q,base),w=b.width*lens/q.z,h=Math.min(63,b.height*lens/q.z*.41);
+   if(x+w<0||x-w>W||y<base-4||y>H||h<3)continue;
+   for(let j=0;j<4;j++){
+    const span=Math.max(1.5,w*(.3-j*.045)),drift=Math.sin(i*3+j*4+time*1.2)*w*.14;
+    g.fillStyle=tunes[(i+j)%tunes.length];g.fillRect(x-span/2+drift,y+1+j*h*.23,span,1+h*.025);
+   }
+  }
+ }
  const quayPoly=[...shore, ...[[139.640,35.429],[139.612,35.450],[139.618,35.472]].map(mapMetres)];
  function skyline(camera,horizon,{side=false,time=0}={}){
   cam=camera;base=horizon;
@@ -122,6 +154,7 @@ export function makeYokohamaRenderer(g,mapMetres,{F,X,W,H,glow}){
     const a=(i*195.7)%W,y=base+20+i*8.1;
     g.fillStyle=i%3?'#75c4db19':'#bcd6f329';g.fillRect(a,y,18+i%9*6,1.1);
    }
+   reflections(all,time);
    plane(quayPoly,0,'#1a2b3b');
   }
   const depthSort=list=>list.map(o=>({o,z:pt(o,0,cam).z})).sort((a,b)=>b.z-a.z).map(v=>v.o);

@@ -1,3 +1,4 @@
+import {createFacadeRenderer,facadeProfile} from '/city-facade.mjs';
 import {ROUTE,GOAL,PLATFORM,RIVER,curveAt,heightAt,speedLimit,brakeDistance,createRun,step,finish} from '/train-sim.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('cab'),g=canvas.getContext('2d');
@@ -7,6 +8,7 @@ const n=(id,s)=>{const e=$(id);if(e.textContent!==String(s))e.textContent=s};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let run=createRun(),paused=false,heldPointer=null,heldKey=false,raf=0,prev=0,lastUI=-1,dirty=true,painted=0,lastResult=null,viewWidth=W;
 let S=10;function rnd(){S=(Math.imul(S,1664525)+1013904223)>>>0;return S/4294967296}
+const facade=createFacadeRenderer();
 const pick=arr=>arr[Math.floor(rnd()*arr.length)];
 const objects=[];
 for(let d=100;d<2220;d+=20+rnd()*17){
@@ -19,6 +21,11 @@ for(let d=100;d<2220;d+=20+rnd()*17){
   x=side*(35+rnd()*29);objects.push({d:d+10,x,w:8+rnd()*9,h:city?9+rnd()*21:5+rnd()*11,l:8+rnd()*9,kind:'town',colour:pick(['#767b9d','#9c839c','#b195a6','#78728e'])});
  }
 }
+// Towers set back from the commuter line. Leave the river sightline open.
+for(let i=0;i<15;i++){
+ const d=1240+i*46+(i*19%24),x=(i%2?1:-1)*(43+i*37%33);
+ objects.push({d,x,w:12+i*13%10,h:22+i*17%24,l:12+i*13%7,kind:'town',colour:i%2?'#8f839b':'#826f87'});
+}
 for(let d=-40;d<2580;d+=48)objects.push({d,kind:'pole',x:0});
 for(const d of [-25,8,38,68,2252,2282,2312,2342,2372,2402,2432,2462]){
  objects.push({d,kind:'lamp',x:3.25});
@@ -30,6 +37,22 @@ for(const d of [535,1458,1890])objects.push({d,kind:'cross',x:3.5});
 objects.push({d:GOAL+3,kind:'stop',x:4.25});objects.sort((a,b)=>b.d-a.d);
 const clouds=Array.from({length:22},()=>[rnd()*W,45+rnd()*145,22+rnd()*112,1.5+rnd()*9]);
 const towers=Array.from({length:38},()=>[rnd()*W,10+rnd()*58,6+rnd()*21,1+rnd()*3]);
+const skyline=document.createElement('canvas');skyline.width=W;skyline.height=103;
+function makeSkyline(){
+ const g=skyline.getContext('2d');
+ for(const [x,h,w,j] of towers){
+  const y=103-h;
+  g.fillStyle=j>3?'#555572':'#5e5974';g.fillRect(x,y,w,h);
+  g.fillStyle='#4b506e';g.fillRect(x+w*.71,y,Math.max(1,w*.29),h);
+  g.fillStyle='#81778c';g.fillRect(x+w*.1,y-1.8,w*.65,2.2);
+  if(h>45&&j>2)g.fillRect(x+w*.47,y-6,1,5);
+  for(let i=5;i<h-4;i+=5){
+   g.fillStyle=(Math.floor(i)+Math.floor(x))%6<3?'#e9bfa777':'#8b82957a';
+   for(let k=3;k<w-1;k+=5)if((i+k*Math.floor(j))%7<4)g.fillRect(x+k,y+i,1.8,1);
+  }
+ }
+}
+makeSkyline();
 let cam=0,cx=0,slope=0,alt=0,lateral=0,hy=HORIZON;
 const projection=new Map();
 function P(d,x,y=0) {
@@ -65,12 +88,7 @@ function paintSky(){
   for(let x=0;x<=W;x+=10)s.lineTo(x,224+j*5+Math.sin(x*.012+j*.7)*(19-j*4)+Math.cos(x*.023+j*2)*6);
   s.lineTo(W,H);s.lineTo(0,H);s.fill();
  }
- for(const [x,h,w,j] of towers){
-  s.fillStyle='#4f536f';s.fillRect(x,260-h,w,h);
-  for(let i=0;i<h-4;i+=6){
-   s.fillStyle=i%j===0?'#deb39790':'#7e758687';s.fillRect(x+3,258-h+i,2,2);
-  }
- }
+
 }
 paintSky();
 
@@ -130,23 +148,23 @@ function building(o){
  if(d-cam<FRONT||d-cam>735)return;
  const inward=x>0?a:b;
  const shade=kind==='house'?'#6c617e':'#68637c';
- rectAt(d,a,b,0,h,colour);
- face(d,end,inward,0,h,shade);
+ const seed=Math.floor(d),palette=kind==='house'||seed%3===0?'brick':'dusk';
+ const profile=facadeProfile({style:kind==='house'?'house':h>20&&seed%3===1?'glass':'block',height:h,seed});
+ const bounds=[(W-viewWidth)/2-4,(W+viewWidth)/2+4,-4,H+4];
+ const front=[P(d,a,h),P(d,b,h),P(d,b),P(d,a)],near=P(d,inward,h),far=P(end,inward,h);
+ const n=P(d,inward),f=P(end,inward),side=near[0]<far[0]?[near,far,f,n]:[far,near,n,f];
+ const material={palette,profile,seed};
+ if(!facade(g,front,material,bounds))poly(front,colour);
+ if(!facade(g,side,{...material,side:true},bounds))poly(side,shade);
  if(kind==='house'){
   poly([P(d,a,h),P(d,b,h),P(d,x,h+1.9)],'#8b647a');
   poly([P(d,inward,h),P(end,inward,h),P(end,x,h+1.9),P(d,x,h+1.9)],'#6e5b78');
  }else{
   poly([P(d,a,h),P(end,a,h),P(end,b,h),P(d,b,h)],'#a195a6');
-  rectAt(d,a,b,h-.35,h,'#b4a0ad');
- }
- if(d-cam<450){
-  const levels=kind==='house'?1:Math.min(7,Math.floor(h/2.7));
-  for(let k=0;k<levels;k++){
-   const z=kind==='house'?1.7:1.3+k*2.67;
-   for(let j=0;j<3;j++){
-    const xx=a+w*(.17+j*.25);
-    rectAt(d-.02,xx,xx+w*.11,z,z+.8,(j+k+Math.floor(d))%4===0?'#fad999':'#535670');
-   }
+  rectAt(d,a,b,h-.29,h,'#cfaaa9');
+  if(h>26){
+   rectAt(d+.8,x-w*.29,x+w*.21,h,h+1.65,'#938493');
+   line(P(d+1.1,x,h+1.64),P(d+1.1,x,h+3.75),'#bda2ae',.83);
   }
  }
 }
@@ -242,6 +260,8 @@ function render(){
  const noise=reduced?0:Math.sin(run.position*.6)*Math.min(.8,run.speed*.042);
  cam=run.position-2.8;cx=curveAt(cam);slope=(curveAt(cam+1)-curveAt(cam-1))/2;alt=heightAt(cam);lateral=noise*.022;hy=HORIZON+noise;
  projection.clear();g.drawImage(sky,0,0);
+ const shift=((Math.round(-slope*83-run.position*.031)%W)+W)%W;
+ g.drawImage(skyline,shift,158);g.drawImage(skyline,shift-W,158);
  routeView();
  cockpit();
 }

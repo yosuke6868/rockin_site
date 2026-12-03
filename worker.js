@@ -13,6 +13,7 @@ import flightJS from './flight-client.js';
 import flightSim from './flight-sim.mjs';
 import flightWorld from './flight-world.mjs';
 import flightPerformance from './flight-performance.mjs';
+import cityFacade from './city-facade.mjs';
 import train from './train.html';
 import trainCSS from './train.css';
 import trainJS from './train-client.js';
@@ -87,6 +88,9 @@ function versionResponse(method, env) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (url.pathname==='/city-facade.mjs' && request.method==='GET') {
+      return new Response(cityFacade,{headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    }
     if (url.pathname === '/api/version') return versionResponse(request.method, env);
     if (url.pathname==='/experience.css' && request.method==='GET') {
       return new Response(experienceCSS,{headers:{'Content-Type':'text/css; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
