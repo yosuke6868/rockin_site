@@ -48,12 +48,15 @@ import walkMesh from './shibuya-walk-mesh.mjs';
 import walkRender from './shibuya-walk-render.mjs';
 import walkSoftware from './shibuya-walk-software.mjs';
 import walkBillboard from './shibuya-walk-billboard.mjs';
+import walkStreetAudio from './shibuya-walk-street-audio.mjs';
 import walkIcon from './shibuya-media/walk-icon.png';
 import walkSurfaces from './shibuya-media/street-surfaces.webp';
 import walkVoiceAd from './shibuya-media/walk-voice-ad-ja.mp3';
 import walkVoiceWeather from './shibuya-media/walk-voice-weather-ja.mp3';
 import walkVoiceNews from './shibuya-media/walk-voice-news-ja.mp3';
 import walkVoiceClosed from './shibuya-media/walk-voice-closed-ja.mp3';
+import walkVoiceTruck from './shibuya-media/walk-voice-truck-ja.mp3';
+import walkVoiceElection from './shibuya-media/walk-voice-election-ja.mp3';
 import shibuyaCSS from './shibuya.css';
 import shibuyaJS from './shibuya-client.js';
 import shibuyaSim from './shibuya-sim.mjs';
@@ -106,6 +109,7 @@ const walkAssets = {
   '/shibuya-walk-render.mjs':[walkRender,'text/javascript'],
   '/shibuya-walk-software.mjs':[walkSoftware,'text/javascript'],
   '/shibuya-walk-billboard.mjs':[walkBillboard,'text/javascript'],
+ '/shibuya-walk-street-audio.mjs':[walkStreetAudio,'text/javascript'],
 };
 const walkManifest = {
   id:'/shibuya/walk',name:'渋谷さんぽ',short_name:'渋谷さんぽ',lang:'ja',
@@ -120,6 +124,8 @@ const walkMedia={
   '/shibuya/walk-voice-weather-ja.mp3':[walkVoiceWeather,'audio/mpeg'],
   '/shibuya/walk-voice-news-ja.mp3':[walkVoiceNews,'audio/mpeg'],
   '/shibuya/walk-voice-closed-ja.mp3':[walkVoiceClosed,'audio/mpeg'],
+ '/shibuya/walk-voice-truck-ja.mp3':[walkVoiceTruck,'audio/mpeg'],
+ '/shibuya/walk-voice-election-ja.mp3':[walkVoiceElection,'audio/mpeg'],
 };
 
 const studioAssets = {

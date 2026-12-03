@@ -51,7 +51,8 @@ export function createBroadcastNarrator(ctx,fetchAudio=globalThis.fetch){
   }
   return clips.get(track);
  }
- function play(cue,enabled){
+ function play(cue,enabled,street=0){
+  if(volume.gain.setTargetAtTime)volume.gain.setTargetAtTime(.92*(1-.49*street),ctx.currentTime,.12);
   if(!enabled||!cue.spoken||!Object.hasOwn(broadcastTracks,cue.voiceTrack)){
    stop();if(!enabled)newsCycle=null;return;
   }

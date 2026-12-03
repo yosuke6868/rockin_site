@@ -1,8 +1,9 @@
 import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
-import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS,nearbyPatient,playerCanPunch,STREET_STAMINA} from '/shibuya-walk-world.mjs';
+import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,ELECTION_STAND,carPose,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS,nearbyPatient,playerCanPunch,STREET_STAMINA} from '/shibuya-walk-world.mjs';
 import {bindWalkDrag} from '/shibuya-walk-input.mjs';
 import {billboardCue,broadcastMix,createBillboardSpeaker,createBroadcastNarrator} from '/shibuya-walk-billboard.mjs';
+import {createStreetSpeakers} from '/shibuya-walk-street-audio.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
@@ -107,7 +108,7 @@ function updateUI(){
  if(!caption.hidden){write('broadcastLabel',cue.label);write('broadcastWords',cue.caption)}
  updateStreetAudio();
 }
-const crewName=role=>role==='police'?'警察官':role==='fire'?'消防士':role==='ambulance'?'救急隊員':'歩行者';
+const crewName=role=>role==='riot'?'機動隊員':role==='police'?'警察官':role==='fire'?'消防士':role==='ambulance'?'救急隊員':'歩行者';
 function updateStreetAudio(){
  if(!snd)return;
  const patient=nearbyPatient(traffic,player);
@@ -183,14 +184,21 @@ function mapView(){
  }
  for(const event of traffic.incidents){
   if(incidentStatus(event,traffic.time)==='clear')continue;
-  const a=x(event.x),b=z(event.z),medical=event.kind==='medical';
-  g.beginPath();g.arc(a,b,6.3,0,Math.PI*2);g.fillStyle=medical?'#a1ded9':'#ffad66';g.fill();
-  g.fillStyle='#2a2331';g.fillText(medical?'+':'!',a,b+.2);
+  const a=x(event.x),b=z(event.z),medical=event.kind==='medical',riot=event.kind==='reinforcement';
+  g.beginPath();g.arc(a,b,6.3,0,Math.PI*2);g.fillStyle=riot?'#95baff':medical?'#a1ded9':'#ffad66';g.fill();
+  g.fillStyle='#2a2331';g.fillText(riot?'R':medical?'+':'!',a,b+.2);
  }
  for(const block of traffic.roadblocks){
   const a=x(block.x),b=z(block.z);
   g.beginPath();g.arc(a,b,5.1,0,Math.PI*2);g.fillStyle='#f26961';g.fill();
   g.fillStyle='#231b23';g.fillRect(a-2.7,b-.85,5.4,1.7);
+ }
+ const truck=traffic.cars.find(c=>c.promo&&c.damage?.hits!==CAR_BREAK_HITS);
+ for(const [place,mark,ink] of [[ELECTION_STAND,'演','#a8e4bb'],[truck&&carPose(truck),'♪','#ffaed9']]){
+  if(!place)continue;
+  const a=x(place.x),b=z(place.z);
+  g.beginPath();g.arc(a,b,5.6,0,Math.PI*2);g.fillStyle=ink;g.fill();
+  g.fillStyle='#1d2330';g.fillText(mark,a,b+.2);
  }
  g.save();g.translate(x(player.x),z(player.z));g.rotate(player.yaw);
  g.beginPath();g.moveTo(0,-8);g.lineTo(5.7,6);g.lineTo(0,3);g.lineTo(-5.7,6);g.closePath();
@@ -353,9 +361,9 @@ $('sound').addEventListener('click',async()=>{
    const b=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),a=b.getChannelData(0),rng=seeded(8551);
    let sm=0;for(let i=0;i<a.length;i++){sm=sm*.95+(rng()*2-1)*.05;a[i]=sm*(.65+.35*Math.sin(i/a.length*Math.PI)**2)}
    loop.buffer=b;loop.loop=true;low.type='lowpass';low.frequency.value=230;volume.gain.value=0;
-   loop.connect(low).connect(volume).connect(ctx.destination);loop.start();sound={ctx,volume,low,billboard:createBillboardSpeaker(ctx),narrator:createBroadcastNarrator(ctx)};
+   loop.connect(low).connect(volume).connect(ctx.destination);loop.start();sound={ctx,volume,low,billboard:createBillboardSpeaker(ctx),narrator:createBroadcastNarrator(ctx),street:createStreetSpeakers(ctx)};
   }
-  await sound.ctx.resume();snd=true;sound.narrator.preload();refreshAudio(true);
+  await sound.ctx.resume();snd=true;sound.narrator.preload();sound.street.preload();refreshAudio(true);
  }catch{write('liveWalk','このブラウザでは環境音を再生できません。')}
 });
 function refreshAudio(active=onscreen&&!document.hidden){
@@ -365,8 +373,9 @@ function refreshAudio(active=onscreen&&!document.hidden){
   const t=sound.ctx.currentTime;
   sound.volume.gain.setTargetAtTime(snd&&active?(cue.spoken?.11:.26):0,t,.15);
   sound.low.frequency.setTargetAtTime(traffic.held?163:290,t,.68);
-  sound.billboard(cue,broadcastMix,snd&&active);
-  sound.narrator(cue,snd&&active);
+  const street=sound.street(traffic,player,snd&&active);
+  sound.billboard(cue,street?{gain:broadcastMix.gain*(1-.49*street),pan:0}:broadcastMix,snd&&active);
+  sound.narrator(cue,snd&&active,street);
  }
 }
 function fit(){

@@ -14,3 +14,7 @@ for Japanese pronunciation. Only the rendered audio is shipped. To regenerate,
 use [the build script](../scripts/generate-shibuya-narration.py) with Kokoro v1.0's
 [`model_quantized.onnx` and `jf_alpha.bin`](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX)
 as `model.onnx` and `jf_alpha.bin`, plus the upstream Kokoro `config.json`.
+
+The `--street` switch builds the fictional candidate speech and the pink truck's
+song. The latter uses the requested lyric fragment with an original melody,
+vocal arrangement and accompaniment. It does not sample the original commercial.

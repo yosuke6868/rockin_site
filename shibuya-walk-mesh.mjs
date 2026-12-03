@@ -1,4 +1,4 @@
-import {DISTRICT,MAP,ROADS,PLAZAS,PEDESTRIAN_LOOKS,VEHICLE_DIMENSIONS,vehicleType,seeded,terrain} from './shibuya-walk-world.mjs';
+import {DISTRICT,MAP,ROADS,PLAZAS,ELECTION_STAND,PEDESTRIAN_LOOKS,VEHICLE_DIMENSIONS,vehicleType,seeded,terrain} from './shibuya-walk-world.mjs';
 import {BILLBOARD_BUILDING} from './shibuya-walk-billboard.mjs';
 
 const AT=8,PIX=128,STRIDE=13,SAMPLING=2;
@@ -112,6 +112,14 @@ export function makeAtlas(doc){
   fill(0,87,128,41,'#18284b');fill(0,87,128,3,'#e98077');
   text('街のニュース',64,55,20,'#f5f8fe');text('スクランブル交差点',64,75,10,'#f2d3dc');
   text('SHIBUYA NEWS',64,104,10,'#f1cdbf');text('渋谷さんぽ · 架空放送',64,120,7,'#d3d8ed');
+ });
+ cell(41,()=>{
+  fill(0,0,128,64,gradient(0,0,125,['#ff78bd','#d42a7c','#821955']));
+  fill(1,3,126,55,'#f948a5');fill(1,3,126,3,'#ffe2a4');fill(1,55,126,3,'#f9b9db');
+  for(const k of [15,35,88,108]){fill(k,12,3,39,'#fff3ba35');fill(k-4,28,11,3,'#fff3ba55')}
+  text('バニラ求人',64,24,24,'#fff6dc');text('VANILLA / 渋谷さんぽ',64,45,8,'#ffe4ef');
+  fill(0,64,128,64,'#244933');fill(4,69,120,54,'#e8efe0');
+  text('星野あかり',64,88,22,'#184934');text('駅前演説会　架空候補',64,110,9,'#237047');
  });
  for(const [i,name] of SIGNS.entries())cell(i+20,()=>{
   const accent=COLORS[i%COLORS.length],bg=['#1e2854','#4b2f59','#31466a','#244761'][i%4];
@@ -513,6 +521,19 @@ export function buildCityMesh(){
   m.wallZ(x+.08,z-.006,y+.35,1.0,1.58,27,1.05);
   m.box(x+.12,y+.3,z-.015,.86,.06,.078,'#fff1d6',{em:1.35});
  }
+ const {x,z}=ELECTION_STAND,y=terrain(x,z);
+ m.box(x-1.10,y+.10,z-.62,2.20,.17,1.24,'#6c7d77',{em:.25});
+ m.box(x-.45,y+.27,z-.44,.90,1.06,.42,'#214c3f',{em:.32});
+ m.box(x-.57,y+1.27,z-.53,1.14,.075,.58,'#b8cbb4',{em:.34});
+ m.quad([x-.46,y+1.17,z-.446],[x+.46,y+1.17,z-.446],[x+.46,y+.47,z-.446],[x-.46,y+.47,z-.446],
+  '#ffffff',{tile:41,em:.78,uv:[[0,.51],[1,.51],[1,1],[0,1]]});
+ for(const side of [-1,1]){
+  m.box(x+side*.89-.032,y+.26,z-.18,.064,1.23,.064,'#748487',{em:.29});
+  m.box(x+side*.89-.155,y+1.36,z-.24,.31,.37,.26,'#303b46',{em:.31});
+  for(let j=0;j<7;j++)m.box(x+side*.89-.118,y+1.402+j*.039,z-.25,.237,.011,.017,'#7b8893',{em:.28});
+ }
+ m.box(x-.09,y+1.34,z-.17,.032,.20,.032,'#313b44',{em:.32});
+ oval(m,x-.075,y+1.55,z-.15,.044,.035,.044,'#313b44',{em:.25});
  return m;
 }
 
@@ -1051,6 +1072,27 @@ function carBody(van,close,taxi,hazards){
  return m;
 }
 export const carMesh=(van=false,close=true,taxi=false)=>carBody(van,close,taxi,false);
+export function promoTruckMesh(close=true){
+ const m=carMesh(true,close),d=m.data;
+ for(let i=0;i<d.length;i+=VERTEX_FLOATS)if(d[i+9]===5){
+  d[i+4]*=.42;d[i+5]*=.73;
+ }
+ const paint={kind:5,em:.22},bezel={kind:5.23,em:.24};
+ coachPanel(m,[0,1.790,-1.03],[1.91,1.84,3.17],[.103,.102,.125],'#db407f',paint,close?4:2);
+ const uv=[[0,0],[1,0],[1,.484],[0,.484]],panel={tile:41,em:1.23,kind:3,uv};
+ for(const side of [-1,1]){
+  coachPanel(m,[side*.94,1.92,-1.06],[.066,1.42,2.99],[.030,.067,.077],'#8b225e',bezel,2);
+  const x=side*.979,a=-1.06-side*1.42,b=-1.06+side*1.42;
+  m.quad([x,2.56,a],[x,2.56,b],[x,1.28,b],[x,1.28,a],'#fff0fa',panel);
+  coachPanel(m,[side*.923,1.18,-1.08],[.054,.064,2.86],[.023,.02,.070],'#ffe6c4',{kind:8,em:.65},2);
+ }
+ m.quad([-.80,2.49,-2.622],[.80,2.49,-2.622],[.80,1.33,-2.622],[-.80,1.33,-2.622],'#fff0fa',panel);
+ for(const side of [-1,1]){
+  coachPanel(m,[side*.49,2.775,-.19],[.34,.15,.38],[.054,.055,.066],'#413244',bezel,2);
+  oval(m,side*.49,2.778,.003,.105,.052,.030,'#a39aa5',{rows:4,sides:12,kind:5.23});
+ }
+ return m;
+}
 export const carHazardMesh=(van,taxi)=>carBody(van,false,taxi,true);
 export function damagedCarMesh(source,van,level,taxi=false,cargo=false){
  const m=new Mesh(),data=m.data=source.slice(),length=VEHICLE_DIMENSIONS[vehicleType(van,taxi)].length*.5,force=level/3;
@@ -1157,11 +1199,11 @@ function rearChevrons(m,z,y,w,h){
  }
 }
 export function emergencyVehicleMesh(role,close=true){
- const fire=role==='fire',medical=role==='ambulance',van=fire||medical,m=carMesh(van,close);
+ const fire=role==='fire',medical=role==='ambulance',riot=role==='riot',van=fire||medical||riot,m=carMesh(van,close);
  const data=m.data,detail=close?4:2;
  for(let i=0;i<data.length;i+=VERTEX_FLOATS)if(data[i+9]===5){
   const y=data[i+1],f=(data[i+3]+data[i+4]+data[i+5])/3;
-  const color=fire?[.84,.16,.145]:medical?[.96,.96,.91]:y<.705?[.14,.19,.25]:[.98,1,1.01];
+  const color=fire?[.84,.16,.145]:medical?[.96,.96,.91]:riot?(y<.83?[.17,.25,.39]:[.35,.46,.63]):y<.705?[.14,.19,.25]:[.98,1,1.01];
   for(let j=0;j<3;j++)data[i+3+j]=f*color[j];
  }
  const metal={kind:5.23,em:.13},paint={kind:5,em:.13},trim={kind:5.42,em:.11};
@@ -1209,7 +1251,16 @@ export function emergencyVehicleMesh(role,close=true){
   }
   coachPanel(m,[0,1.05,-2.57],[1.56,.12,.08],[.07,.048,.036],'#d93240',{em:.38});
  }
- const [top,front]=fire?[1.945,.53]:medical?[2.236,.06]:[1.374,-.04];
+ if(riot){
+  responseCoach(m,true,close,'#344b6d',paint);
+  for(const side of [-1,1]){
+   coachPanel(m,[side*.957,1.234,-.94],[.056,.11,2.99],[.023,.04,.094],'#b2c7d8',metal,2);
+   coachPanel(m,[side*.937,1.694,-1.03],[.075,.49,1.38],[.036,.062,.094],'#1a2b45',trim,2);
+   for(let j=0;j<9;j++)m.box(side*.974-.007,1.46,-1.67+j*.158,.014,.46,.025,'#9da9bb',metal);
+  }
+  coachPanel(m,[0,.55,-2.625],[1.66,.14,.19],[.086,.051,.080],'#253447',trim,2);
+ }
+ const [top,front]=fire?[1.945,.53]:medical||riot?[2.236,.06]:[1.374,-.04];
  coachPanel(m,[0,top+.074,front],[fire?1.20:1.06,.15,.263],[.095,.069,.088],'#2c3e4a',trim,detail);
  coachPanel(m,[0,top+.112,front],[fire?1.12:1.00,.118,.228],[.085,.055,.081],fire?'#8c242a':'#9c2a30',{em:.30,kind:5.12},detail);
  if(role==='police'){
@@ -1225,7 +1276,7 @@ export function emergencyVehicleMesh(role,close=true){
  return m;
 }
 export function emergencyBeaconMesh(role){
- const m=new Mesh(),fire=role==='fire',medical=role==='ambulance',y=fire?2.092:medical?2.383:1.521,z=fire?.53:medical?.06:-.04;
+ const m=new Mesh(),fire=role==='fire',medical=role==='ambulance'||role==='riot',y=fire?2.092:medical?2.383:1.521,z=fire?.53:medical?.06:-.04;
  for(const s of [-1,1])oval(m,s*.39,y,z,.143,.064,.109,'#ff3547',{rows:4,sides:12,kind:8,em:2.6});
  if(fire||medical)for(const s of [-1,1])oval(m,s*.70,fire?2.15:2.04,fire?-2.53:-2.33,.108,.060,.090,'#fa3d47',{rows:4,sides:10,kind:8,em:2.35});
  return m;
@@ -1248,6 +1299,7 @@ export function roadBarricadeMesh(){
 }
 const UNIFORMS={
  police:{...LOOKS[1],top:'#263852',trim:'#415a73',pants:'#263449',shoe:'#242932',cut:'suit',build:1.04,hairline:'short'},
+ riot:{...LOOKS[1],top:'#17253d',trim:'#556e87',pants:'#202a3b',shoe:'#1f2632',cut:'coat',build:1.09,hairline:'short'},
  fire:{...LOOKS[5],top:'#b66335',trim:'#7f4734',fiber:54,pants:'#925135',shoe:'#373138',cut:'coat',build:1.08,hairline:'short'},
  ambulance:{...LOOKS[4],top:'#c5d6d2',trim:'#54898e',pants:'#365368',shoe:'#38434b',cut:'coat',build:.96,hairline:'tail'},
 };
@@ -1293,6 +1345,13 @@ export function emergencyCrewMesh(role,close=true){
   }
  }
  gear(.092,1.157,.141,.028,.030,.010,fire?'#58545b':medical?'#3d8791':'#b5ac8b',{kind:5.23,sides:10,rows:5});
+ if(role==='riot'){
+  gear(0,1.556,.094,.103,.056,.055,'#8499ac',{kind:5.12,em:.30});
+  for(const side of [-1,1]){
+   gear(side*.105,1.168,.117,.060,.118,.061,'#283747');
+   gear(side*.111,.464,.061,.069,.086,.072,'#283747');
+  }
+ }
  if(fire){
   gear(0,1.083,-.180,.140,.200,.082,'#56535a');
   gear(0,1.065,-.257,.078,.213,.081,'#a6967b',{kind:5.23});
