@@ -26,21 +26,20 @@ Run `node --test tests/shibuya.test.mjs` for deterministic checks. The browser c
 - Eight original pedestrian designs have smoother faces, hair, hands and clothing that also retain their silhouettes in cheaper medium and distant meshes. The shared gait solver uses continuous foot speed, heel and toe contact, and subtle shoulder and torso motion. Corners are rounded where the path has room, and nearby planted feet get individual contact shadows. Reduced motion uses the neutral walking pose.
 - Vehicle proportions are informed by production sedan, tall taxi and cargo van dimensions. The sedan has a separate rear window, level trunk deck and broad rear bumper. The taxi and van have taller, distinct tailgates. Windshields, side glass, pillars, lamps and wheel wells are separate modeled parts. Both renderers use lighter meshes farther from the player. The collision and punch bounds use the same dimensions as the models.
 
-Run `node --test tests/shibuya-walk.test.mjs` for traffic, collision, circulation and mesh checks. No map API is used.
+Run `node --test tests/shibuya-walk.test.mjs` for traffic, collision, circulation and mesh checks. No map API or additional binding is used.
 
 - Incidents give responders separate jobs. Civilian injuries stay prone and groan, the ambulance team brings a collision-aware stretcher, waits, carries the patient back and departs. For a reported punch or wreck, police chase and attempt a short arrest; some nearby witnesses can retaliate. An arrest releases the player back at the station without removing street incidents or closures.
 - Police close distance briskly without speeding up the arrest itself. The fire crew dismount and move along the shoulder towards the fire. Repeated incidents involving different actors raise the response level, sending up to two distinct riot response vans. The level clears on arrest or after 29 seconds without a new offense.
 - CROSS VISION airs a fictional job ad with an original jingle, a weather forecast and local news. The field notes offer optional subtitles, off by default. The scene does not show incident, patient or transport announcements. With ambience enabled, audio plays at a fixed level across the walkable map. Spoken items use bundled Japanese voice recordings rather than device speech synthesis. The traffic bulletin mentions in-game road closures.
 - Local sound is layered in stereo on top of that broadcast. The pink advertising truck follows traffic lights and sings its custom jingle nearby. A fictional candidate speaks from a podium near the station, and the accessible signal chirps can only be heard near green pedestrian lights.
 
+### AIの街頭放送
 
-### 駅前の住人と会話
+駅前の大画面で、架空サービス「シブワーク」の短いCM原稿と、ゲーム内の架空ニュースをWorkers AIが作ります。ニュースは写真展などの小さな街の出来事です。現実のニュースは取り込みません。通行止め情報・天気予報・宣伝カー・選挙演説は従来どおりです。NPCとのAI会話は廃止しました。
 
-駅前広場のミオ、レン、ナオに約6mまで近づくと「◯◯と話す」が表示されます。話題ボタンか自由入力で会話でき、返事に応じて住人が散歩を続けたり、待ったり、交差点を眺めたりします。会話の外でも立ち止まったり歩いたりしますが、散歩中の定期ポーリングや描画ループ内のAI呼び出しはありません。見覚えフラグはページ内だけで、入力や返事をサーバーのストレージには保存しません。
+- 環境音や字幕を有効にしたときだけ、共通の放送原稿を取得します。開始済みの放送は切り替えません。環境音オンでは端末にある日本語の読み上げ音声を使います。対応音声がない場合やAI原稿を取得できない場合は、既存の日本語録音と字幕に戻ります。字幕だけなら日本語音声がなくてもAI原稿が表示されます。
+- 全員が同じ2時間枠の原稿を共有し、サーバーは1枠1回、1日最大12回（デプロイ先ごと）までしかモデルを呼びません。失敗時の追いかけ再試行はありません。Cloudflareの無料枠が切れたら当日中はAIを停止します。
+- Workers Freeを維持し、外部API・有料契約・キーは不要です。以前のSQLite Durable Objectのデプロイ定義を再利用していますが、放送キャッシュは別のオブジェクトです。 `SHIBUYA_BROADCAST_AI=off` で元の放送だけに切り替えられます。
+- ローカルの実行は `wrangler dev --local --var SHIBUYA_BROADCAST_AI:off` 。 `node --test tests/*.test.mjs` で放送切り替えや生成回数制限を検証できます。
 
-- **Workers Freeを維持。** Wranglerの `AI` バインディング経由でCloudflareホストの固定モデルだけを使用。APIキー、外部API契約、AI Gateway、プラン変更は不要です。デプロイ対象のWorkersアカウントはWorkers Freeのままにしてください。アプリはアカウントの契約プランを検出しません。
-- **サーバーの制限。** 無料対応のSQLite Durable Objectが、1デプロイ先につき1日100回、接続元ごとに1日20回かつ12秒間隔、同時2件までに制限。クォータは毎日09:00 JSTに切り替わります。失敗も1回に数え、リトライは行いません。判断用の入力サイズとモデルの出力長も固定しています。
-- **代替処理。** Cloudflareのアカウント共通無料枠（10,000 Neurons/日）が尽きると、その日中はAIを停止。アプリの上限、タイムアウト、無効な出力、通信断でも台詞と行動をローカルルールで返します。緊急停止は `SHIBUYA_NPC_AI` を `off` にすると、NPCを残したままAI呼び出しが止まります。
-- **検証。** Node.js 24以降で `node --test tests/*.test.mjs`。Playwrightでは `wrangler dev --local --var SHIBUYA_NPC_AI:off --port 8788` と `node --test tests/shibuya-npc.browser.cjs`。ローカルではAIをオフにして、無料枠を消費せず検証できます。実モデルを確認する場合は、Workers Freeのレビュー環境で台詞横に「AI会話」が出ることを確認してください。
-
-[Workers AI料金と無料枠](https://developers.cloudflare.com/workers-ai/platform/pricing/) · [Workers AIエラー](https://developers.cloudflare.com/workers-ai/platform/errors/) · [Durable Objectsの無料プラン](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+[Cloudflare Workers AI 無料枠](https://developers.cloudflare.com/workers-ai/platform/pricing/)

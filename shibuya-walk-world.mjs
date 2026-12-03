@@ -168,7 +168,7 @@ export function trafficPhase(t,held){
 const CARS=['#e7d1c4','#9bc5de','#a4a9be','#d7989f','#7e9ac7','#8698ae','#ddd8d5','#c9b57e'];
 const COATS=['#cba491','#527da1','#778569','#ca838d','#818ca5','#b9af9d','#c1d1dc','#5a7489','#a98fc1','#355385'];
 export function newTraffic(){
- const r=seeded(62587),cars=[],people=[],npcs=[];
+ const r=seeded(62587),cars=[],people=[];
  for(let lane=0;lane<8;lane++)for(let i=0;i<5;i++){
   const axis=lane<4?'ns':'ew',sign=lane%4<2?1:-1;
   const p=-22-i*(9+r()*2),color=CARS[(r()*CARS.length)|0],van=r()<.23;
@@ -177,38 +177,13 @@ export function newTraffic(){
  }
  for(let i=0;i<58;i++){
   const path=i<3?plazaPath:paths[i%paths.length],start=r()*path.length;
-  const o={path,onCross:false,p:i===0?0:i===1?9:i===2?34:start,speed:1.04+r()*.81,color:COATS[i%COATS.length],layer:r()*.64-.32,scale:.86+r()*.26};
-  if(i<3){o.npcId=['mio','ren','nao'][i];o.npcShift=i*4;npcs.push(o)}
-  people.push(o);
+  people.push({path,onCross:false,p:i===0?0:i===1?9:i===2?34:start,speed:1.04+r()*.81,color:COATS[i%COATS.length],layer:r()*.64-.32,scale:.86+r()*.26});
  }
  for(let i=0;i<36;i++){
   const path=crossings[i%crossings.length];people.push({path,onCross:true,p:i<14?r()*path.length:0,wait:r()*5,speed:1.62+r()*.59,color:COATS[(i*7+3)%COATS.length],layer:r()*3.4-1.7,scale:.84+r()*.25,side:i%2?1:-1});
  }
  for(const o of people){o.gaitDistance=o.p;o.gaitBlend=o.p>0||!o.onCross?1:0}
- return {time:0,signalTime:0,held:false,cars,people,npcs,incidents:[],roadblocks:[]};
-}
-// Named residents reuse existing crowd bodies, meshes, collision and injury rules.
-export function npcActivity(o,time){
- if(o.npcTalk)return 'talk';
- if(o.npcPlan?.until>time)return o.npcPlan.action;
- const cycle=(time+o.npcShift+5)%22;
- return cycle<4?(o.npcId==='ren'?'watch':'wait'):'walk';
-}
-export function setNpcPlan(o,action,time){
- if(!o?.npcId||!['walk','wait','watch'].includes(action))return false;
- o.npcPlan={action,until:time+(action==='walk'?12:6)};
- return true;
-}
-export function nearbyNpc(player,traffic,actor){
- if(player.custody||player.crash&&traffic.time-player.crash.at<CRASH_RECOVERY)return null;
- let closest=null,best=6;
- for(const o of traffic.npcs??[]){
-  if(actor&&o!==actor||o.streetHidden||o.watch||o.recoil||o.injury||o.carriedPose)continue;
-  const p=o.streetPose??personPose(o);
-  const dist=Math.hypot(p.x-player.x,p.z-player.z);
-  if(dist<best){closest=o;best=dist}
- }
- return closest;
+ return {time:0,signalTime:0,held:false,cars,people,incidents:[],roadblocks:[]};
 }
 const stopLine=axis=>axis==='ns'?-13.5:-14.5;
 function blockedAhead(s,car){
@@ -300,8 +275,7 @@ export function stepTraffic(s,dt,player=null){
    else o.watch=null;
   }
   const waiting=o.onCross&&o.p<=0;
-  const activity=o.npcId?npcActivity(o,s.time):null;
-  let walking=activity===null||activity==='walk';
+  let walking=true;
   if(!reacting&&!o.watch){
    if(waiting){
     o.wait=Math.max(0,o.wait-step);
@@ -324,9 +298,7 @@ export function stepTraffic(s,dt,player=null){
   const travel=walking||o.watch||reacting||hunting?moveStreetPerson(street,b,wish,pace,step,!reacting):0;
   updateGait(o,step,travel);
   o.streetPose={x:b.x,z:b.z,gathered:!hunting&&!reacting&&wish.gathered&&gap(b,wish)<.66,
-   ...(hunting?{yaw:wish.yaw,encounter:'counter'}:
-      activity==='talk'&&player?{yaw:Math.atan2(player.x-b.x,player.z-b.z)}:
-      activity==='watch'?{yaw:Math.atan2(-b.x,-b.z)}:{})};
+   ...(hunting?{yaw:wish.yaw,encounter:'counter'}:{})};
  }
  for(const a of emergencyVehicles(s)){
   const raw=wishCrew(a,s.time);

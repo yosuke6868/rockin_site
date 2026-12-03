@@ -9,7 +9,7 @@
     "binding": "CF_VERSION_METADATA"
   },
   "ai": {"binding": "AI"},
-  "vars": {"SHIBUYA_NPC_AI": "on"},
+  "vars": {"SHIBUYA_BROADCAST_AI": "on"},
   "rules": [
     {
       "type": "Data",
@@ -42,7 +42,7 @@
         "**/shibuya-client.js",
         "**/shibuya-walk-client.js",
         "**/shibuya-walk-input.mjs",
-        "**/shibuya-walk-npc-ui.mjs",
+        "**/shibuya-walk-editions.mjs",
         "**/shibuya-walk-world.mjs",
         "**/shibuya-walk-mesh.mjs",
         "**/shibuya-walk-render.mjs",
@@ -89,10 +89,10 @@
   ],
   "previews": {
     "ai": {"binding": "AI"},
-    "vars": {"SHIBUYA_NPC_AI": "on"},
+    "vars": {"SHIBUYA_BROADCAST_AI": "on"},
     "durable_objects": {
       "bindings": [
-        {"name": "SHIBUYA_NPC_BUDGET", "class_name": "ShibuyaNpcBudget"}
+        {"name": "SHIBUYA_BROADCAST", "class_name": "ShibuyaNpcBudget"}
       ]
     }
   },
@@ -107,7 +107,7 @@
         "class_name": "Aquarium"
       },
       {
-        "name": "SHIBUYA_NPC_BUDGET",
+        "name": "SHIBUYA_BROADCAST",
         "class_name": "ShibuyaNpcBudget"
       }
     ]
