@@ -98,5 +98,7 @@ test('subtitle-only still uses scripts without a local Japanese voice; sound fal
  await player.load();
  assert.equal(player.resolve(billboardCue(24.4),false).caption,news);
  assert.equal(player.resolve(billboardCue(24.45),true).edition,undefined);
+ assert.equal(player.resolve(billboardCue(24.45),true).boardText,news);
+ assert.equal(player.resolve(billboardCue(24.4+BILLBOARD_PERIOD,true),false).boardText,billboardCue(24.4,true).boardText);
  assert.equal(player.resolve(billboardCue(24.4+BILLBOARD_PERIOD),true).voiceTrack,'news');
 });

@@ -1,6 +1,6 @@
 import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,pedestrianUpper,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
-import {buildCityMesh,billboardMesh,billboardPosition,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
-import {billboardCue} from './shibuya-walk-billboard.mjs';
+import {buildCityMesh,billboardMesh,billboardPosition,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
+import {billboardCue,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
 
 // Same geometry and atlas as WebGL. The compatibility path has its own
 // small perspective-correct depth buffer, so it can still render and walk
@@ -41,6 +41,14 @@ export function createSoftwareRenderer(canvas){
  const at=makeAtlas(canvas.ownerDocument);
  const pixelsOfAtlas=()=>new Uint32Array(at.getContext('2d').getImageData(0,0,T,T).data.buffer);
  let tex=pixelsOfAtlas();addPhotographicSurfaces(at,()=>{tex=pixelsOfAtlas()});
+ let newsBody=DEFAULT_NEWS_BODY;
+ function syncNews(cue){
+  if(cue.frame!==5||!cue.boardText||cue.boardText===newsBody)return;
+  newsBody=cue.boardText;paintNewsTile(at,newsBody);
+  const {x,y,size}=NEWS_TILE_RECT;
+  const tile=new Uint32Array(at.getContext('2d').getImageData(x,y,size,size).data.buffer);
+  for(let row=0;row<size;row++)tex.set(tile.subarray(row*size,(row+1)*size),(y+row)*T+x);
+ }
  const ads=[null,...[1,2,3,4,5].map(frame=>prepare(billboardMesh(frame).data))];
  const city=prepare(buildCityMesh().data),people=[false,'mid',true].map(lod=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>prepare(pedestrianMesh(lod,i).data)));
  const cars=Array.from({length:3},(_,i)=>[false,true].map(close=>prepare(carMesh(i===1,close,i===2).data)));
@@ -236,7 +244,7 @@ export function createSoftwareRenderer(canvas){
    }
   }
  }
- return (p,s,value,motion=true)=>{
+ return (p,s,value,motion=true,cue=billboardCue(s.time))=>{
   if(!canvas.width||!canvas.height)return;
   if(w!==canvas.width||h!==canvas.height){
    w=canvas.width;h=canvas.height;image=g.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(w*h);
@@ -317,8 +325,8 @@ export function createSoftwareRenderer(canvas){
   }
   ordered.sort((a,b)=>(a.x-ex)**2+(a.z-ez)**2-(b.x-ex)**2-(b.z-ez)**2);
   for(const k of ordered)if(seen(k,k.r+315,k.r+25))draw(city,k.quads);
-  const ad=ads[billboardCue(s.time).frame];
-  if(ad&&seen(billboardPosition,130,22))draw(ad,ad.quads);
+  const ad=ads[cue.frame];
+  if(ad&&seen(billboardPosition,130,22)){syncNews(cue);draw(ad,ad.quads)}
   for(const [m,a,scale] of shadows)draw(m,m.quads,a.x,terrain(a.x,a.z)+.127,a.z,a.yaw,scale);
   translucent.sort((l,r)=>(r.x-l.x)*sn+(r.z-l.z)*cs);
   for(const fx of translucent)drawParticle(fx,p.yaw);

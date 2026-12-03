@@ -7,6 +7,7 @@ const START_AT=2.0,PI=Math.PI,TAU=PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const weather='渋谷さんぽの天気予報です。このあとの街は晴れ。夜は少し冷えるので、上着があると安心です。';
 const news='渋谷さんぽニュースです。スクランブル交差点では、多くの人が行き交っています。歩行者は、青信号までお待ちください。';
+export const DEFAULT_NEWS_BODY='スクランブル交差点では、多くの人が行き交っています。歩行者は青信号までお待ちください。';
 const trafficAlert='渋谷さんぽニュースです。事故のため、一部の車線が通行止めです。地図の赤い印で、通行止めの場所をご確認ください。';
 export function billboardCue(time,closed=false){
  const cycle=Math.floor((time-START_AT)/BILLBOARD_PERIOD);
@@ -20,7 +21,7 @@ export function billboardCue(time,closed=false){
   cycle,offset,frame:4,audible:false,program:'weather',start:10.1,voiceTrack:'weather',label:'架空放送 · 天気予報',caption:weather,spoken:weather,
  };
  if(offset>=22.3&&offset<34.8)return {
-  cycle,offset,frame:5,audible:false,program:'news',start:22.3,voiceTrack:closed?'closed':'news',label:'架空放送 · 街のニュース',caption:closed?trafficAlert:news,spoken:closed?trafficAlert:news,
+  cycle,offset,frame:5,audible:false,program:'news',start:22.3,voiceTrack:closed?'closed':'news',boardText:closed?'事故のため一部の車線が通行止めです。地図の赤い印をご確認ください。':DEFAULT_NEWS_BODY,label:'架空放送 · 街のニュース',caption:closed?trafficAlert:news,spoken:closed?trafficAlert:news,
  };
  return {cycle,offset,frame:0,audible:false,program:null,label:'',caption:'',spoken:null};
 }

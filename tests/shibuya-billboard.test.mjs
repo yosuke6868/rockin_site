@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {BILLBOARD_AUDIO_SECONDS,BILLBOARD_PERIOD,billboardCue,broadcastMix,billboardJingle,createBillboardSpeaker,createBroadcastNarrator,broadcastTracks} from '../shibuya-walk-billboard.mjs';
-import {billboardMesh,billboardPosition,emergencyVehicleMesh,emergencyCrewMesh,VERTEX_FLOATS as V} from '../shibuya-walk-mesh.mjs';
+import {billboardMesh,billboardPosition,newsScreenLines,paintNewsTile,NEWS_TILE_RECT,emergencyVehicleMesh,emergencyCrewMesh,VERTEX_FLOATS as V} from '../shibuya-walk-mesh.mjs';
 
 test('the large sign has a timed three-frame ad and a longer quiet period',()=>{
  assert.deepEqual([0,2,3.64,3.66,6.44,6.46,11.65].map(t=>billboardCue(t).frame),[0,1,1,2,2,3,0]);
@@ -17,7 +17,12 @@ test('the large sign has a timed three-frame ad and a longer quiet period',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  assert.match(read('worker.js'),/'\/shibuya-walk-billboard\.mjs':\[walkBillboard/);
  assert.match(read('wrangler.json'),/shibuya-walk-billboard\.mjs/);
- for(const name of ['render','software'])assert.match(read('shibuya-walk-'+name+'.mjs'),/billboardCue\(s\.time\)\.frame/);
+ for(const name of ['render','software']){
+  const renderer=read('shibuya-walk-'+name+'.mjs');
+  assert.match(renderer,/cue=billboardCue\(s\.time\)/);
+  assert.match(renderer,/ads\[cue.frame\]/);
+  assert.match(renderer,/paintNewsTile\(.+,newsBody\)/);
+ }
 });
 
 test('the voiced jingle is deterministic, bounded and has a map-wide fixed mix',()=>{
@@ -153,4 +158,23 @@ test('scene announcements are removed and broadcast captions are off by default'
  assert.match(html,/id="broadcastCaption"[^>]+hidden/);
  assert.match(client,/caption\.hidden=!captions/);
  assert.doesNotMatch(client+readFileSync(new URL('shibuya-walk-billboard.mjs',root),'utf8'),/speechSynthesis|broadcastVoicePcm/);
+});
+
+test('the news tile displays the complete supplied story, with a separate on-screen title',()=>{
+ const story='駅前の写真展で、夜の交差点を写した写真が並んでいます。散歩の途中にご覧ください。';
+ const rendered=[],transforms=[];
+ const ctx={save(){},restore(){},fillRect(){},translate:(...a)=>transforms.push(a),scale:(...a)=>transforms.push(a),
+  fillText:(text,...args)=>rendered.push({text,args})};
+ paintNewsTile({getContext:()=>ctx},story);
+ assert.deepEqual(transforms[0],[NEWS_TILE_RECT.x,NEWS_TILE_RECT.y]);
+ const expected=newsScreenLines(story);
+ assert.deepEqual(rendered.slice(2,-1).map(x=>x.text),expected);
+ assert.equal(expected.join(''),story);
+ assert.ok(expected.every(s=>s.length<=14&&!/^[、。]/u.test(s)));
+ assert.equal(rendered[0].text,'街のニュース');
+ assert.match(rendered.at(-1).text,/架空放送/);
+ assert.equal(newsScreenLines('渋谷'.repeat(28)).join('').length,56);
+ const closed=billboardCue(25,true);
+ assert.match(closed.boardText,/通行止め/);
+ assert.notEqual(closed.boardText,billboardCue(25).boardText);
 });
