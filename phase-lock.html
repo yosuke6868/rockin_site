@@ -56,7 +56,7 @@
           <button type="button" data-action="2" aria-label="下へ移動">↓</button>
           <button type="button" data-action="1" aria-label="右へ移動。A機は右、B機は左">→</button>
         </div>
-        <button type="button" class="pl-pulse" id="phase-pulse" data-action="4"><span aria-hidden="true">±</span> パルス</button>
+        <button type="button" class="pl-pulse" id="phase-pulse" data-action="4"><span aria-hidden="true">±</span> パルス<small id="phase-pulse-stock" hidden></small></button>
       </div>
       <div class="pl-tools">
         <button type="button" id="phase-undo">1手戻す</button>
@@ -76,7 +76,7 @@
         <ol>
           <li>上下は2機とも同じ。左右は<strong>B機だけ反転</strong>。壁に当たった機体だけ止まる。両方止まる入力は手数に入らない。</li>
           <li>2機が同時に同じ番号の上に立つと接続。<strong>1から順番に</strong>リンクする。先の番号は床として通れる。</li>
-          <li>ゲートは表示が合う位相のときだけ入れる。1手ごとに <strong>＋ と −</strong> が反転。パルスなら移動せずに反転できる。</li>
+          <li>ゲートは表示が合う位相のときだけ入れる。1手ごとに <strong>＋ と −</strong> が反転。パルスなら移動せずに反転できる。特異点封鎖区では全区画で1回だけ。</li>
         </ol>
         <p><kbd>矢印</kbd> / <kbd>WASD</kbd> 移動　<kbd>Space</kbd> パルス　<kbd>Z</kbd> 戻す</p>
         <p>途中の手順と自己ベストはこの端末に保存。時間制限はなし。</p>
