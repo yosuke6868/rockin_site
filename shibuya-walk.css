@@ -1,6 +1,9 @@
 :root{color-scheme:dark;--bg:#10182c;--surface:#182841;--card:#263957;--ink:#ecf4fc;--muted:#b4c8dc;--lime:#a1efdf;--line:#b0d6f048}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 81% 5%,#334b69,transparent 49%),var(--bg);font:400 1rem/1.55 system-ui,-apple-system,'Yu Gothic UI',sans-serif}
+/* Keep scroll and pinch on the page, but don't let repeated taps smart-zoom
+   the walk panel. The panel and view each clip to an overflow boundary. */
+body,.walk-stage,.walk-view{touch-action:manipulation}
 a{color:inherit}h1,h2,h3,p,ol{margin:0}
 button{border:1px solid var(--line);background:#203952;color:var(--ink);border-radius:8px;font:inherit;cursor:pointer}
 button:not([disabled]):hover,a.back-link:hover{border-color:#adeddc}
