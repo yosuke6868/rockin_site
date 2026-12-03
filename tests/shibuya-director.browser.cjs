@@ -3,10 +3,10 @@ const assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const base=new URL(process.env.SITE_URL||'http://127.0.0.1:8788');
 
-test('three mocked director decisions become real scenes and turn into news on mobile',async()=>{
+test('mocked AI choices from old and new scenes become mobile events and news',async()=>{
  const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE});
  try{
-  for(const type of ['fire','theft','live']){
+  for(const type of ['fire','theft','live','market','rain']){
    const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
    try{
     const requests=[],errors=[];
@@ -49,10 +49,10 @@ test('three mocked director decisions become real scenes and turn into news on m
     await page.waitForFunction(type=>{
      const e=globalThis.sceneProof;
      return e?.source==='ai'&&e.type===type&&(type==='fire'?e.particles.includes('smoke'):
-      type==='theft'?e.people.includes('police'):e.phase==='playing'&&e.crowd>=2);
+      type==='theft'?e.people.includes('police'):type==='rain'?e.particles.includes('water'):e.phase==='playing'&&e.crowd>=2);
     },type,{timeout:10000});
     await page.evaluate(()=>{globalThis.testBroadcastTime=25});
-    const label={fire:'煙',theft:'ひったくり',live:'路上ライブ'}[type];
+    const label={fire:'煙',theft:'ひったくり',live:'路上ライブ',market:'フリーマーケット',rain:'雨宿り'}[type];
     await page.waitForFunction(text=>globalThis.sceneProof?.boardText?.includes(text),label,{timeout:10000});
     assert.equal(requests.length,1);
     assert.equal(requests[0].venue,'station');
@@ -63,5 +63,48 @@ test('three mocked director decisions become real scenes and turn into news on m
     assert.deepEqual(errors,[]);
    }finally{await page.close()}
   }
+ }finally{await browser.close()}
+});
+
+test('all 20 scenes render in WebGL and Canvas, including a pursuit whose start is behind the camera',async()=>{
+ const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,args:['--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage();
+  await page.route(new URL('/event-test-shell',base).href,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><title>Scene renderer regression</title>'}));
+  await page.goto(new URL('/event-test-shell',base).href);
+  const out=await page.evaluate(async()=>{
+   const [{newWalker,newTraffic},{startStreetEvent,advanceStreetEvent,STREET_EVENT_TYPES,streetEventActors},{createWalkRenderer},{createSoftwareRenderer}]=await Promise.all([
+    import('/shibuya-walk-world.mjs'),import('/shibuya-walk-events.mjs'),import('/shibuya-walk-render.mjs'),import('/shibuya-walk-software.mjs')
+   ]);
+   const make=()=>Object.assign(document.createElement('canvas'),{width:140,height:120});
+   const web=make(),soft=make(),g=web.getContext('webgl',{preserveDrawingBuffer:true});
+   const gpu=createWalkRenderer(web),cpu=createSoftwareRenderer(soft),pixels=new Uint8Array(140*120*4);
+   const hash=bytes=>bytes.reduce((n,v)=>(Math.imul(n,31)+v)|0,0);
+   const cases={};let pursuit;
+   for(const type of STREET_EVENT_TYPES){
+    const w=newTraffic(),e=startStreetEvent(w,{event:type,pace:'quick'},'station');
+    w.time=type==='fire'?.85:type==='theft'?7.5:4;
+    advanceStreetEvent(w);
+    const p=type==='theft'?newWalker({x:35,z:-26,yaw:Math.PI/2}):newWalker({x:e.x,z:e.z-8,yaw:0});
+    if(type==='theft'){
+     const officer=streetEventActors(w).find(actor=>actor.role==='police');
+     pursuit={anchorBehind:p.x-e.x,officerAhead:officer.x-p.x};
+    }
+    const draw=()=>{
+     gpu(p,w,1,true);cpu(p,w,1,true);
+     g.readPixels(0,0,140,120,g.RGBA,g.UNSIGNED_BYTE,pixels);
+     return [hash(pixels),hash(soft.getContext('2d').getImageData(0,0,140,120).data)];
+    };
+    const before=draw();
+    w.streetEvent=null;
+    const after=draw();
+    cases[type]=before.every((value,i)=>value!==after[i]);
+   }
+   return {cases,pursuit,error:g.getError()};
+  });
+  assert.equal(out.error,0);
+  assert.ok(out.pursuit.anchorBehind>6&&out.pursuit.officerAhead>0);
+  assert.equal(Object.keys(out.cases).length,20);
+  assert.deepEqual(Object.entries(out.cases).filter(([,shown])=>!shown),[]);
  }finally{await browser.close()}
 });

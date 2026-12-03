@@ -31,7 +31,7 @@
    <div class="hud-corner" aria-hidden="true"><span>WALK / TOKYO</span><strong id="zone">駅前広場</strong><span id="bearing">北西</span><small id="rendererTag" title="描画モード"></small></div>
    <button class="view-fullscreen" id="fullScreen" type="button" aria-pressed="false" aria-controls="fullScreenTip" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="fullScreenLabel">全画面</span></button>
    <aside class="fullscreen-tip" id="fullScreenTip" aria-label="全画面の案内" hidden><div><strong id="fullScreenHead">Safariのバーまで隠すには</strong><button type="button" id="fullScreenTipClose" aria-label="全画面の案内を閉じる">×</button></div><p id="fullScreenCopy">Safariの共有から「ホーム画面に追加」を選び、「Webアプリとして開く」をオンにします。そのアイコンから渋谷さんぽを開けます。</p></aside>
-   <div class="street-map" id="streetMap" hidden><canvas id="mapCanvas" width="220" height="223" aria-label="散策マップ。現在地と、消防・追跡・路上ライブを表示します。"></canvas><p>①–⑦ 散策スポット · 火／追／♪ は街のイベント · ⊖ 通行止め</p></div>
+   <div class="street-map" id="streetMap" hidden><canvas id="mapCanvas" width="220" height="223" aria-label="散策マップ。現在地と、消防・追跡・路上ライブを表示します。"></canvas><p>①–⑦ 散策スポット · 色付きの印は街のイベント · ⊖ 通行止め</p><p id="streetMapEvent" aria-live="polite"></p></div>
    <div class="crosshair" id="aim" aria-hidden="true"></div>
    <div class="crash-edge" id="crashEdge" aria-hidden="true" hidden></div>
    <div class="car-strike" id="carStrike" hidden>

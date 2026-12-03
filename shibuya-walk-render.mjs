@@ -1,6 +1,7 @@
-import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,VEHICLE_DIMENSIONS,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
+import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,VEHICLE_DIMENSIONS,crashHazards,crashView,carDamageEffects,emergencyVehicles,visibleEmergencyCrews,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
 import {buildCityMesh,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
-import {streetEventActors,streetEventParticles} from './shibuya-walk-events.mjs';
+import {streetPropsMesh} from './shibuya-street-props.mjs';
+import {streetEventActors,streetEventParticles,streetEventProps} from './shibuya-walk-events.mjs';
 import {billboardCue,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
 const vs=`
 attribute vec3 aPosition;
@@ -303,7 +304,7 @@ export function createWalkRenderer(canvas){
  const city=load(buildCityMesh()),people=[false,'mid',true].map(lod=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>load(pedestrianMesh(lod,i))));
  const carSources=Array.from({length:3},(_,i)=>[false,true].map(close=>carMesh(i===1,close,i===2)));
  const promoSource=[promoTruckMesh(false),promoTruckMesh(true)],promo=promoSource.map(load),promoDamage=[];
- const candidate=load(pedestrianMesh('mid',1)),liveStage=load(streetLiveMesh());
+ const candidate=load(pedestrianMesh('mid',1)),liveStage=load(streetLiveMesh()),streetProps=new Map();
  const cars=carSources.map(list=>list.map(load)),damage=Array.from({length:3},()=>[]);
  const effects=Object.fromEntries(['spark','shard','smoke','blast','core','fire','water','flare'].map(k=>[k,load(carDamageParticleMesh(k))]));
  const responders=Object.fromEntries(['police','fire','ambulance','riot'].map(k=>{
@@ -373,16 +374,22 @@ export function createWalkRenderer(canvas){
    const a=posedPedestrian(o,s.time),d=Math.hypot(a.x-p.x,a.z-p.z);
    if(d>=.37&&onScreen(a,d>42&&i%2?58:94))vp.push({o,a,d,i,rig:pedestrianRig(o,i,motion,a.recoil,a)});
   }
-  const emergency=emergencyVehicles(s).filter(a=>onScreen(a,95)),closures=[...roadBarricades(s)].filter(a=>onScreen(a,78)),beds=rescueStretchers(s).filter(a=>onScreen(a,56));
+  const units=emergencyVehicles(s),emergency=units.filter(a=>onScreen(a,95)),crew=visibleEmergencyCrews(units,s.time,onScreen),closures=[...roadBarricades(s)].filter(a=>onScreen(a,78)),beds=rescueStretchers(s).filter(a=>onScreen(a,56));
   const sceneLights=new Float32Array(12);
   incidentLights(s,p,motion,emergency).forEach((a,i)=>sceneLights.set([a.x,a.z,a.power,a.red?1:0],i*4));
   const sceneEvent=s.streetEvent,activeScene=Boolean(sceneEvent&&onScreen(sceneEvent,74));
   const mist=activeScene?streetEventParticles(s,motion):[],solid=[];
   function drawLiveScene(){
-   if(!activeScene)return;
+   if(!sceneEvent)return;
    const raised=sceneEvent.type==='live'?.17:0;
-   if(raised)object(liveStage,sceneEvent.x,terrain(sceneEvent.x,sceneEvent.z),sceneEvent.z);
+   if(raised&&activeScene)object(liveStage,sceneEvent.x,terrain(sceneEvent.x,sceneEvent.z),sceneEvent.z);
+   if(activeScene)for(const q of streetEventProps(sceneEvent)){
+    if(!onScreen(q,74))continue;
+    if(!streetProps.has(q.kind))streetProps.set(q.kind,load(streetPropsMesh(q.kind)));
+    object(streetProps.get(q.kind),q.x,terrain(q.x,q.z),q.z);
+   }
    for(const a of streetEventActors(s,motion)){
+    if(!onScreen(a,95))continue;
     const rig=a.rig??pedestrianRig({speed:3.9},a.look,motion,0,a);
     const mesh=a.role==='police'?responders.police.crew[1]:people[1][a.look];
     object(mesh,a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+raised+(rig.offset??0),a.z,a.yaw,1,null,rig);
@@ -405,13 +412,13 @@ export function createWalkRenderer(canvas){
    const key=level*2+lod,damaged=level?(m.damage[key]??=load(damagedCarMesh(m.source[lod].data,van,level,false,van))):m.body[lod];
    object(damaged,a.x,y,a.z,a.yaw);
    if(beaconActive(a,s.time,motion))object(m.beacon,a.x,y,a.z,a.yaw);
-   const who=emergencyCrewPose(a,s.time);
-   if(who){
+  }
+  function drawResponderCrew({unit:a,who}){
+    const m=responders[a.role];
     const rig=who.role==='fire'&&!who.reactionTime&&who.gaitBlend<.02?FIRE_CREW_RIG:pedestrianRig(who.actor,0,motion,who.recoil,who);
     object(m.crew[Number(Math.hypot(who.x-p.x,who.z-p.z)<12.5)],who.x,terrain(who.x,who.z)+PED_RIDE_HEIGHT+(rig.offset??0),who.z,who.yaw,1,null,rig);
     const tip=fireNozzlePose(a,s.time,who);
     if(tip)object(nozzle,tip.x,terrain(who.x,who.z)+tip.y+PED_RIDE_HEIGHT,tip.z,tip.yaw);
-   }
   }
   function drawMist(reflectionPass=false){
    if(!mist.length)return;
@@ -440,6 +447,7 @@ export function createWalkRenderer(canvas){
     object(people[0][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
    }
    for(const a of emergency)drawResponder(a);
+   for(const a of crew)drawResponderCrew(a);
    for(const a of closures)object(barricade,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
    for(const a of beds)object(stretcher,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
    drawMist(true);
@@ -456,6 +464,7 @@ export function createWalkRenderer(canvas){
   g.depthMask(true);g.disable(g.BLEND);
   for(const {o,a,d} of vc)drawCar(o,a,d<25);
   for(const a of emergency)drawResponder(a);
+  for(const a of crew)drawResponderCrew(a);
   for(const a of closures)object(barricade,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
   for(const a of beds)object(stretcher,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
   for(const f of solid)object(effects[f.type],f.x,terrain(f.x,f.z)+f.y,f.z,f.yaw,f.scale);

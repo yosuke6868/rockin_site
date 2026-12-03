@@ -1,11 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {newTraffic,newWalker,stepWalkTraffic,emergencyVehicles,hoseEffects,canStand} from '../shibuya-walk-world.mjs';
-import {EVENT_VENUES,eventVenue,startStreetEvent,advanceStreetEvent,streetEventActors,streetEventParticles,streetEventReport} from '../shibuya-walk-events.mjs';
+import {newTraffic,newWalker,stepWalkTraffic,emergencyVehicles,hoseEffects,canStand,visibleEmergencyCrews,startStreetFire} from '../shibuya-walk-world.mjs';
+import {EVENT_VENUES,STREET_EVENT_TYPES,streetEventProps,localStreetPlan,eventVenue,startStreetEvent,advanceStreetEvent,streetEventActors,streetEventParticles,streetEventReport} from '../shibuya-walk-events.mjs';
 import {createStreetDirector,DIRECTOR_FIRST,DIRECTOR_GAP} from '../shibuya-walk-director.mjs';
-import {DIRECTOR_LIMITS,DirectorBudget,shibuyaDirectorResponse} from '../shibuya-director-api.mjs';
+import {DIRECTOR_LIMITS,DirectorBudget,shibuyaDirectorResponse,streetDirectorOptions} from '../shibuya-director-api.mjs';
 import {createWalkEditions} from '../shibuya-walk-editions.mjs';
+import {STREET_CATALOG} from '../shibuya-scene-catalog.mjs';
+import {streetPropsMesh} from '../shibuya-street-props.mjs';
 import {billboardCue} from '../shibuya-walk-billboard.mjs';
 
 const tick=(w,p,n,check=()=>{})=>{
@@ -69,7 +71,7 @@ test('director applies AI response once, waits between shows, and rotates locall
  assert.equal(w.streetEvent.type,'live');assert.equal(w.streetEvent.source,'ai');
  w.time+=30;advanceStreetEvent(w);director.tick(w,p,'night',true);assert.equal(requests.length,1);
  w.time=DIRECTOR_FIRST+DIRECTOR_GAP;director.tick(w,p,'night',true);await flush();director.tick(w,p,'night',true);
- assert.equal(w.streetEvent.type,'fire');assert.equal(w.streetEvent.source,'local');
+ assert.equal(w.streetEvent.type,'photo');assert.equal(w.streetEvent.source,'local');
  assert.equal(eventVenue({x:-23,z:28}),'center');
 });
 
@@ -114,4 +116,63 @@ test('the screen reports an actual event without playing unrelated recorded narr
  const cue=editions.resolve({...billboardCue(25),eventNews},true);
  assert.equal(cue.boardText,eventNews);assert.equal(cue.caption,eventNews);
  assert.equal(cue.voiceTrack,null);assert.equal(cue.spoken,null);
+});
+
+
+test('catalog contains exactly 20 different scenes and every scene reaches the shortlist',()=>{
+ const seen=[],options=new Set();
+ let previous=null;
+ for(let i=0;i<20;i++){
+  const input={venue:'station',previous,seen};
+  const allowed=streetDirectorOptions(input);
+  assert.ok(allowed.length>0&&allowed.length<=6);
+  for(const id of allowed){assert.ok(!seen.includes(id));options.add(id)}
+  const plan=localStreetPlan('station',previous,seen);
+  assert.ok(allowed.includes(plan.event));
+  seen.push(plan.event);previous=plan.event;
+ }
+ assert.equal(new Set(seen).size,20);
+ assert.equal(options.size,20);
+ assert.equal(STREET_EVENT_TYPES.length,20);
+});
+
+test('each additional scene has its own geometry, working choreography, and relevant bulletin',()=>{
+ const shapes=new Set();
+ for(const [type,definition] of Object.entries(STREET_CATALOG).filter(([,d])=>d.cast)){
+  const visual=JSON.stringify(definition.props);
+  assert.ok(!shapes.has(visual),type);shapes.add(visual);
+  for(const venue of Object.keys(EVENT_VENUES)){
+   const w=newTraffic(),event=startStreetEvent(w,{event:type,pace:'quick'},venue,'ai');
+   assert.ok(event,type+'/'+venue);assert.equal(streetEventReport(w),null);
+   const before=streetEventActors(w);
+   for(let t=.25;t<9;t+=.25){
+    w.time=t;advanceStreetEvent(w);
+    const actors=streetEventActors(w);
+    assert.equal(actors.length,definition.cast.length);
+    assert.ok(actors.every(a=>canStand(a.x,a.z,.18)),type+'/'+venue);
+   }
+   assert.equal(event.phase,'playing');
+   assert.notDeepEqual(streetEventActors(w),before);
+   assert.ok(streetEventReport(w).includes(definition.report));
+   for(const q of streetEventProps(event)){
+    assert.ok(canStand(q.x,q.z,.14),type+'/'+venue+'/'+q.kind);
+    const {data}=streetPropsMesh(q.kind);
+    assert.ok(data.length>0&&data.every(Number.isFinite),q.kind);
+   }
+   w.time=40;advanceStreetEvent(w);assert.equal(w.streetEvent,null);
+  }
+ }
+ assert.equal(shapes.size,17);
+});
+
+test('an officer on foot is visible even if the patrol car fails the view test',()=>{
+ const w=newTraffic(),e=startStreetFire(w,{x:46,z:-25});
+ e.teams.police.parked={x:40,z:-20,at:5.1};
+ e.teams.police.crew.streetPose={x:43,z:-20,yaw:Math.PI/2};
+ w.time=9;
+ const units=emergencyVehicles(w),visible=a=>a.x>42&&a.z===-20;
+ const vehicle=units.find(a=>a.role==='police');
+ assert.ok(vehicle);assert.equal(visible(vehicle),false);
+ const officer=visibleEmergencyCrews(units,w.time,visible).find(a=>a.unit===vehicle);
+ assert.ok(officer);assert.equal(officer.who.x,43);
 });

@@ -4,7 +4,7 @@ import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,ELECTION_STAND,carPose,clamp,yawWrap,ne
 import {bindWalkDrag} from '/shibuya-walk-input.mjs';
 import {billboardCue,broadcastMix,createBillboardSpeaker,createBroadcastNarrator} from '/shibuya-walk-billboard.mjs';
 import {createStreetDirector} from '/shibuya-walk-director.mjs';
-import {advanceStreetEvent,streetEventReport} from '/shibuya-walk-events.mjs';
+import {advanceStreetEvent,streetEventReport,streetEventInfo} from '/shibuya-walk-events.mjs';
 import {createWalkEditions} from '/shibuya-walk-editions.mjs';
 import {createStreetSpeakers} from '/shibuya-walk-street-audio.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
@@ -126,9 +126,10 @@ const crewName=role=>role==='riot'?'機動隊員':role==='police'?'警察官':ro
 function updateStreetAudio(){
  if(!snd)return;
  const scene=traffic.streetEvent;
- if(scene?.type==='live'&&scene.phase==='playing'){
+ if(scene?.phase==='playing'&&(scene.type==='live'||scene.detail?.music)){
   if(liveOrigin!==scene.at){liveOrigin=scene.at;lastLiveBeat=-1}
-  const beat=Math.floor((traffic.time-scene.performanceAt)/.49);
+  const interval=scene.detail?.music==='dance'?.33:scene.detail?.music==='march'?.40:.49;
+  const beat=Math.floor((traffic.time-scene.performanceAt)/interval);
   const distance=Math.hypot(scene.x-player.x,scene.z-player.z);
   if(beat!==lastLiveBeat&&beat>=0&&distance<24){
    lastLiveBeat=beat;
@@ -215,8 +216,9 @@ function mapView(){
   g.fillStyle='#2a2331';g.fillText(riot?'R':medical?'+':'!',a,b+.2);
  }
  const scene=traffic.streetEvent;
+ write('streetMapEvent',scene?streetEventInfo(scene.type).name+' · '+scene.seedPlan.name:'');
  if(scene){
-  const a=x(scene.x),b=z(scene.z),[mark,color]=scene.type==='live'?['♪','#ffb1da']:scene.type==='theft'?['追','#a3c7ff']:['火','#ffb16e'];
+  const a=x(scene.x),b=z(scene.z),{mark,color}=streetEventInfo(scene.type);
   g.beginPath();g.arc(a,b,6.6,0,Math.PI*2);g.fillStyle=color;g.fill();
   g.fillStyle='#19243a';g.fillText(mark,a,b+.2);
  }

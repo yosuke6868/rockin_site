@@ -1299,6 +1299,15 @@ export function emergencyCrewPose(a,time){
  const o=wish.actor;
  return o.streetPose?{...wish,...o.streetPose,walkingDistance:o.gaitDistance,gaitBlend:o.gaitBlend}:wish;
 }
+// A responder on foot may be in view even if the vehicle has left the camera.
+export function visibleEmergencyCrews(units,time,visible){
+ const crew=[];
+ for(const unit of units){
+  const who=emergencyCrewPose(unit,time);
+  if(who&&visible(who,95))crew.push({unit,who});
+ }
+ return crew;
+}
 export function incidentLights(s,p,motion=true,vehicles=emergencyVehicles(s)){
  const points=[];
  for(const i of s.incidents??[]){
