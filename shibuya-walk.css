@@ -141,3 +141,6 @@ kbd{display:inline-block;min-width:21px;text-align:center;padding:0 3px;margin-i
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .captions-option{display:flex;align-items:center;gap:.5rem;font-size:.85rem;cursor:pointer;margin:0 0 .8rem}.captions-option input{accent-color:#83c9d2}
+
+.street-map #streetMapEvent:not(:empty){display:block;color:#eefaff;font-weight:700}
+.street-map #streetMapEvent:empty{display:none}

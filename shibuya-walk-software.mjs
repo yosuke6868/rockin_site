@@ -1,6 +1,7 @@
-import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,crashHazards,crashView,carDamageEffects,emergencyVehicles,emergencyCrewPose,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,pedestrianUpper,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
+import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,crashHazards,crashView,carDamageEffects,emergencyVehicles,visibleEmergencyCrews,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,pedestrianUpper,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
 import {buildCityMesh,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
-import {streetEventActors,streetEventParticles} from './shibuya-walk-events.mjs';
+import {streetPropsMesh} from './shibuya-street-props.mjs';
+import {streetEventActors,streetEventParticles,streetEventProps} from './shibuya-walk-events.mjs';
 import {billboardCue,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
 
 // Same geometry and atlas as WebGL. The compatibility path has its own
@@ -54,7 +55,7 @@ export function createSoftwareRenderer(canvas){
  const city=prepare(buildCityMesh().data),people=[false,'mid',true].map(lod=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>prepare(pedestrianMesh(lod,i).data)));
  const cars=Array.from({length:3},(_,i)=>[false,true].map(close=>prepare(carMesh(i===1,close,i===2).data)));
  const promo=[false,true].map(close=>prepare(promoTruckMesh(close).data)),promoDamage=[];
- const candidate=prepare(pedestrianMesh('mid',1).data),liveStage=prepare(streetLiveMesh().data);
+ const candidate=prepare(pedestrianMesh('mid',1).data),liveStage=prepare(streetLiveMesh().data),streetProps=new Map();
  const damage=Array.from({length:3},()=>[]),effects=Object.fromEntries(['spark','shard','smoke','blast','core','fire','water','flare'].map(k=>[k,prepare(carDamageParticleMesh(k).data)]));
  const responders=Object.fromEntries(['police','fire','ambulance','riot'].map(k=>[k,{
   body:[false,true].map(close=>prepare(emergencyVehicleMesh(k,close).data)),damage:[],
@@ -259,18 +260,26 @@ export function createSoftwareRenderer(canvas){
    const dx=a.x-ex,dz=a.z-ez,d=sn*dx+cs*dz;
    return d> -wide&&dx*dx+dz*dz<max*max&&Math.abs(cs*dx-sn*dz)<Math.max(d,0)*(fx+.23)+wide;
   };
-  const emergency=emergencyVehicles(s).filter(a=>seen(a,95)),translucent=[];
+  const units=emergencyVehicles(s),emergency=units.filter(a=>seen(a,95)),translucent=[];
   lampsOnScene=incidentLights(s,p,motion,emergency);
   const drawParticle=(f,yaw)=>{const m=effects[f.type];if(f.scale>.01)draw(m,m.quads,f.x,terrain(f.x,f.z)+f.y,f.z,yaw,f.scale)};
   const stageDamage=(o,pose,incident)=>{if(o.damage)for(const f of carDamageEffects(o,s.time,motion,pose,incident)){
    if(f.type==='spark'||f.type==='shard')drawParticle(f,f.yaw);else translucent.push(f);
   }};
   const sceneEvent=s.streetEvent;
-  if(sceneEvent&&seen(sceneEvent,74)){
-   translucent.push(...streetEventParticles(s,motion));
+  if(sceneEvent){
+   const eventVisible=seen(sceneEvent,74);
+   if(eventVisible)translucent.push(...streetEventParticles(s,motion));
    const raised=sceneEvent.type==='live'?.17:0;
-   if(raised)draw(liveStage,liveStage.quads,sceneEvent.x,terrain(sceneEvent.x,sceneEvent.z),sceneEvent.z);
+   if(raised&&eventVisible)draw(liveStage,liveStage.quads,sceneEvent.x,terrain(sceneEvent.x,sceneEvent.z),sceneEvent.z);
+   if(eventVisible)for(const q of streetEventProps(sceneEvent)){
+    if(!seen(q,74))continue;
+    if(!streetProps.has(q.kind))streetProps.set(q.kind,prepare(streetPropsMesh(q.kind).data));
+    const mesh=streetProps.get(q.kind);
+    draw(mesh,mesh.quads,q.x,terrain(q.x,q.z),q.z);
+   }
    for(const a of streetEventActors(s,motion)){
+    if(!seen(a,95))continue;
     const rig=a.rig??pedestrianRig({speed:3.9},a.look,motion,0,a);
     const mesh=a.role==='police'?responders.police.crew[1]:people[1][a.look];
     draw(mesh,mesh.quads,a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+raised+(rig.offset??0),a.z,a.yaw,1,WHITE,rig);
@@ -301,16 +310,16 @@ export function createSoftwareRenderer(canvas){
     const [f,flareY,scale]=a.role==='fire'?[.53,2.15,.73]:(a.role==='ambulance'||a.role==='riot')?[.06,2.43,.71]:[-.04,1.60,.62];
     translucent.push({type:'flare',x:a.x+Math.sin(a.yaw)*f,z:a.z+Math.cos(a.yaw)*f,y:flareY,scale});
    }
-   const who=emergencyCrewPose(a,s.time);
-   if(who){
+   translucent.push(...hoseEffects(a,s.time,motion));shadows.push([carShadow,a,a.actor.van?1.12:1]);
+  }
+  for(const {unit:a,who} of visibleEmergencyCrews(units,s.time,seen)){
+    const m=responders[a.role];
     const rig=who.role==='fire'&&!who.reactionTime&&who.gaitBlend<.02?FIRE_CREW_RIG:pedestrianRig(who.actor,0,motion,who.recoil,who);
     const crew=m.crew[Number((who.x-ex)**2+(who.z-ez)**2<8.5**2)];
     draw(crew,crew.quads,who.x,terrain(who.x,who.z)+PED_RIDE_HEIGHT+(rig.offset??0),who.z,who.yaw,1,WHITE,rig);
     const tip=fireNozzlePose(a,s.time,who);
     if(tip)draw(nozzle,nozzle.quads,tip.x,terrain(who.x,who.z)+tip.y+PED_RIDE_HEIGHT,tip.z,tip.yaw);
     shadows.push([shoeShadow,who,1]);
-   }
-   translucent.push(...hoseEffects(a,s.time,motion));shadows.push([carShadow,a,a.actor.van?1.12:1]);
   }
   for(const a of roadBarricades(s))if(seen(a,78))draw(barricade,barricade.quads,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);
   for(const a of rescueStretchers(s))if(seen(a,56))draw(stretcher,stretcher.quads,a.x,terrain(a.x,a.z)+.10,a.z,a.yaw);

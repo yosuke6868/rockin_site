@@ -1,8 +1,9 @@
+import {STREET_CATALOG,STREET_EVENT_TYPES as events} from './shibuya-scene-catalog.mjs';
 // The director chooses only authored scenes. No user text, player identifiers or
 // script commands are sent to the model.
-export const DIRECTOR_LIMITS={daily:72,perVisitor:12,cooldown:45000,maxBytes:192,timeout:4600};
+export const DIRECTOR_LIMITS={daily:72,perVisitor:12,cooldown:45000,maxBytes:420,timeout:4600};
 const DAY=86400000,MODEL='@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-const events=['fire','theft','live'],venues=['station','center','east'],lights=['day','dusk','night'],paces=['gradual','quick'];
+const venues=['station','center','east'],lights=['day','dusk','night'],paces=['gradual','quick'];
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const json=(value,status=200)=>Response.json(value,{status,headers});
 const local=()=>json({source:'local'});
@@ -10,8 +11,16 @@ const enabled=env=>env.SHIBUYA_DIRECTOR_AI==='on'&&typeof env.AI?.run==='functio
 function context(value){
  if(!value||!venues.includes(value.venue)||!lights.includes(value.light)||typeof value.transit!=='boolean'||
   value.previous!==null&&!events.includes(value.previous))return null;
- const {venue,light,transit,previous}=value;
- return {venue,light,transit,previous};
+ const {venue,light,transit,previous}=value,seen=value.seen??[];
+ if(Object.keys(value).some(key=>!['venue','light','transit','previous','seen'].includes(key)))return null;
+ if(!Array.isArray(seen)||seen.length>=events.length||seen.some(item=>!events.includes(item))||
+    new Set(seen).size!==seen.length)return null;
+ return {venue,light,transit,previous,seen};
+}
+export function streetDirectorOptions(input){
+ const index=events.indexOf(input.previous)+1;
+ const rotated=[...events.slice(index),...events.slice(0,index)];
+ return rotated.filter(key=>key!==input.previous&&!(input.seen??[]).includes(key)).slice(0,6);
 }
 async function readContext(req){
  if(!req.body||Number(req.headers.get('Content-Length'))>DIRECTOR_LIMITS.maxBytes)return null;
@@ -34,14 +43,15 @@ function choice(response,input){
   if(raw.length>300)return null;
   try{v=JSON.parse(raw)}catch{return null}
  }
- return v&&events.includes(v.event)&&v.event!==input.previous&&paces.includes(v.pace)?
+ return v&&streetDirectorOptions(input).includes(v.event)&&paces.includes(v.pace)?
   {event:v.event,pace:v.pace,source:'ai'}:null;
 }
 function direct(ai,input){
- const ready=events.filter(e=>e!==input.previous);
+ const ready=streetDirectorOptions(input).map(key=>key+'='+STREET_CATALOG[key].brief).join('、');
+ const {venue,light,transit,previous}=input;
  return ai.run(MODEL,{temperature:.9,max_tokens:45,response_format:{type:'json_object'},messages:[
-  {role:'system',content:`あなたは架空の渋谷散歩ゲームの演出担当。選べるイベントは${ready.join('、')}。fire=煙から消防活動、theft=ひったくりから警察の追跡、live=路上ライブに客が集まる。場所、時間帯、混雑に合わせて一つ選ぶ。paceはgradual（徐々に人が反応）かquick（反応が早い）。値は英語。返すのは {"event":"live","pace":"gradual"} 形式のJSONのみ。`},
-  {role:'user',content:JSON.stringify(input)},
+  {role:'system',content:`あなたは架空の渋谷散歩ゲームの演出担当。選べるイベントは${ready}。場所、時間帯、混雑に合わせて一つ選ぶ。paceはgradual（徐々に人が反応）かquick（反応が早い）。値は英語。返すのは {"event":"live","pace":"gradual"} 形式のJSONのみ。`},
+  {role:'user',content:JSON.stringify({venue,light,transit,previous})},
  ]});
 }
 export class DirectorBudget{

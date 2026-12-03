@@ -45,6 +45,7 @@
         "**/shibuya-walk-editions.mjs",
         "**/shibuya-walk-world.mjs",
         "**/shibuya-walk-events.mjs",
+        "**/shibuya-street-props.mjs",
         "**/shibuya-walk-director.mjs",
         "**/shibuya-walk-mesh.mjs",
         "**/shibuya-walk-render.mjs",

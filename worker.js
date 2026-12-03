@@ -47,6 +47,9 @@ import walkClient from './shibuya-walk-client.js';
 import walkInput from './shibuya-walk-input.mjs';
 import walkWorld from './shibuya-walk-world.mjs';
 import walkEvents from './shibuya-walk-events.mjs';
+import streetProps from './shibuya-street-props.mjs';
+import {STREET_CATALOG,STREET_EVENT_TYPES} from './shibuya-scene-catalog.mjs';
+const streetCatalogSource='export const STREET_CATALOG='+JSON.stringify(STREET_CATALOG)+';export const STREET_EVENT_TYPES='+JSON.stringify(STREET_EVENT_TYPES)+';';
 import walkDirector from './shibuya-walk-director.mjs';
 import {shibuyaDirectorResponse} from './shibuya-director-api.mjs';
 import walkMesh from './shibuya-walk-mesh.mjs';
@@ -116,6 +119,8 @@ const walkAssets = {
   '/shibuya-walk-input.mjs':[walkInput,'text/javascript'],
   '/shibuya-walk-world.mjs':[walkWorld,'text/javascript'],
   '/shibuya-walk-events.mjs':[walkEvents,'text/javascript'],
+  '/shibuya-street-props.mjs':[streetProps,'text/javascript'],
+  '/shibuya-scene-catalog.mjs':[streetCatalogSource,'text/javascript'],
   '/shibuya-walk-director.mjs':[walkDirector,'text/javascript'],
   '/shibuya-walk-mesh.mjs':[walkMesh,'text/javascript'],
   '/shibuya-walk-render.mjs':[walkRender,'text/javascript'],
