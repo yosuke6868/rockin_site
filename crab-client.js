@@ -37,21 +37,40 @@ function sprite(id, className) {
 
 const stageButtons = STAGES.map((entry, index) => {
   const button = document.createElement('button');
+  const heading = document.createElement('span');
   const number = document.createElement('span');
+  const record = document.createElement('small');
+  heading.className = 'stage-chip-heading';
+  number.className = 'stage-chip-number';
+  record.className = 'stage-chip-record';
+  record.setAttribute('aria-hidden', 'true');
   button.type = 'button';
   button.className = 'stage-chip';
   if (entry.expert) button.classList.add('stage-chip--expert');
-  button.setAttribute('aria-label', entry.expert ? entry.label + 'チャレンジ ' + entry.name
-    : '第' + (index + 1) + 'ステージ ' + entry.name);
   number.textContent = String(index + 1).padStart(2, '0');
   number.setAttribute('aria-hidden', 'true');
-  button.append(number, entry.label);
+  heading.append(number, entry.label);
+  button.append(heading, record);
   button.addEventListener('click', () => {
     if (stageIndex !== index) selectStage(index);
   });
   return button;
 });
 picker.replaceChildren(...stageButtons);
+
+function renderStageRecords() {
+  stageButtons.forEach((button, index) => {
+    const entry = STAGES[index];
+    const score = bests[entry.id];
+    const cleared = Number.isInteger(score) && score >= entry.target && score <= entry.maximum;
+    const perfect = cleared && score === entry.maximum;
+    button.dataset.record = perfect ? 'perfect' : cleared ? 'clear' : 'new';
+    button.lastElementChild.textContent = perfect ? '★ ' + score + '点' : cleared ? '✓ ' + score + '点' : '未クリア';
+    const name = entry.expert ? entry.label + 'チャレンジ ' + entry.name : '第' + (index + 1) + 'ステージ ' + entry.name;
+    const progress = perfect ? '最高得点達成 ' + score + '点' : cleared ? 'クリア済み、自己ベスト ' + score + '点' : '未クリア';
+    button.setAttribute('aria-label', name + '、' + progress);
+  });
+}
 
 function selectStage(index) {
   stageIndex = index;
@@ -67,7 +86,7 @@ function selectStage(index) {
   byId('stage-title').textContent = stage.name;
   byId('stage-level').textContent = stage.level;
   const url = new URL(window.location.href);
-  if (stage.expert) url.searchParams.set('stage', stage.slug);
+  if (index !== 0) url.searchParams.set('stage', stage.slug);
   else url.searchParams.delete('stage');
   if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
   stageButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
@@ -104,6 +123,7 @@ function selectStage(index) {
     return { node, pickup };
   });
   board.replaceChildren(...cells.map(({ node }) => node));
+  renderStageRecords();
   render();
 }
 
@@ -195,7 +215,10 @@ function move(direction) {
   const usedMoveButton = moveButtons.includes(document.activeElement);
   history.push(old);
   run = next;
-  if (run.status === 'clear') bests = saveBest(storage, bests, stage, run);
+  if (run.status === 'clear') {
+    bests = saveBest(storage, bests, stage, run);
+    renderStageRecords();
+  }
 
   if (run.status === 'clear') action = '帰還！ エネルギーを ' + run.score + ' 持ち帰った。';
   else if (run.status === 'tide') action = stage.expert ? '満潮。最初からもう一度挑戦できるよ。' : '満潮。もう一度挑戦するか、一歩戻せるよ。';
@@ -250,4 +273,4 @@ resultAction.addEventListener('click', () => {
 });
 
 const requestedStage = new URLSearchParams(window.location.search).get('stage');
-selectStage(Math.max(0, STAGES.findIndex(entry => entry.expert && entry.slug === requestedStage)));
+selectStage(Math.max(0, STAGES.findIndex(entry => entry.slug === requestedStage)));
