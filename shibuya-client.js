@@ -8,12 +8,33 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const renderCity=createDiorama(ctx,{reduced:reduce});
 const stateLabel={wait:'信号が変わるのを待っています',approach:'交差点に向かっています',enter:'横断を始めました',cross:'交差点を渡っています',exit:'向こう側の歩道へ'};
 let light='night',speed=1,paused=reduce,following=null,dirty=true,viewVisible=true,last=0,lastUi=-1,phaseKey='',logKey=-1,hit=[],view=viewportFor(W/H),paintedAt=0,detail=false;
-function draw(){hit=renderCity(city,light,view,following)}
+let drawnSnapshot=null;
+function draw(){
+ hit=renderCity(city,light,view,following);
+ drawnSnapshot={view,shake:shakeAt(city.event,city.time,reduce),hit};
+}
+function pickVisiblePerson(snapshot,rect,event,coarse,liveIds){
+ if(!snapshot||rect.width<=0||rect.height<=0)return null;
+ const {view,shake,hit}=snapshot,[dx,dy]=shake;
+ const touch=event.pointerType==='touch'||event.pointerType==='pen'||(!event.pointerType&&(event.sourceCapabilities?.firesTouchEvents||coarse));
+ const x=event.clientX-rect.left,y=event.clientY-rect.top;
+ if(x<0||x>rect.width||y<0||y>rect.height)return null;
+ let best=touch?22:Math.max(8,Math.min(24,32*rect.width/view.width)),id=null;
+ for(const a of hit){
+  if(!liveIds.has(a.id))continue;
+  const px=(a.x+dx-view.x)*rect.width/view.width,py=(a.y+dy-view.y)*rect.height/view.height;
+  if(px<0||px>rect.width||py<0||py>rect.height)continue;
+  const d=Math.hypot(px-x,py-y);
+  if(d<=best){best=d;id=a.id}
+ }
+ return id;
+}
 function fit(){
  const box=cv.getBoundingClientRect();
  const dpr=Math.min(devicePixelRatio||1,1.75);
  if(!box.width||!box.height)return;
  view=viewportFor(box.width/box.height,detail);
+ drawnSnapshot=null;hit=[];
  cv.width=Math.min(1800,Math.round(box.width*dpr));cv.height=Math.min(1120,Math.round(box.height*dpr));dirty=true;
  if(paused||!viewVisible)draw();
 }
@@ -87,11 +108,8 @@ $('detailView').addEventListener('click',()=>{
 });
 $('unfollow').addEventListener('click',()=>{following=null;renderNow()});
 cv.addEventListener('click',e=>{
- const r=cv.getBoundingClientRect(), [dx,dy]=shakeAt(city.event,city.time,reduce);
- const x=view.x+(e.clientX-r.left)*view.width/r.width-dx,y=view.y+(e.clientY-r.top)*view.height/r.height-dy;
- let best=32;
- for(const a of hit){const d=Math.hypot(a.x-x,a.y-y);if(d<best){best=d;following=a.id}}
- if(best<32)renderNow();
+ const id=pickVisiblePerson(drawnSnapshot,cv.getBoundingClientRect(),e,matchMedia('(pointer: coarse)').matches,new Set(city.humans.map(p=>p.id)));
+ if(id!==null){following=id;renderNow()}
 });
 let raf=0, idleTimer=0;
 function startFrame(){
