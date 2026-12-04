@@ -31,3 +31,31 @@ button[aria-pressed=true]{color:#2d1d13;background:#f0be83;border-color:#ffd39b}
 
 .savanna-species button{text-align:start}
 .savanna-species :is(strong,small){display:block}
+
+/* Field station: local camera controls and a persistent observation journal. */
+.field-camera{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:7px 9px;border-block-end:1px solid var(--line);background:#211a17}
+.field-camera-label{font-size:.62rem;letter-spacing:.14em;color:var(--muted);font-weight:800;margin-inline-end:4px}
+.field-camera button{flex:0 1 auto;min-width:62px}
+.field-camera button:disabled,.field-record button:disabled{opacity:.45;cursor:default}
+#lensHint{margin-inline-start:auto;color:var(--muted);font-size:.72rem}
+#savannaCanvas{background:#211a17}
+.observation-watching .field-camera{display:none!important}
+.field-record{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 12px;border-block-start:1px solid var(--line);margin-block-start:14px}
+.field-record h3,.field-history h3{margin:3px 0;font-size:1.05rem;line-height:1.35}
+.field-record p{font-size:.78rem;color:var(--muted)}
+.field-record .eyebrow{font-size:.62rem;color:var(--lime);letter-spacing:.11em}
+.field-record button:not(:disabled){background:var(--lime);color:#2d1d13}
+.field-record button{flex-shrink:0}
+.field-progress{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;font-size:.78rem;color:var(--muted)}
+.field-progress strong{font-size:1.35rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.field-progress progress{grid-column:1/-1;width:100%;height:9px;accent-color:var(--lime)}
+.field-goals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-block:12px}
+.field-goal{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;font-size:.78rem;line-height:1.35}
+.field-goal[data-done=true]{border-color:var(--lime);color:var(--lime)}
+.field-goal small{display:block;font-size:.66rem;color:var(--muted);margin-top:4px}
+.field-history{border-block-start:1px solid var(--line);padding-block-start:12px}
+.field-times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-block:8px}
+.field-times div{background:var(--card);padding:9px;border-radius:6px;font-size:.76rem}
+.field-times strong{display:block;font-size:1.2rem;color:var(--lime)}
+#fieldMessage{font-size:.76rem;color:var(--muted)}
+@media(max-width:650px){.field-goals{grid-template-columns:repeat(2,minmax(0,1fr))}.field-camera button{flex:1;min-width:0}#lensHint{flex:1 0 100%;margin:0}.field-record{gap:8px}}
