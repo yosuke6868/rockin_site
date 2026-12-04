@@ -165,6 +165,13 @@ export function trafficPhase(t,held){
  if(n<60)return {walk:false,ns:'red',ew:n<58?'green':'amber',name:'東西の車が通行',left:Math.ceil(60-n)};
  return {walk:false,ns:'red',ew:'red',name:'切替 · 全方向赤',left:Math.ceil(64-n)};
 }
+// This pilot is part of the real walk simulation, not a separate photo scene.
+export const CENTER_PILOT={minX:-112,maxX:-82,minZ:23,maxZ:37.5};
+export const atCenterPilot=p=>p.x>=CENTER_PILOT.minX&&p.x<=CENTER_PILOT.maxX&&p.z>=CENTER_PILOT.minZ&&p.z<=CENTER_PILOT.maxZ;
+const centerWalks=[
+ makePath([[-110,31.65],[-101,32.45],[-94,31.20],[-85,30.35],[-84,27.8],[-92,27.48],[-102,28.10],[-110,28.64],[-110,31.65]],true),
+ makePath([[-87,29.45],[-94,28.75],[-102,27.1],[-111,26.88],[-110,24.7],[-102,24.35],[-94,24.38],[-86,25.55],[-87,29.45]],true)
+];
 const CARS=['#e7d1c4','#9bc5de','#a4a9be','#d7989f','#7e9ac7','#8698ae','#ddd8d5','#c9b57e'];
 const COATS=['#cba491','#527da1','#778569','#ca838d','#818ca5','#b9af9d','#c1d1dc','#5a7489','#a98fc1','#355385'];
 export function newTraffic(){
@@ -182,6 +189,12 @@ export function newTraffic(){
  for(let i=0;i<36;i++){
   const path=crossings[i%crossings.length];people.push({path,onCross:true,p:i<14?r()*path.length:0,wait:r()*5,speed:1.62+r()*.59,color:COATS[(i*7+3)%COATS.length],layer:r()*3.4-1.7,scale:.84+r()*.25,side:i%2?1:-1});
  }
+ // A parked hatchback uses the standard swept car footprint. It never
+ // consumes a signal lane or masquerades as a moving crash.
+ cars.push({axis:'ew',sign:1,offset:-34.7,p:-91.55,speed:0,color:'#556572',centerHatch:true});
+ for(const [i,path] of centerWalks.entries())people.push({
+  path,onCross:false,p:i===0?4.4:11.6,speed:i===0?1.15:1.33,layer:0,scale:i===0?.91:1.02,centerLook:i+1
+ });
  for(const o of people){o.gaitDistance=o.p;o.gaitBlend=o.p>0||!o.onCross?1:0}
  return {time:0,signalTime:0,held:false,cars,people,incidents:[],roadblocks:[]};
 }
@@ -193,7 +206,7 @@ function blockedAhead(s,car){
 }
 export function phaseOf(s){
  const phase=trafficPhase(s.signalTime,s.held);
- if(s.held&&s.cars.some(c=>c.p>stopLine(c.axis)+.02&&c.p<17&&blockedAhead(s,c)>=17))
+ if(s.held&&s.cars.some(c=>c.lane!==undefined&&c.p>stopLine(c.axis)+.02&&c.p<17&&blockedAhead(s,c)>=17))
   return {...phase,walk:false,name:'交差点の車が通過中'};
  return phase;
 }
@@ -350,6 +363,7 @@ export const VEHICLE_DIMENSIONS=[
  {length:5.27,width:1.95,height:1.99,axles:[-1.535,1.675],track:1.67},
  {length:4.40,width:1.70,height:1.75,axles:[-1.35,1.40],track:1.47},
 ];
+export const CENTER_HATCH_DIMENSIONS={length:4.23,width:1.78,height:1.52,axles:[-1.28,1.26],track:1.49};
 export const vehicleType=(van,taxi)=>taxi?2:van?1:0;
 export const CRASH_RECOVERY=.94,CRASH_STOP=3.8;
 export const CAR_BREAK_HITS=3,INCIDENT_TIME=23,PUNCH_BRAKE=1.65;
@@ -376,7 +390,7 @@ export function crashView(p,time,motion){
 const PERSON_RADIUS=.33,PLAYER_RADIUS=.28,CONTACT_GAP=.012;
 const RESPONSE_VANS={fire:{length:5.52,width:2.04},ambulance:{length:5.46,width:1.98},riot:{length:5.27,width:1.95}};
 const vehicleShape=actor=>{
- const {length,width}=actor.dimensions??RESPONSE_VANS[actor.role]??VEHICLE_DIMENSIONS[vehicleType(actor.van,actor.taxi)];
+ const {length,width}=actor.dimensions??RESPONSE_VANS[actor.role]??(actor.centerHatch?CENTER_HATCH_DIMENSIONS:VEHICLE_DIMENSIONS[vehicleType(actor.van,actor.taxi)]);
  return {w:(actor.axis==='ns'?width:length)*.5,h:(actor.axis==='ns'?length:width)*.5,r:0};
 };
 const personShape=o=>{
@@ -650,6 +664,11 @@ export function pedestrianRig(o,index,motion,recoil,pose){
   if(pose?.time===undefined)return RIG_NEUTRAL;
   const t=pose.time*.97+index*.87,wave=pose.gathered&&(index%4===1||index%4===2);
   const arms=medic?push:wave?[-.90+.14*Math.sin(t*2.4),-.14,-.97,-.35]:RIG_ZERO;
+  if(o.centerLook&&!pose?.gathered){
+   const t=pose.time*.9+o.centerLook,shift=Math.sin(t)*.014;
+   return {legs:[-.032,.035,.040,.015],arms:o.centerLook===1?[-.18,-.43,-.35,-1.08]:[.047,-.16,-.42,-.23],
+    offset:-.009,lean:shift,torso:[.03,shift,.008*Math.sin(t*1.34),.10*Math.sin(t*.63)]};
+  }
   return {legs:RIG_ZERO,arms,offset:0,lean:0,torso:[0,Math.cos(t)*.013,.006*Math.sin(t*1.35),.036*Math.sin(t*.61)]};
  }
  const pace=clamp(((o.speed??1.44)-1.0)/1.2,0,1),cycle=1.00+.23*pace+.034*(index%5);
@@ -663,9 +682,10 @@ export function pedestrianRig(o,index,motion,recoil,pose){
  const left=solveLeg(root-l.lift,l.z),right=solveLeg(root-r.lift,r.z);
  const arm=Math.cos(turn-.10)*(.20+pace*.14)*blend,flex=.14+.07*pace;
  const reserved=index%8===1||index%8===6,amp=reserved?.62:1;
+ const hands=o.centerLook===1?[-.025,-.35,-.16,-.93]:o.centerLook===2?[.024,-.09,-.13,-.28]:null;
  const twist=Math.sin(turn+.14)*(.055+pace*.020)*blend,roll=Math.sin(turn-.5)*.034*blend;
  return {legs:[left[0],right[0],left[1],right[1]],ankles:[l.angle,r.angle],
-  arms:medic?push:[arm*amp-.037*blend,-arm*amp-.037*blend,-flex*blend-Math.max(0,-arm)*.51,-flex*blend-Math.max(0,arm)*.51],
+  arms:medic?push:hands?[hands[0]+arm*.84,hands[1]-arm*(o.centerLook===1?.20:.64),hands[2]-flex,hands[3]+arm*.24]:[arm*amp-.037*blend,-arm*amp-.037*blend,-flex*blend-Math.max(0,-arm)*.51,-flex*blend-Math.max(0,arm)*.51],
   offset:(root-length)*blend,lean:0,torso:[twist,roll,Math.cos(turn*2)*.0065*blend,-twist*.62],
   feet:[l,r]};
 }
@@ -807,7 +827,7 @@ export function resolveSwing(p,s){
   target.speed=0;p.carStrike={at:s.time,hits,car:target};
   if(hits===CAR_BREAK_HITS){
    if(target.role)target.wreck={...point.pose,stopped:true,wrecked:true};
-   closeLane(s,target,point.pose);reportOffense(s,p,target,target.role?3:2);
+   if(!target.centerHatch)closeLane(s,target,point.pose);reportOffense(s,p,target,target.role?3:2);
    if(!target.role){
     // An impact can escalate into a fire without recalling the original crowd.
     const existing=s.incidents?.find(i=>i.car===target&&i.kind==='crash');

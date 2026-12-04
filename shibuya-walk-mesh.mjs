@@ -1,4 +1,4 @@
-import {DISTRICT,MAP,ROADS,PLAZAS,ELECTION_STAND,PEDESTRIAN_LOOKS,VEHICLE_DIMENSIONS,vehicleType,seeded,terrain} from './shibuya-walk-world.mjs';
+import {DISTRICT,MAP,ROADS,PLAZAS,ELECTION_STAND,PEDESTRIAN_LOOKS,VEHICLE_DIMENSIONS,CENTER_HATCH_DIMENSIONS,vehicleType,seeded,terrain} from './shibuya-walk-world.mjs';
 import {BILLBOARD_BUILDING,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
 
 const AT=8,PIX=128,STRIDE=13,SAMPLING=2;
@@ -338,6 +338,44 @@ export function addPhotographicSurfaces(atlas,onReady){
  };
  im.src='/shibuya/street-surfaces.webp';
 }
+export const PILOT_ATLAS_WIDTH=1024,PILOT_ATLAS_HEIGHT=512;
+export function makePilotAtlas(doc,standard){
+ const c=doc.createElement('canvas');c.width=PILOT_ATLAS_WIDTH;c.height=PILOT_ATLAS_HEIGHT;
+ const g=c.getContext('2d'),size=PIX*SAMPLING;
+ // Synchronous illustrated fallback, even if the photo-like texture doesn't load.
+ [42,43,45,10,12,50].forEach((tile,i)=>{
+  g.drawImage(standard,tile%AT*size,Math.floor(tile/AT)*size,size,size,(i%4)*size,Math.floor(i/4)*size,size,size);
+ });
+ const signs=[
+  ['月見拉麺','中華そば  TSUKIMI RAMEN','#8c382d','#f6ddbb'],
+  ['音盤堂','RECORDS  /  USED VINYL','#252534','#edecd9'],
+  ['灯珈琲','AKARI  COFFEE','#d2c4a5','#2d3a39']
+ ];
+ for(const [i,[name,sub,paper,ink]] of signs.entries()){
+  const x=(i<2?2:3)*size,y=size+(i%2)*size*.5;
+  g.fillStyle=paper;g.fillRect(x,y,size,size*.5);
+  g.fillStyle=ink;g.fillRect(x+8,y+9,size-16,1);g.fillRect(x+8,y+118,size-16,1);
+  g.textAlign='center';g.textBaseline='middle';
+  g.font='800 53px system-ui, sans-serif';g.fillText(name,x+128,y+47,235);
+  g.font='700 16px system-ui, sans-serif';g.fillText(sub,x+128,y+95,232);
+ }
+ return c;
+}
+export function addPilotSurfaces(atlas,onReady){
+ const ImageCtor=atlas.ownerDocument?.defaultView?.Image;
+ if(!ImageCtor)return;
+ const im=new ImageCtor();im.decoding='async';
+ im.onload=()=>{
+  if(im.naturalWidth!==PILOT_ATLAS_WIDTH||im.naturalHeight!==PILOT_ATLAS_HEIGHT)return;
+  const g=atlas.getContext('2d');
+  for(let i=0;i<6;i++){
+   const x=i%4*256,y=Math.floor(i/4)*256;
+   g.drawImage(im,x,y,256,256,x,y,256,256);
+  }
+  onReady();
+ };
+ im.src='/shibuya/center-pilot.webp';
+}
 export class Mesh{
  constructor(){this.data=[]}
  quad(a,b,c,d,hex,{shade=1,tile=0,em=0,kind=0,normals,uv:coords}={}){
@@ -463,9 +501,139 @@ const volumeOn=(m,f,start,y,w,h,push,depth,c,opts)=>{
  if(zSide)m.box(x-length*.5+start,y,z+o,w,h,depth,c,opts);
  else m.box(x+o,y,z-length*.5+start,depth,h,w,c,opts);
 };
+// These three buildings keep their original footprints and height. Their
+// first floors are rebuilt as physical, recessed rooms framed by the street.
+const PILOT_FRONTS=new Map([
+ [158,{side:'south',rooms:[0,1],signs:[29,25],skin:3,mullion:'#382d2c',trim:'#5e5149',depth:1.45}],
+ [161,{side:'south',rooms:[2,5],signs:[24,null],skin:4,mullion:'#333a3d',trim:'#696b67',depth:1.30}],
+ [20,{side:'north',rooms:[1,2],signs:[25,24],skin:3,mullion:'#3a3936',trim:'#645d51',depth:1.20}],
+]);
+export function centerPilotFacade(b,f){
+ const d=PILOT_FRONTS.get(b.seed);
+ return d&&d.side===f.id&&Math.abs(f.x+99)<12&&f.road==='center'?d:null;
+}
+function pilotFront(m,b,f,d){
+ const {length}=f,y=b.base,bar=d.mullion,trim=d.trim;
+ const box=(u,Y,w,h,reach,depth,c,opts)=>volumeOn(m,f,u,y+Y,w,h,reach,depth,c,opts);
+ const photo=(u,Y,w,h,tile,push,em=0,kind=16,c='#ffffff')=>paintOn(m,f,u,y+Y,w,h,tile,em,kind,push,c);
+ const slate='#4f504d',hi='#ada399';
+ const baseW=(length-.93)*.5;
+ const V=(u,Y,p)=>[f.x-length*.5+u,y+Y,f.z+f.sign*p];
+ const slab=(u,Y,w,back,front,c,opts={})=>
+  m.quad(V(u,Y,front),V(u+w,Y,front),V(u+w,Y,back),V(u,Y,back),c,{...opts,normals:[[0,1,0]]});
+ const returnWall=(u,Y,h,back,fore,normal,c,opts={})=>
+  m.quad(V(u,Y+h,fore),V(u,Y+h,back),V(u,Y,back),V(u,Y,fore),c,{...opts,normals:[[normal,0,0]]});
+ for(let i=0;i<2;i++){
+  const u=.29+i*(baseW+.33),shutter=d.rooms[i]===5;
+  // Dark reveals and real floor/side geometry create parallax behind mullions.
+  const back=shutter?-.23:-d.depth,face=shutter?-.205:-.31;
+  returnWall(u,.14,2.88,back,0,1,trim,{kind:16,tile:d.skin,em:.08});
+  returnWall(u+baseW,.14,2.88,back,0,-1,trim,{kind:16,tile:d.skin,em:.09});
+  slab(u,.125,baseW,back,.08,'#6d6058',{kind:16,tile:4,em:.07});
+  slab(u,3.04,baseW,back,.14,'#403a37',{em:.13,normals:[[0,-1,0]]});
+  photo(u,.14,baseW,2.88,d.rooms[i],back,shutter?.07:.78,shutter?16:15,shutter?'#9da5a4':'#f0e4d4');
+  box(u,.13,baseW,.10,-.14,.27,slate,{kind:5});
+  box(u,2.865,baseW,.10,face,.075,bar,{kind:5});
+  if(shutter){
+   box(u+.018,2.78,baseW-.04,.27,-.24,.31,'#52585b',{kind:5,em:.14});
+   box(u+.12,.23,baseW-.24,.08,-.174,.047,'#343937');
+   box(u+baseW*.47,.37,.18,.058,-.155,.05,'#949b92',{kind:5});
+  }else{
+   const panes=d.rooms[i]===0?3:4;
+   for(let q=0;q<=panes;q++)box(u+q*(baseW-.045)/panes,.19,.046,2.66,face,.060,bar,{kind:5,em:.06});
+   box(u,.72,baseW,.054,face,.057,bar,{kind:5});
+   box(u,2.30,baseW,.05,face,.043,bar,{kind:5});
+   box(u+baseW*.72,1.02,.021,.26,face+.056,.064,hi,{kind:5,em:.32});
+   const inset=d.rooms[i]===0?.84:1.04;
+   box(u+.22,.69,baseW*.34,.071,-inset,.23,d.rooms[i]===1?'#6d4f3d':'#715746',{kind:5,em:.08});
+   box(u+.24,.18,.048,.53,-inset,.048,bar,{em:.15});
+   for(let l=0;l<2;l++)box(u+baseW*(.18+.47*l),2.63,.32,.025,-.87,.27,'#ffe6c6',{kind:8,em:1.26});
+   photo(u+.18,1.39,.22,.28,d.signs[i],face+.06,.40,0,'#cfcbba');
+  }
+  if(d.signs[i]!=null){
+   const span=baseW*(d.rooms[i]===0?.83:.74),du=(baseW-span)*.5;
+   box(u+du-.06,3.06,span+.12,.80,.025,.20,bar,{em:.21});
+   const ending=d.rooms[i],startV=ending===1?.52:.026,endV=ending===1?.968:.481;
+   const label=[V(u+du,3.79,.234),V(u+du+span,3.79,.234),V(u+du+span,3.11,.234),V(u+du,3.11,.234)];
+   const oriented=f.sign>0?[label[1],label[0],label[3],label[2]]:label;
+   m.quad(...oriented,'#f2eee6',{tile:ending===2?7:6,em:.41,kind:17,normals:[[0,0,f.sign]],
+    uv:[[.02,startV],[.98,startV],[.98,endV],[.02,endV]]});
+   box(u+.12,2.99,baseW-.24,.028,.095,.055,'#eeb893',{em:.93,kind:8});
+   if(d.rooms[i]===0){
+    // Irregular hanging noren: separate fabric panels, not text on a full wall.
+    for(let n=0;n<5;n++){
+     const a=u+.59+n*.59,h=.44+.055*Math.sin(n*2);
+     box(a,2.81-h,.552,h,.015,.027,n===2?'#733c30':'#3d4551',{em:.14});
+    }
+    box(u+.57,2.82,2.97,.043,.018,.041,'#80706c',{kind:5});
+   }else if(d.rooms[i]===1){
+    box(u+.27,2.795,baseW-.54,.11,.04,.49,'#343536',{em:.14});
+    box(u+.40,2.793,baseW-.80,.024,.42,.070,'#e9c7a2',{kind:8,em:.97});
+   }
+  }
+ }
+ for(const [x,w] of [[0,.29],[.29+baseW,.33],[length-.31,.31]]){
+  box(x,0,w,3.10,-.23,.29,trim,{em:.18});
+  photo(x+.013,.22,w-.026,2.67,d.skin,.069,.11,16,'#ab9f93');
+ }
+ // Facade seam, building entry thresholds and the developer's wayfinding stripe.
+ box(0,3.88,length,.16,0,.28,bar,{em:.19,kind:5});
+ const z=f.sign<0?f.z-2.55:f.z+.08;
+ for(let i=0;i<Math.ceil(length/1.25);i++){
+  const w=Math.min(1.25,length-i*1.25);
+  const x=f.x-length*.5+i*1.25;
+  m.ground(x,z,w,2.47,'#777773',{tile:4,kind:16,em:.17},.094);
+  m.ground(x,z+(f.sign>0?2.41:0),w,.047,'#342f2c',{em:.1},.102);
+ }
+}
+function pilotUpper(m,b,f,d){
+ const {length}=f,top=b.base+b.h,base=b.base,concrete=d.skin===4;
+ const ground=base+3.90,step=(top-ground)/Math.max(1,Math.round((top-ground)/3.08));
+ const rows=Math.max(1,Math.round((top-ground)/3.08)),cols=concrete?3:b.seed===158?4:3,span=length/cols;
+ const tone=concrete?'#a6a598':'#a48576',stone=concrete?'#9a9c91':'#5c4e47',trim=concrete?'#595d56':'#4d4b46';
+ for(let j=0;j<rows;j++){
+  const y=ground+j*step;
+  for(let k=0;k<cols;k++){
+   const x=k*span;
+   paintOn(m,f,x+.003,y+.001,span-.006,step-.003,d.skin,.075,16,.028,tone);
+   const k0=(j*5+k*7+b.seed)%13;
+   const edge=concrete?.33:b.seed===158?.49:.40,w=span-edge*2,bottom=y+.51,H=step*.54;
+   const back=k0<5?'#b7a88c':k0<9?'#4a5966':'#353c40';
+   // Each opening has a reveal, a glazing plane, a sill and metal sections.
+   paintOn(m,f,x+edge-.088,bottom-.09,w+.176,H+.18,0,.07,0,.144,trim);
+   paintOn(m,f,x+edge,bottom,w,H,47,k0<5?.45:.18,14,.161,back);
+   const sill=x+edge-.061,lip=w+.122;
+   paintOn(m,f,sill,bottom-.12,lip,.10,0,.14,5,.31,stone);
+   const X=f.x-length*.5+sill,Y=bottom-.02,Z=f.z+f.sign*.12,ZZ=f.z+f.sign*.31;
+   m.quad([X,Y,Z],[X+lip,Y,Z],[X+lip,Y,ZZ],[X,Y,ZZ],stone,{em:.14,kind:5,normals:[[0,1,0]]});
+   paintOn(m,f,x+edge+w*.515,bottom,.037,H,0,.10,5,.177,trim);
+   if(!concrete||k0%2===0)paintOn(m,f,x+edge,bottom+H*.61,w,.029,0,.14,5,.176,trim);
+   if(k0===9&&w>1.05&&j<5){
+    volumeOn(m,f,x+edge-.081,bottom-.052,.72,.34,.16,.23,'#a6a494',{em:.09});
+    paintOn(m,f,x+edge+.01,bottom-.001,.54,.24,50,.12,0,.394,'#aaafa4');
+   }
+  }
+  // The taller south building gets a weathered outer slab joint at each level.
+  if(concrete||j%2===0)paintOn(m,f,0,y+.095,length,.065,0,.11,0,.056,stone);
+ }
+ for(const x of [.187,length-.26]){
+  volumeOn(m,f,x,ground-.11,.062,top-ground+.07,.129,.057,concrete?'#474d4c':'#736962',{kind:5,em:.08});
+  if(rows>2)volumeOn(m,f,x-.022,ground+1.84,.11,.061,.11,.12,'#65645a',{kind:5});
+ }
+ paintOn(m,f,0,top-.22,length,.195,0,.18,0,.046,stone);
+}
 function geometry(m,b,distant=false){
  const {x,z,w,d,h,base}=b,seed=b.seed??0,tiles=CLADDING[b.texture??0],glass=1+b.facade;
- m.box(x,base-5,z,w,h+5,d,distant?'#506077':tiles[0],{em:.08});
+ const faces=distant?[]:urbanFacadePlan(b);
+ const front=faces.find(f=>centerPilotFacade(b,f));
+ if(front){
+  // Keep the facade cavity free; the rest of the building still occludes.
+  const cut=1.60,lowerZ=front.sign<0?z+cut:z;
+  m.box(x,base+3.045,z,w,h-3.045,d,tiles[0],{em:.08});
+  m.box(x,base-5,lowerZ,w,8.048,d-cut,tiles[0],{em:.09});
+  m.box(x,base-5,z,.068,8.048,d,tiles[0],{em:.09});
+  m.box(x+w-.068,base-5,z,.068,8.048,d,tiles[0],{em:.09});
+ }else m.box(x,base-5,z,w,h+5,d,distant?'#506077':tiles[0],{em:.08});
  if(distant){
   // Tiled floors on skyline masses keep their scale as the player leaves centre.
   const floors=Math.ceil(h/14);
@@ -487,7 +655,9 @@ function geometry(m,b,distant=false){
   if(h>19)m.box(x+w*.37,top+.48,z+d*.32,.065,2.15,.065,'#979d9b',{kind:5});
  }
  const floorBase=base+3.58,upper=h-3.58;
- for(const f of urbanFacadePlan(b)){
+ for(const f of faces){
+  const pilot=centerPilotFacade(b,f);
+  if(pilot){pilotUpper(m,b,f,pilot);pilotFront(m,b,f,pilot);continue}
   const {length,bays,style}=f;
   const panel=Math.max(1,Math.round(length/(style===1?8.2:10.5))),rows=Math.max(1,Math.round(upper/(style===3?10.8:12.3)));
   const width=length/panel,step=upper/rows,trim=tiles[1],inside=tiles[2];
@@ -562,9 +732,12 @@ function geometry(m,b,distant=false){
  }
 }
 
-export const facadeLamps=DISTRICT.buildings.flatMap(b=>urbanFacadePlan(b).filter(f=>f.road).map(f=>{
+export const facadeLamps=DISTRICT.buildings.flatMap(b=>urbanFacadePlan(b).filter(f=>f.road).flatMap(f=>{
+ const pilot=centerPilotFacade(b,f);
+ if(pilot)return pilot.rooms.flatMap((room,i)=>room===5?[]:[{...f,x:f.x+(i===0?-1:1)*f.length*.25,
+  y:b.base+2.02,tile:pilot.signs[i],tint:rgb(room===0?'#f5ad67':'#e2c3a0'),strength:.69}]);
  const tint=COLORS[(f.tile-20+(f.road==='inok'?2:0))%COLORS.length];
- return {...f,y:b.base+2.05,tint:rgb(tint),strength:f.road==='center'?.75:.52};
+ return [{...f,y:b.base+2.05,tint:rgb(tint),strength:f.road==='center'?.75:.52}];
 }));
 export function nearbyFacadeLamps(p,limit=4){
  const out=[];
@@ -781,6 +954,11 @@ const LOOKS=[
  {cut:'knit',top:'#9a8875',inner:'#d2c6af',pants:'#797868',shoe:'#574f45',trim:'#b5a598',skin:'#bd917a',hair:'#696361',hairline:'wave',build:1.01,bottom:.89},
  {cut:'cardigan',top:'#809485',inner:'#d4b0a2',pants:'#56565b',shoe:'#bcb6ae',trim:'#aebdaa',skin:'#e2b3a1',hair:'#5a423b',hairline:'bob',build:.89,bottom:.91},
 ];
+const CENTER_LOOKS=[
+ {cut:'trench',top:'#796b5c',inner:'#d9c0a0',pants:'#35363b',shoe:'#494742',trim:'#9e8c74',skin:'#d3ae99',hair:'#393131',hairline:'bob',build:.83,bottom:.59,fiber:54,shoulder:.93,leg:.83},
+ {cut:'denim',top:'#334552',inner:'#adafaa',pants:'#4a4a45',shoe:'#5b5450',trim:'#697477',skin:'#b68470',hair:'#3b3530',hairline:'crop',build:1.05,bottom:.84,fiber:53,shoulder:1.05,leg:1.12}
+];
+export const centerPedestrianMesh=(level,look)=>pedestrianMesh(level,look===1?3:4,null,CENTER_LOOKS[look-1]);
 const FIBER={coat:56,suit:54,hoodie:54,trench:54,denim:53,puffer:55,knit:54,cardigan:54};
 
 // Rings with a continuous cloth surface. All vertices on a limb carry the
@@ -916,15 +1094,15 @@ function head(m,l,detail,j,medium=false){
   ribbon(m,G(1.533,.116),G(1.533,.118),.002,'#4e5057');
  }
 }
-export function pedestrianMesh(level=true,style=0,uniform=null){
- const close=level===true,medium=level==='mid',m=new Mesh(),j=style%PEDESTRIAN_LOOKS,l=uniform??LOOKS[j],b=l.build;
+export function pedestrianMesh(level=true,style=0,uniform=null,center=null){
+ const close=level===true,medium=level==='mid',m=new Mesh(),j=style%PEDESTRIAN_LOOKS,l=center??uniform??LOOKS[j],b=l.build;
  const n=close?18:medium?10:6,legKind=.403,shoeKind=.415,armKind=.38;
  const wr=l.fiber??FIBER[l.cut],opts={tile:close?wr:0,em:.22,grain:close?.032:0,style:j,detail:close};
  const strip=(rings,sides,c,o={})=>tailored(m,rings,sides,c,{...opts,...o});
  const shape=(x,y,z,rx,ry,rz,c,o={})=>oval(m,x,y,z,rx,ry,rz,c,{sides:close?10:medium?7:5,rows:close?5:3,em:.18,kind:.31,...o});
  const torso=[
   [l.bottom,.193*b,.121,0,-.004],[l.bottom+.034,.208*b,.137],[.870,.192*b,.142],[.981,.175*b,.135],
-  [1.075,.198*b,.147],[1.151,.233*b,.141],[1.231,.214*b,.123],[1.279,.154*b,.105],[1.342,.076,.072,0,.004],
+  [1.075,.198*b,.147],[1.151,.233*b*(l.shoulder??1),.141],[1.231,.214*b*(l.shoulder??1),.123],[1.279,.154*b,.105],[1.342,.076,.072,0,.004],
  ].filter((v,i,a)=>!i||v[0]>a[i-1][0]+.008);
  strip(close||medium?torso:torso.filter((_,i,a)=>i%2===0||i===a.length-1),n,l.top);
  strip([[1.284,.068,.055],[1.346,.067,.058,0,-.008],[1.382,.061,.058,0,-.001],[1.434,.046,.051,0,.011]],close?14:medium?8:5,l.skin,{tile:close?57:0,em:.20,grain:0,kind:.34});
@@ -951,7 +1129,8 @@ export function pedestrianMesh(level=true,style=0,uniform=null){
    [.492,.073+wide,.079,L(.108*b),.011],[.578,.078+wide,.087,L(.107*b),.002],
    [.699,.087+wide,.103,L(.108*b),-.010],[.850,Math.min(.101,.102*b),.118,L(.110*b),-.008],
   ];
-  strip(close||medium?leg:leg.filter((_,i,a)=>i%2===0||i===a.length-1),close?15:medium?9:6,l.pants,{kind:legKind,tile:close?53:0,grain:close?.043:0});
+  const cutLeg=center?leg.map(([y,x,z,...a])=>[y,x*l.leg,z,...a]):leg;
+  strip(close||medium?cutLeg:cutLeg.filter((_,i,a)=>i%2===0||i===a.length-1),close?15:medium?9:6,l.pants,{kind:legKind,tile:close?53:0,grain:close?.043:0});
   const shoe=[
    [.020,.077,.122,L(.106*b),.047],[.047,.077,.125,L(.106*b),.049],[.075,.071,.119,L(.106*b),.046],
    [.119,.059,.086,L(.106*b),.018],[.151,.053,.059,L(.106*b),-.012],[.161,.043,.051,L(.106*b),-.012],
@@ -1039,6 +1218,14 @@ const CAR_SECTIONS=[
   cab:{base:[-2.09,1.16],roof:[-1.83,.53],feet:[.763,.744],eaves:[.692,.645],crown:.034,pillar:[.48,.53],rake:.074},
   doors:[-.67,-.035,.505],handles:[-.49,.09]},
 ];
+const CENTER_HATCH={
+ body:[
+  [-1,.772,.29,.823,.027],[-.98,.836,.26,.869,.032],[-.93,.890,.23,.909,.035],
+  [-.72,.910,.224,.911,.037],[-.46,.902,.223,.878,.027],[-.05,.897,.222,.826,.033],
+  [.42,.899,.226,.787,.053],[.72,.911,.243,.775,.059],[.94,.878,.261,.710,.047],[1,.777,.299,.675,.029]],
+ cab:{base:[-1.98,1.015],roof:[-1.492,.29],feet:[.755,.79],eaves:[.637,.651],crown:.042,pillar:[.523,.57],rake:.071},
+ doors:[-.62,-.08,.387],handles:[-.42,.095]
+};
 const COAT_PAINT={kind:5,em:.08}, WINDOW={kind:6,tile:47,em:.09}, ALLOY={kind:5.23,em:.10};
 const WHEEL_CENTER=.319;
 export const CAR_RIDE_HEIGHT=.055;
@@ -1136,14 +1323,14 @@ function roundedWheel(m,x,z,s,close){
   m.quad(...path,'#919ca8',{...ALLOY,normals:[[s,0,0]]});
  }
 }
-function carBody(van,close,taxi,hazards){
- const m=new Mesh(),type=vehicleType(van,taxi),v=CAR_SECTIONS[type],dimensions=VEHICLE_DIMENSIONS[type];
+function carBody(van,close,taxi,hazards,hatch=false){
+ const m=new Mesh(),type=vehicleType(van,taxi),v=hatch?CENTER_HATCH:CAR_SECTIONS[type],dimensions=hatch?CENTER_HATCH_DIMENSIONS:VEHICLE_DIMENSIONS[type];
  const Z=dimensions.length*.5,paint='#edeae5',curve=autoCurve(v.body),archRadius=.406;
  const wheelT=dimensions.axles.map(z=>z/Z);
  const special=v.body.map(k=>k[0]);
  for(const z of wheelT)for(const a of (close?[-1,-.97,-.88,-.7,-.46,0,.46,.7,.88,.97,1]:[-1,-.86,-.55,0,.55,.86,1]))special.push(z+a*archRadius/Z);
  const shellZ=sampleGrid(-1,1,close?31:9,special),ss=sampleGrid(0,1,close?5:3,[.18,.86]);
- const bodyCoat={...COAT_PAINT,c:paint};
+ const bodyCoat={...COAT_PAINT,...(hatch?{kind:5.075,em:.067}:{}),c:paint};
  const wrap=(z,u)=>z*Z-Math.sign(z)*.124*Math.abs(z)**7*Math.abs(u)**3;
  const shoulderNormal=(z,s)=>unit(s*.80,.60,z**7*.39);
  const apron=(z,s,ev)=>{
@@ -1312,7 +1499,7 @@ function carBody(van,close,taxi,hazards){
  if(close){
   for(const h of (van?[.30,.39,.48,.57]:[.27,.35,.43]))panel(1,h,h+.017,.60-h*.08,.60-h*.08,'#65727b',ALLOY,.039);
   panel(-1,.752,.773,.44,.44,'#81868b',ALLOY,.032); // Trunk release trim
-  if(!van&&!taxi){
+  if(!van&&!taxi&&!hatch){
    const ts=sampleGrid(-.76,.76,14);
    for(let i=1;i<ts.length;i++){
     const line=(t,offset)=>{const p=top(-.947+offset+.018*t*t,t);p[1]+=.009;return p};
@@ -1336,6 +1523,12 @@ function carBody(van,close,taxi,hazards){
     {tile:59,em:.37,normals:[[0,0,d]],uv:[[0,0],[1,0],[1,.38],[0,.38]]});
   }
  }
+ if(hatch){
+  // Short overhang and a roof spoiler separate the hatch from the sedan.
+  m.box(-.587,roofEnd-.018,-1.64,1.174,.055,.22,paint,{...bodyCoat});
+  m.box(-.405,roofEnd-.021,-1.654,.81,.019,.021,'#ad5154',{kind:8,em:.81});
+  m.box(-.541,.325,-Z+.03,.088,.061,.061,'#65676a',{kind:5.23});
+ }
  if(taxi){
   const lamp=roofEnd+cab.crown;
   oval(m,0,lamp+.035,-.10,.210,.072,.112,'#fff2b9',{rows:6,sides:16,kind:8,em:1.85});
@@ -1346,6 +1539,7 @@ function carBody(van,close,taxi,hazards){
  }
  return m;
 }
+export const centerHatchMesh=(close,hazards=false)=>carBody(false,close,false,hazards,true);
 export const carMesh=(van=false,close=true,taxi=false)=>carBody(van,close,taxi,false);
 export function promoTruckMesh(close=true){
  const m=carMesh(true,close),d=m.data;
@@ -1369,13 +1563,13 @@ export function promoTruckMesh(close=true){
  return m;
 }
 export const carHazardMesh=(van,taxi)=>carBody(van,false,taxi,true);
-export function damagedCarMesh(source,van,level,taxi=false,cargo=false){
- const m=new Mesh(),data=m.data=source.slice(),length=VEHICLE_DIMENSIONS[vehicleType(van,taxi)].length*.5,force=level/3;
+export function damagedCarMesh(source,van,level,taxi=false,cargo=false,hatch=false){
+ const m=new Mesh(),data=m.data=source.slice(),length=(hatch?CENTER_HATCH_DIMENSIONS:VEHICLE_DIMENSIONS[vehicleType(van,taxi)]).length*.5,force=level/3;
  for(let i=0;i<data.length;i+=VERTEX_FLOATS){
   const x=data[i],y=data[i+1],z=data[i+2],kind=data[i+9];
   const end=Math.max(0,(Math.abs(z)/length-.48)/.52),fold=.5+.5*Math.cos(z*10+x*17);
   const chest=Math.max(0,1-Math.abs(y-.62)*2.65),door=Math.max(0,1-Math.abs(z+.22)*1.18)*chest;
-  const paint=kind===5||kind===5.42||kind===8||kind===5.23;
+  const paint=kind===5||kind===5.075||kind===5.42||kind===8||kind===5.23;
   if(paint&&y>.35){
    const outer=Math.min(1,Math.abs(x)/.83);
    data[i]=x*(1-force*(door*.10+end*chest*.035)*(.70+fold*.30));
