@@ -163,13 +163,60 @@ footer.site-version-footer{display:block;width:min(calc(100% - 2 * var(--desk-gu
  html[data-theme]:not([data-fixed-theme]) body:not(:has(#main)){background-image:linear-gradient(color-mix(in srgb,var(--bg) 97%,transparent),var(--bg) 28rem),var(--home-motif)}
 }
 
+
+/* Launchpad navigation: every category opens directly to its destinations. */
+html{--desk-nav-height:68px}
+#siteHeader{box-shadow:0 1px 0 var(--line),0 6px 20px #00000008}
+#siteHeader .site-nav{width:min(calc(100% - 2 * var(--desk-gutter)),1280px);min-height:67px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px}
+#siteHeader .site-brand{gap:9px;font-size:19px;letter-spacing:-.04em}
+#siteHeader .site-mark{width:30px;height:30px;display:grid;place-items:center;border:1px solid currentColor;border-radius:7px}
+#siteHeader .site-mark svg{width:22px;height:22px}
+#siteHeader .site-categories{gap:2px}
+#siteHeader .site-tab{min-height:46px;padding-inline:14px;font-size:14px}
+#siteHeader .site-tab::before{inset-inline:14px;bottom:5px}
+#siteHeader #themeButton{border:1px solid currentColor;border-radius:999px;min-height:40px;padding:0 13px}
+#siteHeader .site-menu-list{min-width:220px;inset-inline-start:0;inset-inline-end:auto;padding:7px 10px;border-radius:10px;max-height:calc(100dvh - 85px);overflow:auto}
+#siteHeader .site-menu:last-child .site-menu-list{inset-inline-start:auto;inset-inline-end:0}
+#siteHeader .site-menu-list a{padding:5px 8px;min-height:44px;line-height:1.45}
+#siteHeader .site-menu-list a:is(:hover,[aria-current=page]){background:var(--card);border-radius:4px;color:var(--ink)}
+html[data-theme="american"] #siteHeader .site-menu-list{background:#16344f;color:#fff8e6;border-color:#ffffff45}
+html[data-theme="american"] #siteHeader .site-menu-list a:is(:hover,[aria-current=page]){background:#24465e;color:#fff8e6}
+@media(max-width:820px){
+ html{--desk-nav-height:96px}
+ #siteHeader .site-nav{grid-template-columns:minmax(0,1fr) auto;gap:0;min-height:0}
+ #siteHeader .site-brand{font-size:17px;min-height:50px}
+ #siteHeader .site-mark{width:27px;height:27px}
+ #siteHeader #themeButton{grid-column:2;min-height:36px}
+ #siteHeader .site-categories{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:1.35fr .8fr 1fr .8fr;gap:2px}
+ #siteHeader .site-tab{width:100%;min-height:45px;font-size:clamp(12px,3.4vw,14px);padding-inline:2px;gap:4px}
+ #siteHeader .site-tab::before{inset-inline:5px}
+ #siteHeader .site-menu{position:static}
+ #siteHeader .site-menu-list,#siteHeader .site-menu:last-child .site-menu-list{inset:100% var(--desk-gutter) auto;inline-size:auto;min-inline-size:0;max-inline-size:none;max-height:calc(100dvh - 110px)}
+}
 </style>
 <header id="siteHeader">
  <nav class="site-nav" aria-label="メインナビゲーション">
-  <a class="site-brand" href="/" aria-label="Mentor Desk ホーム"><span class="site-name">Mentor Desk</span></a>
+  <a class="site-brand" href="/" aria-label="Mentor Desk ホーム"><span class="site-mark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M5 21V7l9 8 9-8v14M5 21h18" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg></span><span class="site-name">Mentor Desk</span></a>
   <div class="site-categories">
-   <a class="site-tab" href="/simulators" id="simulatorTab">シミュレータ</a>
-   <a class="site-tab" href="/aquarium" id="observationTab">観察</a>
+   <details class="site-menu" name="mentor-desk-categories" id="simulatorMenu">
+    <summary class="site-tab" id="simulatorTab">シミュレータ</summary>
+    <ul class="site-menu-list">
+     <li><a href="/simulators">シミュレータ一覧</a></li>
+     <li><a href="/bayshore">首都高ナイトドライブ</a></li>
+     <li><a href="/train">電車運転</a></li>
+     <li><a href="/flight">東京ナイトフライト</a></li>
+     <li><a href="/simulators/others">その他のシミュレータ</a></li>
+    </ul>
+   </details>
+   <details class="site-menu" name="mentor-desk-categories" id="observationMenu">
+    <summary class="site-tab" id="observationTab">観察</summary>
+    <ul class="site-menu-list">
+     <li><a href="/aquarium">さかなの海</a></li>
+     <li><a href="/savanna">サバンナ</a></li>
+     <li><a href="/shibuya">渋谷スクランブル</a></li>
+     <li><a href="/shibuya/walk">渋谷さんぽ（一人称）</a></li>
+    </ul>
+   </details>
    <details class="site-menu" id="leisureMenu" name="mentor-desk-categories">
     <summary class="site-tab">暇つぶし</summary>
     <ul class="site-menu-list">
@@ -185,6 +232,8 @@ footer.site-version-footer{display:block;width:min(calc(100% - 2 * var(--desk-gu
     <summary class="site-tab">別館</summary>
     <ul class="site-menu-list">
      <li><a href="/cutie">きゅーすとファンルーム</a></li>
+     <li><a href="/nereid/">深海観測所 NEREID</a></li>
+     <li><a href="/aobane/">青羽電鉄</a></li>
      <li><a href="/religion/">月白の祈り舎（架空）</a></li>
     </ul>
    </details>
@@ -217,13 +266,13 @@ else{
   applyTheme(themeOptions[(index+1)%themeOptions.length][0]);
  });
 }
-const cleanPath=location.pathname.replace(/\/$/,'').replace(/\.html$/,'');
-const path=cleanPath==='/index'?'/' : cleanPath||'/';
+const normalizePath=value=>value.replace(/\/$/,'').replace(/\.html$/,'').replace(/\/index$/,'')||'/';
+const path=normalizePath(location.pathname);
 for(const link of header.querySelectorAll('a')){
- if(link.getAttribute('href')===path)link.setAttribute('aria-current','page');
+ if(normalizePath(link.getAttribute('href'))===path)link.setAttribute('aria-current','page');
 }
 if(['/bayshore','/train','/flight','/ferry','/simulators'].includes(path)||path.startsWith('/simulators/'))document.getElementById('simulatorTab').dataset.categoryActive='';
-if(['/shibuya','/shibuya/walk','/savanna'].includes(path))document.getElementById('observationTab').dataset.categoryActive='';
+if(['/aquarium','/shibuya','/shibuya/walk','/savanna'].includes(path))document.getElementById('observationTab').dataset.categoryActive='';
 for(const menu of menus){
  menu.addEventListener('toggle',()=>{
   if(menu.open)for(const other of menus){if(other!==menu)other.open=false;}
