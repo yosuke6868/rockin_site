@@ -1,4 +1,4 @@
-import { CURRENTS, DIRECTIONS, STAGES, neighbor, pointsNeeded, readBests, saveBest, shortestHome, startRun, step } from './crab-maze.mjs';
+import { CURRENTS, DIRECTIONS, STAGES, campaignProgress, readRouteRecords, saveRouteRecord, neighbor, pointsNeeded, readBests, saveBest, shortestHome, startRun, step } from './crab-maze.mjs';
 
 const byId = id => document.getElementById(id);
 const main = byId('crab-main');
@@ -17,6 +17,7 @@ const svgNS = 'http://www.w3.org/2000/svg';
 let storage;
 try { storage = window.localStorage; } catch { /* storage is unavailable */ }
 let bests = readBests(storage);
+let routes = readRouteRecords(storage);
 let stageIndex;
 let stage;
 let run;
@@ -56,9 +57,27 @@ const stageButtons = STAGES.map((entry, index) => {
   });
   return button;
 });
-picker.replaceChildren(...stageButtons);
+picker.replaceChildren(...[false,true].map(expert => {
+  const group = document.createElement('section');
+  const heading = document.createElement('h3');
+  const grid = document.createElement('div');
+  group.className = 'expedition-chapter';
+  group.dataset.expertChapter = String(expert);
+  heading.textContent = expert ? '02 / 深淵の海域' : '01 / 基本の海域';
+  grid.className = 'expedition-stages';
+  grid.append(...stageButtons.filter((_, i) => Boolean(STAGES[i].expert) === expert));
+  group.append(heading, grid);
+  return group;
+}));
 
 function renderStageRecords() {
+  const p = campaignProgress(bests);
+  byId('expedition-cleared').textContent = p.cleared + ' / ' + STAGES.length;
+  byId('expedition-perfect').textContent = p.perfect + ' / ' + STAGES.length;
+  byId('expedition-score').textContent = p.score + ' / ' + p.maximum;
+  const meter = byId('expedition-meter');
+  meter.max = STAGES.length; meter.value = p.cleared;
+  meter.setAttribute('aria-label', '海域クリア数 ' + p.cleared + ' / ' + STAGES.length);
   stageButtons.forEach((button, index) => {
     const entry = STAGES[index];
     const score = bests[entry.id];
@@ -82,7 +101,7 @@ function selectStage(index) {
   main.dataset.expert = String(Boolean(stage.expert));
   undoButton.hidden = Boolean(stage.expert);
   byId('crab-distance-row').hidden = Boolean(stage.expert);
-  byId('stage-number').textContent = stage.expert ? 'EXTRA CHALLENGE' : 'STAGE ' + String(index + 1).padStart(2, '0') + ' / 03';
+  byId('stage-number').textContent = 'STAGE ' + String(index + 1).padStart(2, '0') + ' / ' + String(STAGES.length).padStart(2, '0');
   byId('stage-title').textContent = stage.name;
   byId('stage-level').textContent = stage.level;
   const url = new URL(window.location.href);
@@ -163,6 +182,8 @@ function render() {
   byId('crab-left').textContent = run.left;
   byId('crab-distance').textContent = Number.isFinite(distance) ? distance + ' 歩' : '道なし';
   byId('crab-best').textContent = bests[stage.id] ?? '—';
+  const route = routes[stage.id];
+  byId('crab-best-steps').textContent = route && route.score === bests[stage.id] ? route.steps + ' 歩' : '—';
 
   let message = action;
   if (run.status === 'playing' && !stage.expert) {
@@ -177,7 +198,7 @@ function render() {
 }
 
 function nextRegularStage() {
-  return run.status === 'clear' && STAGES[stageIndex + 1] && !STAGES[stageIndex + 1].expert;
+  return run.status === 'clear' && Boolean(STAGES[stageIndex + 1]);
 }
 
 function renderResult() {
@@ -189,11 +210,11 @@ function renderResult() {
   byId('result-kind').textContent = perfect ? 'PERFECT ROUTE' : personalBest ? 'NEW BEST' : cleared ? 'SAFE AT HOME' : 'HIGH TIDE';
   byId('result-title').textContent = cleared ? '巣穴に帰れた！' : '潮が満ちてきた！';
   byId('result-detail').textContent = cleared
-    ? '持ち帰ったエネルギー ' + run.score + ' ／ この迷路の最高 ' + stage.maximum
+    ? '持ち帰ったエネルギー ' + run.score + ' ／ この迷路の最高 ' + stage.maximum + ' ・使用 ' + (stage.budget - run.left) + ' 歩'
     : pointsNeeded(stage, run) > 0
       ? '帰るには' + stage.target + '点必要。今回の記録は残らないよ。'
       : '巣穴に着かなかったので記録には残らないよ。';
-  resultAction.textContent = nextRegularStage() ? '次の迷路へ' : 'もう一度';
+  resultAction.textContent = nextRegularStage() ? (STAGES[stageIndex + 1].expert ? '次の深淵へ' : '次の迷路へ') : 'もう一度';
 }
 
 function move(direction) {
@@ -217,6 +238,7 @@ function move(direction) {
   run = next;
   if (run.status === 'clear') {
     bests = saveBest(storage, bests, stage, run);
+    routes = saveRouteRecord(storage, routes, stage, run, bests[stage.id]);
     renderStageRecords();
   }
 

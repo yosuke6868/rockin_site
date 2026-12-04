@@ -50,6 +50,8 @@ const stages = [
     '.#.#8#1#c#.#.',
     '.....#...7...',
   ] },
+  {"id":"tidal-switchback","slug":"switchback","label":"逆流","name":"逆流の分岐迷宮","level":"鬼むず","expert":true,"target":39,"budget":36,"note":"潮の向きとワープを組み合わせ、必要点を集めて帰ろう。","rows":["S..5#...a..","##v.#.##.#7","4...#..>...","a##...#.#.#","..6.#.#.b..",".#.#9...##.","...#.#.c..3",".##..#.#.#.","b..8...#c.G"]},
+  {"id":"rock-vault","slug":"vault","label":"岩牢","name":"岩牢の三重潮路","level":"鬼むず","expert":true,"target":42,"budget":36,"note":"岩を押して入口を開き、三組のワープを使ってすべての貝を集めよう。","rows":["S..#..7.a..","##O#.#.##.5","4..>...#...","a#.#.#.#.#.","..6..#..b..",".#.#9...##.","...#.#.c..3",".##..#.#.#.","b..8...#c.G"]},
 ];
 
 export const DIRECTIONS = { up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0] };
@@ -232,4 +234,36 @@ export function saveBest(storage, bests, stage, run) {
   const next = { ...bests, [stage.id]: run.score };
   try { storage?.setItem(BEST_KEY, JSON.stringify(next)); } catch { /* private mode or storage unavailable */ }
   return next;
+}
+
+export const ROUTE_KEY = 'mentor-desk-crab-route-v1';
+function validRoute(stage, r) {
+  return r && Number.isInteger(r.score) && r.score >= stage.target && r.score <= stage.maximum &&
+    Number.isInteger(r.steps) && r.steps >= 1 && r.steps <= stage.budget;
+}
+export function readRouteRecords(storage) {
+  try {
+    const raw = JSON.parse(storage.getItem(ROUTE_KEY));
+    return Object.fromEntries(STAGES.flatMap(s => validRoute(s, raw?.[s.id]) ? [[s.id, raw[s.id]]] : []));
+  } catch { return {}; }
+}
+export function saveRouteRecord(storage, records, stage, run, bestScore) {
+  const candidate = { score: run.score, steps: stage.budget - run.left };
+  if (run.status !== 'clear' || run.score !== bestScore || !validRoute(stage, candidate)) return records;
+  const old = records[stage.id];
+  if (old && (old.score > candidate.score || (old.score === candidate.score && old.steps <= candidate.steps))) return records;
+  const next = { ...records, [stage.id]: candidate };
+  try { storage?.setItem(ROUTE_KEY, JSON.stringify(next)); } catch {}
+  return next;
+}
+export function campaignProgress(bests) {
+  return STAGES.reduce((p, s) => {
+    p.maximum += s.maximum;
+    const score = bests[s.id];
+    if (Number.isInteger(score) && score >= s.target && score <= s.maximum) {
+      p.cleared++; p.score += score;
+      if (score === s.maximum) p.perfect++;
+    }
+    return p;
+  }, {cleared:0,perfect:0,score:0,maximum:0});
 }
