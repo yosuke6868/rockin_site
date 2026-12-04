@@ -69,6 +69,7 @@ button:disabled{opacity:.45;cursor:default}
 .riot-left{left:max(6px,env(safe-area-inset-left))}
 .riot-right{right:max(6px,env(safe-area-inset-right))}
 .riot-rear{bottom:27%;left:50%;transform:translateX(-50%)}
+.riot-ahead{top:28%;left:50%;transform:translateX(-50%)}
 .arcade-strike{position:absolute;z-index:3;right:max(15px,env(safe-area-inset-right));bottom:14px;display:grid;place-content:center;justify-items:center;gap:4px;min-width:65px;min-height:65px;padding:5px;background:#172535e0;border-color:#ffc8899e;border-radius:22px;color:#ffe6c3;font-size:.70rem;font-weight:800;line-height:1.1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .arcade-strike svg{width:23px;height:23px}
 .arcade-strike[data-swing=true]{color:#252031;background:#ffd299}

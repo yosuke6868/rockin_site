@@ -1,6 +1,6 @@
 import {createWalkRenderer} from '/shibuya-walk-render.mjs';
 import {createSoftwareRenderer,walkSoftwareSize} from '/shibuya-walk-software.mjs';
-import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,ELECTION_STAND,carPose,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,riotApproachWarnings,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS,nearbyPatient,playerCanPunch,STREET_STAMINA} from '/shibuya-walk-world.mjs';
+import {MAP,ROADS,PLAZAS,DISTRICT,SIGHTS,ELECTION_STAND,carPose,clamp,yawWrap,newWalker,newTraffic,trafficHold,stepWalkTraffic,phaseOf,seeded,queueSwing,drainSwing,resolveSwing,swingFocus,incidentStatus,emergencyVehicles,policeVisibilityWarnings,SWING_TIME,SWING_COOLDOWN,CRASH_RECOVERY,CAR_BREAK_HITS,nearbyPatient,playerCanPunch,STREET_STAMINA} from '/shibuya-walk-world.mjs';
 import {bindWalkDrag} from '/shibuya-walk-input.mjs';
 import {billboardCue,broadcastMix,createBillboardSpeaker,createBroadcastNarrator} from '/shibuya-walk-billboard.mjs';
 import {createStreetDirector} from '/shibuya-walk-director.mjs';
@@ -10,7 +10,7 @@ import {createStreetSpeakers} from '/shibuya-walk-street-audio.mjs';
 import {createDrawClock} from '/flight-performance.mjs';
 
 const $=id=>document.getElementById(id),surface=$('walk'),compat=$('walkCompat'),stage=$('walkStage'),view=$('view');
-const stick=$('stick'),riotEdges=Object.fromEntries(['left','right','rear'].map(k=>[k,$('riot-'+k)]));
+const stick=$('stick'),riotEdges=Object.fromEntries(['left','right','rear','ahead'].map(k=>[k,$('riot-'+k)]));
 const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
 const write=(id,v)=>{const a=$(id);if(a.textContent!==v)a.textContent=v};
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),clock=createDrawClock();
@@ -115,10 +115,14 @@ function updateUI(){
   write('streetEncounterDetail',notice==='arrested'?'駅前から再開します':'');
  }
  const activeSurface=compatMode?compat:surface,aspect=activeSurface.width/Math.max(1,activeSurface.height);
- const warnings=drawScene&&!mapOpen?riotApproachWarnings(traffic,player,aspect):[];
+ const warnings=drawScene&&!mapOpen?policeVisibilityWarnings(traffic,player,aspect):[];
  for(const [side,el] of Object.entries(riotEdges)){
-  const hidden=!warnings.some(w=>w.side===side);
-  if(el.hidden!==hidden)el.hidden=hidden;
+  const hint=warnings.find(w=>w.side===side),label=el.querySelector('span');
+  if(hint){
+   const message=({left:'左から',right:'右から',rear:'後方から',ahead:'前方に'})[side]+(hint.role==='riot'?'機動隊':'警察');
+   if(label.textContent!==message)label.textContent=message;
+  }
+  if(el.hidden===Boolean(hint))el.hidden=!hint;
  }
  const struck=traffic.time-(player.carStrike?.at??-Infinity)<.86?player.carStrike:null;
  panel.hidden=Boolean(notice)||!struck;
