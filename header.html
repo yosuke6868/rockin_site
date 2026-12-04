@@ -274,7 +274,6 @@ html[data-theme]:not([data-fixed-theme]) #siteHeader .site-mark{background:var(-
   </div>
   <button type="button" id="themeButton" hidden><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.25" stroke="currentColor"/><path d="M8 1.75a6.25 6.25 0 0 0 0 12.5Z" fill="currentColor"/></svg>テーマ変更</button>
  </nav>
-</header>
 <dialog id="deskThemeDialog" aria-labelledby="deskThemeTitle" aria-describedby="deskThemeHelp">
 <div class="desk-theme-body">
 <header class="desk-theme-top"><div><p>MENTOR DESK / APPEARANCE</p><h2 id="deskThemeTitle">テーマを選ぶ</h2></div><button type="button" id="deskThemeClose" aria-label="テーマ選択を閉じる">×</button></header>
@@ -291,6 +290,7 @@ html[data-theme]:not([data-fixed-theme]) #siteHeader .site-mark{background:var(-
 </div>
 <footer class="desk-theme-footer"><p id="deskThemeStatus" role="status" aria-live="polite"></p><div><button type="button" id="deskThemeCancel">キャンセル</button><button type="button" id="deskThemeApply">このテーマを適用</button></div></footer>
 </dialog>
+</header>
 <script>
 (()=>{
 const header=document.getElementById('siteHeader');
