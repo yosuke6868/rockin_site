@@ -72,7 +72,7 @@ export function tick(s, control = {}, dt = STEP) {
   const cs = Math.cos(yaw), sn = Math.sin(yaw);
   const m = power ? BASE_SPEED * (control.run ? 1.20 : 1) * power / Math.hypot(forward, strafe) : 0;
   const targetX = (strafe * cs - forward * sn) * m, targetZ = (-strafe * sn - forward * cs) * m;
-  const rate = s.grounded ? (power ? 41 : 49) : (power ? 30 : 9);
+  const rate = s.grounded ? (power ? 41 : 120) : (power ? 30 : 45);
   s.vx = approach(s.vx, targetX, dt * rate);
   s.vz = approach(s.vz, targetZ, dt * rate);
   if (power > .05) s.heading += angleDelta(Math.atan2(targetX, targetZ), s.heading) * Math.min(dt * 16, 1);

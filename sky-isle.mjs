@@ -1,4 +1,5 @@
 import { ALL_STARS, GOAL, STEP, STARS, angleDelta, clamp, createRun, tick } from './sky-isle-model.mjs';
+import { bindIslePointers, dragLook, turnLook } from './sky-isle-input.mjs';
 import { createRenderer, followCamera } from './sky-isle-render.mjs';
 
 const get = id => document.getElementById('isle-' + id);
@@ -19,7 +20,7 @@ const formatFinish = seconds => formatTime(seconds) + '.' + String(Math.floor(se
 const timeDisplay = get('time'), countDisplay = get('count');
 let painted=-Infinity;
 let mode='title', state=createRun(), yaw=0, pitch=.59, last=0, acc=0, raf=0, sceneTime=0, noteUntil=0, second=-1;
-let focus={ ...state }, orbit=null, touchJump=null, stickId=null, joystick={ x:0,y:0 };
+let focus={ ...state };
 let jumpPressed=false, soundOn=read(soundKey)==='on', audio, effects=[], renderer, followHeading=false;
 const keys = new Set();
 const accepted = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
@@ -71,12 +72,9 @@ function setNote(text, duration=2.45) {
 }
 function clearInput() {
   keys.clear();
-  for (const [el,id] of [[canvas,orbit?.id],[stick,stickId],[jump,touchJump]]) {
-    if (id!=null && el.hasPointerCapture(id)) el.releasePointerCapture(id);
-  }
-  orbit=touchJump=stickId=null;
+  pointers.clear();
   jumpPressed=false;
-  resetStick();
+  state.vx=state.vz=0;
 }
 function changeMode(next, moveFocus=true) {
   clearInput();
@@ -145,66 +143,24 @@ document.addEventListener('keydown',e=>{
   if (e.code==='Space'&&!e.repeat&&!keys.has(e.code)) jumpPressed=true;
   keys.add(e.code);
 });
-document.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('keyup',e=>keys.delete(e.code),true);
 window.addEventListener('blur',clearInput);
+window.addEventListener('pagehide',clearInput);
+game.addEventListener('focusout',e=>{
+  if (e.relatedTarget && !game.contains(e.relatedTarget)) clearInput();
+});
 document.addEventListener('visibilitychange',()=>{
   if (document.hidden) openPause();
   else ensureFrame();
 });
-canvas.addEventListener('pointerdown',e=>{
-  if (mode!=='play'||orbit||e.button!==0) return;
-  e.preventDefault();
-  canvas.focus({preventScroll:true});
-  canvas.setPointerCapture(e.pointerId);
-  orbit={id:e.pointerId,x:e.clientX,y:e.clientY};
-  followHeading=false;
-});
-canvas.addEventListener('pointermove',e=>{
-  if (e.pointerId!==orbit?.id) return;
-  yaw+= (e.clientX-orbit.x)*.009;
-  pitch=clamp(pitch-(e.clientY-orbit.y)*.006,.3,.97);
-  orbit.x=e.clientX; orbit.y=e.clientY;
-});
-for (const ev of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(ev,e=>{
-  if (e.pointerId===orbit?.id) orbit=null;
-});
-function resetStick() {
-  joystick={x:0,y:0};
-  stick.style.setProperty('--stick-x','0px');
-  stick.style.setProperty('--stick-y','0px');
-}
-let stickBounds;
-function moveStick(e) {
-  const r = stickBounds.width*.34;
-  const x=(e.clientX-(stickBounds.x+stickBounds.width/2))/r;
-  const y=(e.clientY-(stickBounds.y+stickBounds.height/2))/r;
-  const n=Math.hypot(x,y), d=Math.max(1,n);
-  const scale=n<.12?0:clamp((n-.12)/.88,0,1)/n;
-  joystick={x:x*scale,y:y*scale};
-  stick.style.setProperty('--stick-x',(x/d*r)+'px');
-  stick.style.setProperty('--stick-y',(y/d*r)+'px');
-}
-stick.addEventListener('pointerdown',e=>{
-  if (mode!=='play'||stickId!=null||e.button!==0) return;
-  e.preventDefault();
-  stickId=e.pointerId;
-  stickBounds=stick.getBoundingClientRect();
-  stick.setPointerCapture(stickId);
-  moveStick(e);
-});
-stick.addEventListener('pointermove',e=>{ if(e.pointerId===stickId) moveStick(e); });
-jump.addEventListener('pointerdown',e=>{
-  if (mode!=='play'||touchJump!=null||e.button!==0) return;
-  e.preventDefault();
-  touchJump=e.pointerId;
-  jump.setPointerCapture(touchJump);
-  jumpPressed=true;
+const pointers=bindIslePointers({
+  root:window, canvas, stick, jump,
+  canPlay:()=>mode==='play',
+  onOrbitStart:()=>{ followHeading=false; },
+  onDrag:(dx,dy)=>{ ({yaw,pitch}=dragLook(yaw,pitch,dx,dy)); },
+  onJump:()=>{ jumpPressed=true; },
 });
 jump.addEventListener('click',e=>{ if(e.detail===0 && mode==='play') jumpPressed=true; });
-for(const ev of ['pointerup','pointercancel','lostpointercapture']) {
-  stick.addEventListener(ev,e=>{ if(e.pointerId===stickId) { stickId=null; resetStick(); } });
-  jump.addEventListener(ev,e=>{ if(e.pointerId===touchJump) touchJump=null; });
-}
 
 function burst(x,y,z,color,count=8) {
   if (reducedMotion.matches) return;
@@ -249,7 +205,7 @@ function frame(now) {
     sceneTime+=elapsed;
     const pressed=(...codes)=>Number(codes.some(k=>keys.has(k)));
     const rotate=pressed('KeyE')-pressed('KeyQ');
-    if (rotate) { followHeading=false; yaw+=rotate*elapsed*1.9; }
+    if (rotate) { followHeading=false; yaw=turnLook(yaw,rotate*elapsed*1.9); }
     if (followHeading) {
       const delta=angleDelta(state.heading+Math.PI,yaw);
       yaw+=delta*Math.min(1,elapsed*14);
@@ -257,10 +213,10 @@ function frame(now) {
       if (Math.abs(delta)<.024) followHeading=false;
     }
     const control={
-      forward:clamp(pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')-joystick.y,-1,1),
-      strafe:clamp(pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')+joystick.x,-1,1),
+      forward:clamp(pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')-pointers.y,-1,1),
+      strafe:clamp(pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft')+pointers.x,-1,1),
       run:keys.has('ShiftLeft')||keys.has('ShiftRight'),
-      jumpHeld:keys.has('Space')||touchJump!=null,
+      jumpHeld:keys.has('Space')||pointers.jumpHeld,
       yaw,
     };
     acc+=elapsed;

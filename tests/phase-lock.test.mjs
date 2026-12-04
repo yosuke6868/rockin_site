@@ -220,6 +220,7 @@ test('Worker serves leisure games, browser assets and site entry points', async 
   for (const [path, source, mime] of [
     ['/sky-isle.css', 'sky-isle.css', 'text/css'],
     ['/sky-isle.mjs', 'sky-isle.mjs', 'text/javascript'],
+    ['/sky-isle-input.mjs', 'sky-isle-input.mjs', 'text/javascript'],
     ['/sky-isle-model.mjs', 'sky-isle-model.mjs', 'text/javascript'],
     ['/sky-isle-render.mjs', 'sky-isle-render.mjs', 'text/javascript'],
     ['/chaos-roulette.css', 'chaos-roulette.css', 'text/css'],

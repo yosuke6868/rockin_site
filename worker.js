@@ -102,6 +102,7 @@ import crabMaze from './crab-maze.mjs';
 import skyIsle from './sky-isle.html';
 import skyIsleCSS from './sky-isle.css';
 import skyIsleClient from './sky-isle.mjs';
+import skyIsleInput from './sky-isle-input.mjs';
 import skyIsleModel from './sky-isle-model.mjs';
 import skyIsleRender from './sky-isle-render.mjs';
 import chaosRoulette from './chaos-roulette.html';
@@ -194,6 +195,7 @@ const crabAssets = {
 const skyIsleAssets = {
   '/sky-isle.css': [skyIsleCSS, 'text/css'],
   '/sky-isle.mjs': [skyIsleClient, 'text/javascript'],
+  '/sky-isle-input.mjs': [skyIsleInput, 'text/javascript'],
   '/sky-isle-model.mjs': [skyIsleModel, 'text/javascript'],
   '/sky-isle-render.mjs': [skyIsleRender, 'text/javascript'],
 };
