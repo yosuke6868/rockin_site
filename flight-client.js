@@ -598,7 +598,7 @@ function render(){
  g.setTransform(sx,0,0,sc,-(W-viewWidth)*sx/2,0);setup(plane);
  // Everything below the cockpit sill is opaque, even at the viewport edges.
  g.save();g.beginPath();g.rect(0,0,W,516);g.clip();
- scene();hud();g.restore();cockpit();
+ scene();hud();drawRouteGate();g.restore();cockpit();
 }
 
 const atlasCanvas=$('atlasMap'),mapCtx=atlasCanvas.getContext('2d');
@@ -637,6 +637,106 @@ function mapPath(ctx,p){
  b.font='650 13px system-ui,sans-serif';b.fillText('10 km',456+5000*mapScale,401);
 }
 let lastMap=-1,track=[],lastTrack=-1;
+
+/* TOUR_MISSION_CORE_BEGIN */
+const missionKey='mentor.flight.routes.v1';
+function routePlan(tour,target){
+ const dx=target.x-tour.x,dz=target.z-tour.z,length=Math.hypot(dx,dz);
+ const radius=Math.min(340,Math.max(230,length*.074));
+ const rise=[0,Math.min(85,length*.022),Math.min(155,length*.04)];
+ return [.27,.55,.82].map((part,i)=>({x:tour.x+dx*part,z:tour.z+dz*part,y:tour.y+rise[i],radius,vertical:65}));
+}
+function routeGuide(f,gate){
+ const dx=gate.x-f.x,dz=gate.z-f.z,bearing=Math.atan2(dx,dz);
+ return {distance:Math.hypot(dx,dz),bearing,turn:Math.atan2(Math.sin(bearing-f.heading),Math.cos(bearing-f.heading)),height:gate.y-f.y};
+}
+function routeCrossed(f,gate){
+ return !f.ground&&!f.result&&Math.hypot(gate.x-f.x,gate.z-f.z)<=gate.radius&&Math.abs(gate.y-f.y)<=gate.vertical;
+}
+function routeStep(session,f){
+ if(!session||session.done||f.result)return false;
+ const gate=session.gates[session.index];
+ if(!gate||!routeCrossed(f,gate))return false;
+ session.index++;
+ if(session.index===session.gates.length){session.done=true;session.seconds=Math.max(.1,f.t)}
+ return true;
+}
+function cleanRouteRecords(raw,ids){
+ const out={};
+ if(!raw||typeof raw!=='object')return out;
+ for(const id of ids){
+  const v=raw[id];
+  if(v&&Number.isFinite(v.best)&&v.best>0&&v.best<86400&&Number.isInteger(v.count)&&v.count>0)
+   out[id]={best:v.best,count:Math.min(v.count,999999)};
+ }
+ return out;
+}
+function routeRecord(records,id,seconds){
+ if(!Number.isFinite(seconds)||seconds<=0||seconds>=86400)return records;
+ const old=records[id];
+ return {...records,[id]:{best:old?Math.min(old.best,seconds):seconds,count:Math.min((old?.count||0)+1,999999)}};
+}
+/* TOUR_MISSION_CORE_END */
+let missionOn=false,mission=null,routeRecords={};
+try{routeRecords=cleanRouteRecords(JSON.parse(localStorage.getItem(missionKey)),TOURS.map(t=>t.id))}catch{}
+function renderRouteLog(){
+ const rows=TOURS.map(t=>{
+  const el=document.createElement('div');el.className='route-log-item';
+  const name=document.createElement('span'),time=document.createElement('strong');name.textContent=t.name;
+  const r=routeRecords[t.id];time.textContent=r?r.best.toFixed(1)+' 秒 · '+r.count+' 回':'未達成';
+  el.dataset.completed=String(!!r);el.append(name,time);return el;
+ });
+ $('routeLog').replaceChildren(...rows);n('routeLogCount',Object.keys(routeRecords).length+' / '+TOURS.length+' 航路');
+}
+function resetRoute(){
+ if(plane.mode!=='night')missionOn=false;
+ const tour=TOURS.find(t=>t.id===plane.tour)||TOURS[0];
+ mission=missionOn?{id:tour.id,gates:routePlan(tour,tourTarget(tour.id)),index:0,done:false,seconds:0}:null;
+ $('routeActive').hidden=!mission;
+ set('routeToggle',missionOn,missionOn?'チャレンジ終了':'チャレンジ開始');
+ n('routeMessage',mission?'ゲートの中心に向けて旋回し、目標高度に合わせよう。':'');
+}
+function updateRoute(){
+ if(!mission)return;
+ const changed=routeStep(mission,plane);
+ if(changed){
+  lastMap=-1;
+  if(mission.done){
+   routeRecords=routeRecord(routeRecords,mission.id,mission.seconds);
+   try{localStorage.setItem(missionKey,JSON.stringify(routeRecords))}catch{}
+   renderRouteLog();n('routeMessage','航路達成！ 記録 '+mission.seconds.toFixed(1)+' 秒。自由飛行を続けられます。');
+  }else n('routeMessage','ゲート '+mission.index+' 通過！ 次の目標へ。');
+ }
+ if(plane.result&&!mission.done)n('routeMessage','航路未達成。リセットで再挑戦できます。');
+ for(const el of document.querySelectorAll('[data-gate]')){
+  const i=Number(el.dataset.gate);el.dataset.state=i<mission.index?'done':i===mission.index?'current':'waiting';
+  el.textContent=String(i+1).padStart(2,'0')+(i<mission.index?' ✓':'');
+  if(i===mission.index)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');
+ }
+ const gate=mission.gates[mission.index],guide=gate?routeGuide(plane,gate):null;
+ n('routeTime',(mission.done?mission.seconds:plane.t).toFixed(1)+' s');
+ n('routeDistance',guide?(guide.distance/1000).toFixed(2)+' km':'完了');
+ if(guide){
+  const degrees=Math.round(Math.abs(guide.turn/D));
+  n('routeTurn',degrees<3?'直進':(guide.turn<0?'左 ':'右 ')+degrees+'°');
+  const diff=Math.round(guide.height*FT);
+  n('routeHeight',Math.round(gate.y*FT)+' ft / '+(Math.abs(diff)<=65*FT?'範囲内':(diff>0?'上昇 ':'下降 ')+Math.abs(diff)+' ft'));
+ }else{n('routeTurn','—');n('routeHeight','—')}
+}
+function drawRouteGate(){
+ if(!mission||mission.done||plane.result)return;
+ const gate=mission.gates[mission.index],p=at(gate.x,gate.y,gate.z,viewLeft+36,viewRight-36,45,435);
+ if(!p)return;
+ const [x,y,d]=p,r=clamp(FOCAL*gate.radius/d*.48,14,54),valid=Math.abs(gate.y-plane.y)<=gate.vertical;
+ g.save();g.strokeStyle=valid?'#92ffdc':'#ffc789';g.lineWidth=2.5;g.setLineDash([7,5]);
+ g.beginPath();g.ellipse(x,y,r,r*.65,0,0,Math.PI*2);g.stroke();g.setLineDash([]);
+ text('GATE '+(mission.index+1),x,y-r*.65-12,12,valid?'#b9ffe6':'#ffdfac',850);g.restore();
+}
+$('routeToggle').addEventListener('click',()=>{
+ if(missionOn){missionOn=false;resetRoute();lastMap=-1;update(true);return}
+ missionOn=true;startMode('night');
+});
+
 function updateMap(force=false){
  const slot=Math.floor(plane.t/1.5);
  if(slot!==lastTrack){lastTrack=slot;track.push([plane.x,plane.z]);if(track.length>76)track.shift()}
@@ -646,6 +746,16 @@ function updateMap(force=false){
  lastMap=tick;mapCtx.drawImage(baseMap,0,0);
  const t=plane.mode==='night'?tourTarget(plane.tour):{x:0,z:RW.aim,name:'湾岸空港 36'};
  const from=[plane.x,plane.z],dist=Math.hypot(t.x-plane.x,t.z-plane.z);
+ if(mission){
+  const tour=TOURS.find(t=>t.id===mission.id);
+  mapCtx.save();mapCtx.setLineDash([3,4]);mapPath(mapCtx,[[tour.x,tour.z],...mission.gates.map(g=>[g.x,g.z]),[t.x,t.z]]);
+  mapCtx.strokeStyle='#ffd29f';mapCtx.lineWidth=1.5;mapCtx.stroke();mapCtx.setLineDash([]);
+  mission.gates.forEach((gate,i)=>{const x=mX(gate.x),y=mY(gate.z);
+   mapCtx.beginPath();mapCtx.arc(x,y,i===mission.index?6:3.5,0,Math.PI*2);
+   mapCtx.fillStyle=i<mission.index?'#8bffcf':i===mission.index?'#ffdb95':'#7891a7';mapCtx.fill();
+   mapCtx.font='700 11px system-ui';mapCtx.fillText(String(i+1),x+7,y-6);
+  });mapCtx.restore();
+ }
  n('atlasStatus',t.name+'まで '+(dist/1000).toFixed(1)+' km');
  mapPath(mapCtx,[...track,from]);mapCtx.strokeStyle='#6fd7f5';mapCtx.lineWidth=1.65;mapCtx.stroke();
  if(!plane.result){
@@ -705,7 +815,7 @@ $('assist').addEventListener('click',()=>{plane.assist=!plane.assist;update(true
 $('approach').addEventListener('click',()=>{plane.approach=!plane.approach;update(true)});
 function startMode(mode){
  plane=start(mode,$('tour').value);track=[];lastTrack=-1;lastMap=-1;paused=reduced;resultSent=null;resetRendering();dirty=true;lastUi=-1;
- $('report').hidden=true;clearInput();wake();
+ $('report').hidden=true;resetRoute();clearInput();wake();
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>startMode(b.dataset.mode)));
 $('reset').addEventListener('click',()=>startMode(plane.mode));$('retry').addEventListener('click',()=>{
@@ -765,7 +875,7 @@ function update(force=false){
   }else{n('reportTitle','フライト終了');n('rank','');n('reportInfo',plane.result.reason+'。リセットして再挑戦できます。')}
   $('report').focus({preventScroll:true});$('report').scrollIntoView({block:'nearest'});
  }
- updateMap(force);audioFrame();
+ updateRoute();updateMap(force);audioFrame();
  if(force){dirty=true;wake()}
 }
 function fit(){
@@ -816,4 +926,4 @@ if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
  if(raf)cancelAnimationFrame(raf);raf=0;
  resetRendering();wake();
 }).observe(canvas);
-fit();startMode('night');
+renderRouteLog();fit();startMode('night');
