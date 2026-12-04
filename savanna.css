@@ -59,3 +59,5 @@ button[aria-pressed=true]{color:#2d1d13;background:#f0be83;border-color:#ffd39b}
 .field-times strong{display:block;font-size:1.2rem;color:var(--lime)}
 #fieldMessage{font-size:.76rem;color:var(--muted)}
 @media(max-width:650px){.field-goals{grid-template-columns:repeat(2,minmax(0,1fr))}.field-camera button{flex:1;min-width:0}#lensHint{flex:1 0 100%;margin:0}.field-record{gap:8px}}
+
+#fieldQuickCapture:not(:disabled){background:var(--lime);color:#2d1d13}#fieldQuickCapture:disabled{opacity:.45}
