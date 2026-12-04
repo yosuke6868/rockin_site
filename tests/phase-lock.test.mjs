@@ -157,6 +157,8 @@ test('the special pulse stock is spent once, cannot go negative, and is restored
 });
 
 test('Worker serves leisure games, browser assets and site entry points', async () => {
+  const build = { sha: 'a'.repeat(40), committedAt: '2026-12-04T16:19:20.000Z' };
+  const metadata = { id: '12233445-aabb-4ced-8899-00ffeeddccbb', timestamp: '2026-12-04T16:20:46.248Z' };
   const root = new URL('../', import.meta.url);
   const config = JSON.parse(readFileSync(new URL('wrangler.json', root), 'utf8'));
   const rules = config.rules.filter(rule => rule.type === 'Text').flatMap(rule => rule.globs);
@@ -166,7 +168,7 @@ test('Worker serves leisure games, browser assets and site entry points', async 
     resolve(spec, context, next) {
       if (spec === 'cloudflare:workers' || spec === './build-commit.generated.mjs') {
         return {url: 'data:text/javascript,' + (spec === 'cloudflare:workers'
-          ? 'export class DurableObject {}' : 'export default null'), shortCircuit: true};
+          ? 'export class DurableObject {}' : 'export default ' + JSON.stringify(build)), shortCircuit: true};
       }
       const resolved = next(spec, context);
       if (context.parentURL === new URL('worker.js', root).href &&
@@ -188,7 +190,18 @@ test('Worker serves leisure games, browser assets and site entry points', async 
   });
   let worker;
   try { worker = (await import('../worker.js')).default; } finally { hooks.deregister(); }
-  const get = path => worker.fetch(new Request('https://local.example' + path), {});
+  const get = path => worker.fetch(new Request('https://local.example' + path), { CF_VERSION_METADATA: metadata });
+  const version = await get('/api/version');
+  assert.equal(version.headers.get('Cache-Control'), 'no-store');
+  const release = await version.json();
+  assert.equal(release.commit, build.sha);
+  assert.equal(release.committedAt, build.committedAt);
+  assert.equal(release.cloudflare.createdAt, metadata.timestamp);
+  for (const path of ['/', '/shibuya']) {
+    const html = await (await get(path)).text();
+    assert.ok(html.includes(`コミット日時 <time class="site-version-commit-time" datetime="${build.committedAt}"`), path);
+    assert.ok(html.includes(`Worker版作成 <time class="site-version-worker-time" datetime="${metadata.timestamp}"`), path);
+  }
   for (const path of ['/phase-lock', '/phase-lock/', '/phase-lock.html', '/phase-lock?stage=singularity']) {
     const page = await get(path);
     assert.equal(page.status, 200);
