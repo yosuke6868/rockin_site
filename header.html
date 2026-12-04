@@ -251,6 +251,7 @@ html[data-theme]:not([data-fixed-theme]) #siteHeader .site-mark{background:var(-
      <li><a href="/savanna">サバンナ</a></li>
      <li><a href="/shibuya">渋谷スクランブル</a></li>
      <li><a href="/shibuya/walk">渋谷さんぽ（一人称）</a></li>
+     <li><a href="/stars">星空観測室</a></li>
     </ul>
    </details>
    <details class="site-menu" id="leisureMenu" name="mentor-desk-categories">
@@ -345,7 +346,7 @@ for(const link of header.querySelectorAll('a')){
  if(normalizePath(link.getAttribute('href'))===path)link.setAttribute('aria-current','page');
 }
 if(['/bayshore','/train','/flight','/ferry','/simulators'].includes(path)||path.startsWith('/simulators/'))document.getElementById('simulatorTab').dataset.categoryActive='';
-if(['/aquarium','/shibuya','/shibuya/walk','/savanna'].includes(path))document.getElementById('observationTab').dataset.categoryActive='';
+if(['/aquarium','/shibuya','/shibuya/walk','/savanna','/stars'].includes(path))document.getElementById('observationTab').dataset.categoryActive='';
 for(const menu of menus){
  menu.addEventListener('toggle',()=>{
   if(menu.open)for(const other of menus){if(other!==menu)other.open=false;}

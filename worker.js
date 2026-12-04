@@ -76,6 +76,7 @@ import shibuyaCSS from './shibuya.css';
 import shibuyaJS from './shibuya-client.js';
 import shibuyaSim from './shibuya-sim.mjs';
 import shibuyaDiorama from './shibuya-diorama.mjs';
+import stars from './stars.html';
 import savanna from './savanna.html';
 import savannaCSS from './savanna.css';
 import savannaJS from './savanna-client.js';
@@ -315,6 +316,7 @@ export default {
       const [asset,type]=shibuyaAssets[url.pathname];
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
+    if (['/stars','/stars/','/stars.html'].includes(url.pathname) && request.method==='GET') return html(stars,env);
     if (['/savanna','/savanna/','/savanna.html'].includes(url.pathname) && request.method==='GET') {
       return html(savanna,env);
     }
