@@ -193,6 +193,40 @@ html[data-theme="american"] #siteHeader .site-menu-list a:is(:hover,[aria-curren
  #siteHeader .site-menu{position:static}
  #siteHeader .site-menu-list,#siteHeader .site-menu:last-child .site-menu-list{inset:100% var(--desk-gutter) auto;inline-size:auto;min-inline-size:0;max-inline-size:none;max-height:calc(100dvh - 110px)}
 }
+
+/* Theme gallery: shared appearance, not a new navigation category. */
+html[data-theme]:not([data-fixed-theme]) #siteHeader::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--theme-edge);pointer-events:none}
+html[data-theme]:not([data-fixed-theme]) #siteHeader .site-mark{background:var(--hero);color:var(--hero-ink);border-color:transparent;border-radius:var(--theme-corner)}
+#deskThemeDialog{box-sizing:border-box;width:min(720px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid var(--line);border-radius:18px;outline:none;box-shadow:0 24px 80px #0005;background:var(--surface);color:var(--ink);font:14px/1.5 system-ui,sans-serif;overflow:hidden}
+#deskThemeDialog:not([open]){display:none}
+#deskThemeDialog[open]{display:flex;flex-direction:column}
+#deskThemeDialog::backdrop{background:#08111dc4}
+#deskThemeDialog *{box-sizing:border-box}
+#deskThemeDialog .desk-theme-body{padding:clamp(12px,3vw,24px);min-height:0;overflow:auto;overscroll-behavior:contain}
+#deskThemeDialog .desk-theme-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:0;border:0;background:none;position:static;box-shadow:none}
+#deskThemeDialog .desk-theme-top p{font:700 10px/1.4 system-ui,sans-serif;letter-spacing:.13em;color:var(--muted);margin:0 0 3px}
+#deskThemeDialog h2{font:800 clamp(20px,4vw,28px)/1.3 system-ui,sans-serif;margin:0;color:var(--ink);letter-spacing:-.03em}
+#deskThemeHelp{margin:8px 0 16px;color:var(--muted);font-size:13px}
+#deskThemeDialog button{font:inherit;cursor:pointer;box-shadow:none;transform:none;min-height:44px}
+#deskThemeDialog button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+#deskThemeClose{width:44px;flex:none;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:23px!important}
+#deskThemeDialog .desk-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#deskThemeDialog .desk-theme-choice{position:relative;min-width:0;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:5px;padding:7px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#deskThemeDialog .desk-theme-choice[aria-pressed="true"]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+#deskThemeDialog .desk-theme-swatch{height:clamp(40px,8vw,66px);border-radius:5px;overflow:hidden;background:var(--sw3);display:grid;grid-template-columns:1.4fr 1fr;grid-template-rows:12px 1fr;gap:5px;padding:7px}
+#deskThemeDialog .desk-theme-swatch i{grid-column:1/-1;background:var(--sw1);border-radius:2px}
+#deskThemeDialog .desk-theme-swatch b{background:var(--sw2);border-radius:3px}
+#deskThemeDialog .desk-theme-swatch em{background:repeating-linear-gradient(0deg,var(--sw1) 0 2px,transparent 2px 6px);opacity:.7}
+#deskThemeDialog .desk-theme-name{font-size:13px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+#deskThemeDialog .desk-theme-choice small{font-size:11px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+#deskThemeDialog .desk-theme-check{display:none;position:absolute;right:10px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--surface);color:var(--ink);text-align:center;font-weight:900}
+#deskThemeDialog .desk-theme-choice[aria-pressed="true"] .desk-theme-check{display:block}
+#deskThemeDialog .desk-theme-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0;padding:12px clamp(12px,3vw,24px);border:0;border-top:1px solid var(--line);background:var(--surface)}
+#deskThemeStatus{margin:0;font-size:12px;font-weight:700;color:var(--ink)}
+#deskThemeDialog .desk-theme-footer div{display:flex;gap:8px;flex-wrap:wrap}
+#deskThemeCancel,#deskThemeApply{padding:8px 14px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font-weight:700!important}
+#deskThemeApply{background:var(--lime);color:var(--button-ink);border-color:transparent}
+@media(max-width:520px){#deskThemeDialog .desk-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#deskThemeDialog .desk-theme-footer div{width:100%}#deskThemeCancel,#deskThemeApply{flex:1;padding-inline:7px}}
 </style>
 <header id="siteHeader">
  <nav class="site-nav" aria-label="メインナビゲーション">
@@ -241,6 +275,22 @@ html[data-theme="american"] #siteHeader .site-menu-list a:is(:hover,[aria-curren
   <button type="button" id="themeButton" hidden><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.25" stroke="currentColor"/><path d="M8 1.75a6.25 6.25 0 0 0 0 12.5Z" fill="currentColor"/></svg>テーマ変更</button>
  </nav>
 </header>
+<dialog id="deskThemeDialog" aria-labelledby="deskThemeTitle" aria-describedby="deskThemeHelp">
+<div class="desk-theme-body">
+<header class="desk-theme-top"><div><p>MENTOR DESK / APPEARANCE</p><h2 id="deskThemeTitle">テーマを選ぶ</h2></div><button type="button" id="deskThemeClose" aria-label="テーマ選択を閉じる">×</button></header>
+<p id="deskThemeHelp">9つの世界観をその場で試せます。適用するまで保存されません。</p>
+<div class="desk-theme-grid"><button type="button" class="desk-theme-choice" data-choice="american" aria-pressed="false" style="--sw1:#16344f;--sw2:#b51f36;--sw3:#fffdf4"><span class="desk-theme-swatch" aria-hidden="true"><i></i><b></b><em></em></span><span class="desk-theme-name">アメリカン</span><small>レトロな赤・紺・クリーム</small><span class="desk-theme-check" aria-hidden="true">✓</span></button>
+<button type="button" class="desk-theme-choice" data-choice="wa" aria-pressed="false" style="--sw1:#393e32;--sw2:#9c342d;--sw3:#faf6ed"><span class="desk-theme-swatch" aria-hidden="true"><i></i><b></b><em></em></span><span class="desk-theme-name">和風</span><small>和紙と朱色</small><span class="desk-theme-check" aria-hidden="true">✓</span></button>
+<button type="button" class="desk-theme-choice" data-choice="mario" aria-pressed="false" style="--sw1:#236caa;--sw2:#c7352a;--sw3:#fff9e9"><span class="desk-theme-swatch" aria-hidden="true"><i></i><b></b><em></em></span><span class="desk-theme-name">マリオ風</span><small>青空とレンガ</small><span class="desk-theme-check" aria-hidden="true">✓</span></button>
+<button type="button" class="desk-theme-choice" data-choice="mac" aria-pressed="false" style="--sw1:#ba2029;--sw2:#f4c33b;--sw3:#fffdf5"><span class="desk-theme-swatch" aria-hidden="true"><i></i><b></b><em></em></span><span class="desk-theme-name">マック風</span><small>赤とゴールド</small><span class="desk-theme-check" aria-hidden="true">✓</span></button>
+<button type="button" class="desk-theme-choice" data-choice="christmas" aria-pressed="false" style="--sw1:#17332b;--sw2:#76242e;--sw3:#f3cb77"><span class="desk-theme-swatch" aria-hidden="true"><i></i><b></b><em></em></span><span class="desk-theme-name">クリスマス風</span><small>深緑と金色</small><span class="desk-theme-check" aria-hidden="true">✓</span></button>
+<button type="button" class="desk-theme-choice" data-choice="halloween" aria-pressed="false" style="--sw1:#251b38;--sw2:#ffb05a;--sw3:#fff1d9"><span class="desk-theme-swatch" aria-hidden="true"><i></i><b></b><em></em></span><span class="desk-theme-name">ハロウィン</span><small>紫とオレンジ</small><span class="desk-theme-check" aria-hidden="true">✓</span></button>
+<button type="button" class="desk-theme-choice" data-choice="toy" aria-pressed="false" style="--sw1:#2759a1;--sw2:#f8ca39;--sw3:#fff9dd"><span class="desk-theme-swatch" aria-hidden="true"><i></i><b></b><em></em></span><span class="desk-theme-name">トイストーリー</span><small>空色とおもちゃの原色</small><span class="desk-theme-check" aria-hidden="true">✓</span></button>
+<button type="button" class="desk-theme-choice" data-choice="comic" aria-pressed="false" style="--sw1:#ffda30;--sw2:#b51e25;--sw3:#1e1c24"><span class="desk-theme-swatch" aria-hidden="true"><i></i><b></b><em></em></span><span class="desk-theme-name">コロコロコミック</span><small>原色と漫画の網点</small><span class="desk-theme-check" aria-hidden="true">✓</span></button>
+<button type="button" class="desk-theme-choice" data-choice="letter" aria-pressed="false" style="--sw1:#43546a;--sw2:#8d3540;--sw3:#fffaf0"><span class="desk-theme-swatch" aria-hidden="true"><i></i><b></b><em></em></span><span class="desk-theme-name">おてがみ</span><small>便箋とインク</small><span class="desk-theme-check" aria-hidden="true">✓</span></button></div>
+</div>
+<footer class="desk-theme-footer"><p id="deskThemeStatus" role="status" aria-live="polite"></p><div><button type="button" id="deskThemeCancel">キャンセル</button><button type="button" id="deskThemeApply">このテーマを適用</button></div></footer>
+</dialog>
 <script>
 (()=>{
 const header=document.getElementById('siteHeader');
@@ -248,23 +298,44 @@ const menus=[...header.querySelectorAll('.site-menu')];
 const themeButton=document.getElementById('themeButton');
 const themeOptions=[['american','アメリカン'],['wa','和風'],['mario','マリオ風'],['mac','マック風'],['christmas','クリスマス風'],['halloween','ハロウィン'],['toy','トイストーリー'],['comic','コロコロコミック'],['letter','おてがみ']];
 const root=document.documentElement;
+const themeDialog=document.getElementById('deskThemeDialog');
 if(root.dataset.fixedTheme)root.dataset.theme=root.dataset.fixedTheme;
 else{
  const storageKey='mentor-desk-theme';
- const applyTheme=id=>{
-  const selected=themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
-  root.dataset.theme=selected[0];
-  const next=themeOptions[(themeOptions.indexOf(selected)+1)%themeOptions.length];
-  themeButton.setAttribute('aria-label','テーマ変更。現在は'+selected[1]+'。次は'+next[1]);
-  try{localStorage.setItem(storageKey,selected[0])}catch{}
- };
+ const valid=id=>themeOptions.find(theme=>theme[0]===id)||themeOptions[0];
+ const choices=[...themeDialog.querySelectorAll('[data-choice]')];
+ const status=document.getElementById('deskThemeStatus');
  let savedTheme='american';try{savedTheme=localStorage.getItem(storageKey)||savedTheme}catch{}
- applyTheme(savedTheme);
- themeButton.hidden=false;
- themeButton.addEventListener('click',()=>{
-  const index=themeOptions.findIndex(theme=>theme[0]===root.dataset.theme);
-  applyTheme(themeOptions[(index+1)%themeOptions.length][0]);
- });
+ let committed=valid(savedTheme)[0],pending=committed;
+ function paint(id){
+  const theme=valid(id);pending=theme[0];root.dataset.theme=pending;
+  for(const choice of choices)choice.setAttribute('aria-pressed',String(choice.dataset.choice===pending));
+  status.textContent='プレビュー：'+theme[1]+(pending===committed?'（適用中）':'（未保存）');
+  themeButton.setAttribute('aria-label','テーマ変更。現在は'+theme[1]);
+ }
+ function save(id){
+  committed=valid(id)[0];paint(committed);
+  try{localStorage.setItem(storageKey,committed)}catch{}
+ }
+ save(committed);themeButton.hidden=false;
+ if(typeof themeDialog.showModal==='function'){
+  themeButton.setAttribute('aria-haspopup','dialog');themeButton.setAttribute('aria-controls','deskThemeDialog');
+  themeButton.addEventListener('click',()=>{
+   if(themeDialog.open)return;
+   for(const menu of menus)menu.open=false;
+   paint(committed);themeDialog.showModal();
+   choices.find(choice=>choice.dataset.choice===pending)?.focus();
+  });
+  for(const choice of choices)choice.addEventListener('click',()=>paint(choice.dataset.choice));
+  const cancel=()=>{paint(committed);themeDialog.close();};
+  document.getElementById('deskThemeCancel').addEventListener('click',cancel);
+  document.getElementById('deskThemeClose').addEventListener('click',cancel);
+  document.getElementById('deskThemeApply').addEventListener('click',()=>{save(pending);themeDialog.close();});
+  themeDialog.addEventListener('cancel',event=>{event.preventDefault();cancel()});
+  themeDialog.addEventListener('close',()=>{paint(committed);themeButton.focus()});
+ }else{
+  themeButton.addEventListener('click',()=>save(themeOptions[(themeOptions.findIndex(theme=>theme[0]===committed)+1)%themeOptions.length][0]));
+ }
 }
 const normalizePath=value=>value.replace(/\/$/,'').replace(/\.html$/,'').replace(/\/index$/,'')||'/';
 const path=normalizePath(location.pathname);
@@ -282,7 +353,7 @@ for(const menu of menus){
  });
 }
 document.addEventListener('keydown',event=>{
- if(event.key!=='Escape')return;
+ if(event.key!=='Escape'||themeDialog.open)return;
  const menu=menus.find(item=>item.open);
  if(!menu)return;
  event.preventDefault();
