@@ -8,7 +8,7 @@ const { join } = require('node:path');
 const base = new URL(process.env.SITE_URL || 'http://127.0.0.1:8788');
 const destinations = [
   '/bayshore', '/flight', '/train', '/shibuya', '/aquarium', '/savanna',
-  '/game', '/crab', '/lab', '/travel', '/fortune', '/cutie',
+  '/sky-isle', '/game', '/crab', '/lab', '/travel', '/fortune', '/cutie',
 ];
 const themeOrder = ['american', 'wa', 'mario', 'mac', 'christmas', 'halloween', 'toy', 'comic', 'letter', 'american'];
 const fixedThemes = {
@@ -17,7 +17,7 @@ const fixedThemes = {
 };
 const shelves = {
   animals: ['/aquarium'],
-  'small-plays': ['/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune'],
+  'small-plays': ['/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune'],
   annex: ['/cutie', '/religion/'],
 };
 let browser;
@@ -173,7 +173,7 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
     assert.equal(await leisureLinks.first().isVisible(), false);
     assert.equal(await annexLinks.first().isVisible(), false);
     const routes = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
-    assert.deepEqual(await routes(leisureLinks), ['/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune']);
+    assert.deepEqual(await routes(leisureLinks), ['/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune']);
     assert.deepEqual(await routes(annexLinks), ['/cutie', '/religion/']);
     async function assertVertical(links) {
       const boxes = await Promise.all((await links.all()).map(item => item.boundingBox()));

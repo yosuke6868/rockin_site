@@ -1,0 +1,67 @@
+.isle-page { background: var(--bg, #102e38); color: var(--ink, #f9f5df); margin: 0; }
+.isle-main { width: min(1240px, 100% - 2rem); margin: clamp(10px, 2vw, 28px) auto 0; }
+.isle-frame { position: relative; isolation: isolate; height: min(77svh, 790px); min-height: 380px; border: 2px solid #347286; border-radius: 18px; overflow: hidden; background: linear-gradient(#60bef3, #e0f7ea); box-shadow: 0 12px 35px #09293640; color: #133e44; font: 650 1rem/1.5 system-ui, sans-serif; }
+.isle-frame [hidden] { display: none !important; }
+#isle-view { display: block; width: 100%; height: 100%; touch-action: none; outline-offset: -4px; cursor: grab; }
+#isle-view:active { cursor: grabbing; }
+.isle-hud, .isle-toolbar { position: absolute; top: 14px; display: flex; align-items: center; gap: 7px; }
+.isle-hud { left: 14px; pointer-events: none; }
+.isle-toolbar { right: 14px; touch-action: none; }
+.isle-hud > div, .isle-toolbar button, #isle-center { border-radius: 14px; background: #fffae9; border: 2px solid #244b53; box-shadow: 0 3px 0 #244b53; color: #163f46; }
+.isle-count, .isle-time { display: flex; align-items: center; padding: 1px 10px; min-height: 38px; gap: 5px; font-variant-numeric: tabular-nums; }
+.isle-count strong { font-size: 1.4rem; line-height: 1; }
+.isle-star-icon { color: #f69b24; font-size: 1.65rem; line-height: 1; }
+.isle-denom, .isle-time span { font-size: .8rem; opacity: .78; }
+.isle-time strong { min-width: 3ch; }
+.isle-frame button { cursor: pointer; font: inherit; color: inherit; touch-action: manipulation; }
+.isle-frame button:focus-visible, .isle-caption a:focus-visible { outline: 3px solid #eb6949; outline-offset: 3px; }
+.isle-toolbar button, #isle-center { min-width: 44px; min-height: 44px; }
+.isle-toolbar button[aria-pressed="true"] { background: #ffcf71; }
+.isle-note { position: absolute; top: 70px; left: 50%; width: max-content; max-width: 90%; transform: translateX(-50%); border-radius: 99px; padding: 5px 14px; background: #123d47ee; color: #fff4d4; font-size: .875rem; text-align: center; pointer-events: none; }
+.isle-note:empty { display: none; }
+.isle-touch { position: absolute; inset: auto 16px max(16px, env(safe-area-inset-bottom)) 16px; display: flex; align-items: end; justify-content: space-between; gap: 10px; pointer-events: none; }
+.isle-right { display: flex; gap: 9px; align-items: end; }
+.isle-right button, .isle-stick { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.isle-stick { display: none; position: relative; width: clamp(88px, 24vw, 116px); aspect-ratio: 1; border-radius: 50%; border: 2px solid #ecfff0d9; background: #183f4570; box-shadow: 0 2px 0 #173d47; }
+.isle-stick span { position: absolute; left: 50%; top: 50%; width: 48%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #f9ffed; background: #ffe5acdc; box-shadow: 0 2px 0 #254b50; transform: translate(calc(-50% + var(--stick-x, 0px)), calc(-50% + var(--stick-y, 0px))); pointer-events: none; }
+#isle-jump { display: none; width: clamp(72px, 19vw, 86px); aspect-ratio: 1; background: #ffce6c; border: 3px solid #694328; border-radius: 50%; box-shadow: 0 4px 0 #694328; color: #3d2617; }
+#isle-jump:active { background: #ffad64; box-shadow: none; translate: 0 3px; }
+.isle-overlay { position: absolute; inset: 0; display: grid; align-items: center; justify-items: start; padding: clamp(14px, 4vw, 56px); background: linear-gradient(90deg, #163b493d, #24494b09 72%); }
+.isle-ticket { width: min(370px, 100%); box-sizing: border-box; padding: clamp(14px, 3vw, 30px); border: 2px solid #284d4b; border-radius: 22px; background: #fff8e8; box-shadow: 0 6px 0 #244e4c; }
+.isle-kicker { margin: 0 0 .6em; font: 850 .75rem/1.4 ui-monospace, monospace; letter-spacing: .09em; color: #3b6863; }
+.isle-kicker span { color: #af6323; }
+#isle-title { margin: 0; color: #174d50; font: 1000 clamp(2.15rem, 4.4vw, 3rem)/1.04 system-ui, sans-serif; letter-spacing: -.065em; overflow-wrap: anywhere; text-shadow: none; -webkit-text-stroke: 0; }
+#isle-desc { margin: .8em 0; font-weight: 700; text-wrap: pretty; }
+.isle-frame button.isle-primary { display: inline-flex; align-items: center; min-height: 46px; padding: 0 19px; background: #ffcd66; border: 2px solid #754622; border-radius: 12px; color: #44291c; box-shadow: 0 3px 0 #754622; font-weight: 900; }
+.isle-primary:hover { background: #ffda89; }
+.isle-frame button:disabled { cursor: not-allowed; opacity: .55; }
+.isle-quiet { margin-inline-start: 8px; padding: 10px 3px; background: transparent; border: 0; text-decoration: underline; }
+.isle-input-pc, .isle-input-touch { margin: 14px 0 0; color: #405c59; font-size: .8125rem; }
+.isle-input-touch { display: none; }
+.isle-frame:not([data-mode="play"]) :is(.isle-hud,.isle-toolbar,.isle-touch,.isle-note) { visibility: hidden; }
+.isle-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 15px; align-items: center; margin: 8px 0 12px; font: 650 .875rem/1.4 system-ui,sans-serif; }
+.isle-caption a { color: inherit; padding-block: 5px; text-underline-offset: 3px; }
+.isle-caption p { margin: 0; }
+@media (any-pointer: coarse) {
+  .isle-stick, #isle-jump, .isle-input-touch { display: block; }
+  .isle-input-pc { display: none; }
+}
+@media (max-width: 680px) {
+  .isle-main { width: 100%; margin-top: 0; }
+  .isle-frame { height: calc(100svh - 92px); min-height: 380px; border-radius: 0; border-width: 1px 0; }
+  .isle-hud { left: 9px; }
+  .isle-toolbar { right: 9px; }
+  .isle-overlay { align-items: end; padding-bottom: 23px; justify-items: center; background: linear-gradient(0deg, #163b494d, #24494b00 78%); }
+  .isle-caption { margin-inline: 12px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .isle-frame { min-height: 250px; height: calc(100svh - 55px); }
+  .isle-overlay { align-items: center; justify-items: start; padding: 8px 12px; }
+  .isle-ticket { padding: 12px 16px; width: min(360px, 100%); }
+  #isle-title { font-size: 2.15rem; }
+  .isle-touch { bottom: 10px; }
+  .isle-stick { width: 80px; }
+  #isle-jump { width: 64px; }
+}
+
+.isle-frame[data-mode="error"] #isle-title { font-size: 1.65rem; }

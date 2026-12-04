@@ -208,7 +208,20 @@ test('Worker serves leisure games, browser assets and site entry points', async 
     assert.match(html, /src="\/chaos-roulette\.mjs"/);
     assert.match(html, /href="\/chaos-roulette\.css"/);
   }
+  for (const path of ['/sky-isle', '/sky-isle/', '/sky-isle.html']) {
+    const page = await get(path);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /id="siteHeader"/);
+    assert.match(html, /id="isle-view"/);
+    assert.match(html, /src="\/sky-isle\.mjs"/);
+    assert.match(html, /href="\/sky-isle\.css"/);
+  }
   for (const [path, source, mime] of [
+    ['/sky-isle.css', 'sky-isle.css', 'text/css'],
+    ['/sky-isle.mjs', 'sky-isle.mjs', 'text/javascript'],
+    ['/sky-isle-model.mjs', 'sky-isle-model.mjs', 'text/javascript'],
+    ['/sky-isle-render.mjs', 'sky-isle-render.mjs', 'text/javascript'],
     ['/chaos-roulette.css', 'chaos-roulette.css', 'text/css'],
     ['/chaos-roulette.mjs', 'chaos-roulette.mjs', 'text/javascript'],
     ['/phase-lock.css', 'phase-lock.css', 'text/css'],
@@ -222,7 +235,7 @@ test('Worker serves leisure games, browser assets and site entry points', async 
     assert.equal(await response.text(), readFileSync(new URL(source, root), 'utf8'));
   }
   const home = await (await get('/')).text();
-  for (const path of ['/phase-lock', '/chaos-roulette']) {
+  for (const path of ['/phase-lock', '/chaos-roulette', '/sky-isle']) {
     assert.equal(home.split('href="' + path + '"').length - 1, 2);
   }
   assert.equal((await get('/crab')).status, 200);

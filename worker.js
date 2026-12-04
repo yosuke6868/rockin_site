@@ -99,6 +99,11 @@ import crab from './crab.html';
 import crabCSS from './crab.css';
 import crabJS from './crab-client.js';
 import crabMaze from './crab-maze.mjs';
+import skyIsle from './sky-isle.html';
+import skyIsleCSS from './sky-isle.css';
+import skyIsleClient from './sky-isle.mjs';
+import skyIsleModel from './sky-isle-model.mjs';
+import skyIsleRender from './sky-isle-render.mjs';
 import chaosRoulette from './chaos-roulette.html';
 import chaosRouletteCSS from './chaos-roulette.css';
 import chaosRouletteJS from './chaos-roulette.mjs';
@@ -184,6 +189,13 @@ const crabAssets = {
   '/crab.css': [crabCSS, 'text/css'],
   '/crab.js': [crabJS, 'text/javascript'],
   '/crab-maze.mjs': [crabMaze, 'text/javascript'],
+};
+
+const skyIsleAssets = {
+  '/sky-isle.css': [skyIsleCSS, 'text/css'],
+  '/sky-isle.mjs': [skyIsleClient, 'text/javascript'],
+  '/sky-isle-model.mjs': [skyIsleModel, 'text/javascript'],
+  '/sky-isle-render.mjs': [skyIsleRender, 'text/javascript'],
 };
 
 const chaosRouletteAssets = {
@@ -320,6 +332,14 @@ export default {
       if(Number(request.headers.get('Content-Length'))>16000)return json({error:'Too large'},413);
       if(!env.AQUARIUM)return json({error:'水族館の公開準備中です'},503);
       return env.AQUARIUM.get(env.AQUARIUM.idFromName('sakana-ocean-v1')).fetch(request);
+    }
+
+    if (request.method === 'GET') {
+      if (['/sky-isle','/sky-isle/','/sky-isle.html'].includes(url.pathname)) return html(skyIsle,env);
+      if (Object.hasOwn(skyIsleAssets,url.pathname)) {
+        const [asset,type]=skyIsleAssets[url.pathname];
+        return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+      }
     }
 
     if (['/chaos-roulette','/chaos-roulette/','/chaos-roulette.html'].includes(url.pathname) && request.method==='GET') {
