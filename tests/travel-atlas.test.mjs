@@ -1,0 +1,25 @@
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+function harness(source, initial={}, reduced=true){
+ const registry=new Map(), allElements=[], writes=new Map(Object.entries(initial)), timers=[];
+ class El{constructor(tag='div'){this.tag=tag;this.children=[];this.style={};this.dataset={};this.attrs={};this.textContent='';this.value='';this.checked=false;this.disabled=false;this.hidden=false;allElements.push(this)}append(...v){this.children.push(...v)}replaceChildren(...v){this.children=v}setAttribute(k,v){this.attrs[k]=v}querySelectorAll(tag){const out=[];const walk=e=>{for(const c of e.children||[]){if(c.tag===tag)out.push(c);walk(c)}};walk(this);return out}focus(){this.focused=true}}
+ const doc={documentElement:{dataset:{}},getElementById(id){if(!registry.has(id)){const e=new El();registry.set(id,e);if(id==='region')e.value='all';if(id==='repeat')e.value='avoid'}return registry.get(id)},createElement(tag){return new El(tag)},createTextNode(t){return {textContent:t}},querySelectorAll(){return allElements.filter(x=>x.tag==='input'||x.tag==='select').concat(['region','repeat','unvisited','shortlistOnly'].map(x=>doc.getElementById(x)))}};
+ const store={getItem:k=>writes.get(k)||null,setItem:(k,v)=>writes.set(k,v)};
+ const api=new Function('document','localStorage','matchMedia','setTimeout',source+"\nreturn {regions,all,visited,wishes,history,pool,update,atlasTiles,atlasRegions,visitGroups};")(doc,store,()=>({matches:reduced}),f=>timers.push(f));
+ return {api,$:doc.getElementById,store,timers};
+}
+function runChecks(source){
+ let n=0;const ok=(v,m)=>{if(!v)throw Error(m);n++};const key='mentor-travel-v1';
+ const h=harness(source,{[key]:JSON.stringify({visited:['東京都','千葉県','INVALID'],history:[{name:'京都府',date:0}]})});const {api,$}=h;
+ ok(api.all.length===47,'47');ok(api.atlasTiles.size===47,'tiles');ok(api.atlasRegions.size===8,'regions');ok(api.visited.size===2,'legacy visit');ok(api.history.length===1,'legacy history');ok($('atlasCount').textContent==='2','count');ok($('atlasMeter').attrs['aria-valuenow']==='2','progress');
+ for(const name of api.all){api.atlasTiles.get(name).onclick();ok($('atlasName').textContent===name,'select '+name);ok(api.atlasTiles.get(name).attrs['aria-pressed']==='true','pressed '+name);ok($('atlasVisit').focused===true,'mobile focus '+name);ok($('atlasMap').href.endsWith(encodeURIComponent(name)),'map '+name)}
+ api.atlasTiles.get('東京都').onclick();$('atlasWish').onclick();ok(api.wishes.has('東京都'),'wish');ok($('atlasWish').attrs['aria-pressed']==='true','wish pressed');ok($('atlasWishCount').textContent==='1件','wish count');ok($('atlasWishList').children.length===1,'wish list');ok(api.atlasTiles.get('東京都').textContent.includes('☆'),'star');$('atlasVisit').onclick();ok(!api.visited.has('東京都'),'unvisit');ok($('visitedCount').textContent==='1 / 47','legacy sync');$('atlasVisit').onclick();ok(api.visited.has('東京都'),'revisit');
+ $('shortlistOnly').checked=true;api.update();ok(api.pool().join()==='東京都','wish pool');$('unvisited').checked=true;api.update();ok(api.pool().length===0&&$('spin').disabled,'empty combined');$('unvisited').checked=false;$('region').value='東北';api.update();ok(api.pool().length===0,'regional exclusion');$('region').value='all';api.update();$('spin').onclick();ok(api.history[0].name==='東京都','draw');ok(!$('saveDraw').hidden,'draw action');ok($('mapLink').href.endsWith(encodeURIComponent('東京都')),'draw map');ok(api.pool().length===1,'single remains');$('saveDraw').onclick();ok(api.wishes.size===0&&$('spin').disabled,'remove last');
+ $('shortlistOnly').checked=false;api.update();ok(api.pool().length===46,'repeat avoidance');$('repeat').value='allow';api.update();ok(api.pool().length===47,'repeat allow');
+ const group=api.visitGroups.get('四国');group.bulk.checked=true;group.bulk.onchange();ok(api.regions['四国'].every(x=>api.visited.has(x)),'bulk legacy');ok(api.atlasRegions.get('四国').textContent==='4/4','atlas sync');
+ api.atlasTiles.get('沖縄県').onclick();$('atlasWish').onclick();const restored=harness(source,{[key]:h.store.getItem(key)});ok(restored.api.wishes.has('沖縄県'),'restore wish');ok(restored.api.visited.size===6,'restore visit');ok(restored.api.history[0].name==='東京都','restore history');
+ const a=harness(source,{},false);a.$('spin').onclick();ok(a.$('spin').disabled,'busy spin');ok(a.$('atlasWish').disabled,'busy wish');ok([...a.api.atlasTiles.values()].every(b=>b.disabled),'busy tiles');a.$('atlasWish').onclick();ok(a.api.wishes.size===0,'busy guard');while(a.timers.length)a.timers.shift()();ok(!a.$('spin').disabled&&!a.$('atlasWish').disabled,'unlock');ok(a.api.history.length===1,'animated draw');
+ const corrupt=harness(source,{[key]:JSON.stringify({visited:['BAD'],wishes:['BAD','北海道','北海道'],history:[null]})});ok(corrupt.api.wishes.size===1,'sanitize wishes');ok(corrupt.api.visited.size===0,'sanitize visits');
+ return n;
+}
+test('travel atlas, legacy state, combined filters and draw lifecycle',()=>{const html=readFileSync(new URL('../travel.html',import.meta.url),'utf8');const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];console.log(runChecks(source)+' checks')});
