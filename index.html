@@ -299,6 +299,22 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <section class="project-shelf" id="small-plays" tabindex="-1" aria-labelledby="small-plays-title">
 <div class="shelf-heading"><h3 id="small-plays-title">暇つぶしコーナー</h3><p>ちょっとした空き時間に。</p></div>
 <div class="projects-grid projects-grid--leisure">
+<a class="project reveal" href="/sky-isle"><div class="project-heading"><span class="project-tag">3Dアクション</span><h4>星のしずく島</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true">
+<defs><linearGradient id="skyIsleCard" x2="0" y2="100%"><stop stop-color="#7bccf0"/><stop offset="1" stop-color="#c4f1eb"/></linearGradient></defs>
+<rect x="28" y="32" width="424" height="216" rx="18" fill="url(#skyIsleCard)"/>
+<path d="M38 176l115-19 171 9 117 25v45H38z" fill="#67cbd6"/>
+<path d="M69 185l91-22m110 45l104-17m-291 38l51-10m269-2l17-3" stroke="#a4e4e5" stroke-width="3" stroke-linecap="round"/>
+<path d="M99 174l35-28 101-17 93 21 48 30-34 21-128 29-58-17z" fill="#a97459"/>
+<path d="M99 170l35-28 101-17 93 21 48 30-34 17-128 21-58-17z" fill="#9bd167"/>
+<path d="M145 172l33-28 76-10 47 12-5 16-91 16z" fill="#79ac5b"/>
+<path d="M247 130l12-32h27l7 41-28 8z" fill="#fae8b3"/>
+<path d="M249 101l20-26 22 27-24 8z" fill="#bd6762"/>
+<path d="M271 107l13-36 9 4-16 35 35 12-3 10-35-16-13 36-9-5 14-34-36-13 4-9z" fill="#fff4c8"/>
+<path d="M125 163l20-47 20 47-18 10zm173 11l17-40 18 38-17 9z" fill="#498f67"/>
+<path d="M206 188l18-13 36 7 10 12-33 10z" fill="#e8d28b"/>
+<path d="M222 133l6 14 13 5-13 5-6 16-6-16-13-5 13-5zM352 100l5 13 12 4-12 5-5 12-5-12-12-5 12-4z" fill="#fff3a2" stroke="#cf9946" stroke-width="2"/>
+<g fill="#f0fff8"><ellipse cx="108" cy="94" rx="27" ry="8"/><ellipse cx="111" cy="86" rx="15" ry="10"/><ellipse cx="373" cy="82" rx="26" ry="8"/><ellipse cx="366" cy="75" rx="14" ry="10"/></g>
+</svg></div><div class="project-info"><p>風車の丘も、海の向こうも。走って跳んで、星を集める箱庭3Dアクション。</p><span class="project-action">島を冒険する</span></div></a>
 <a class="project reveal" href="/chaos-roulette"><div class="project-heading"><span class="project-tag">無茶ぶり</span><h4>きちがいルーレット</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true">
 <rect x="28" y="32" width="424" height="216" rx="18" fill="#211731"/>
 <circle cx="240" cy="142" r="88" fill="#ffcc64" stroke="#eadcf9" stroke-width="7"/>
@@ -398,7 +414,7 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 (()=>{
  const search=document.getElementById('launchSearch'),query=document.getElementById('launchQuery'),results=document.getElementById('launchResults'),status=document.getElementById('launchSearchStatus'),recent=document.getElementById('launchRecent'),recentList=document.getElementById('launchRecentList');
  const key='mentor-desk-launch-recent-v1',normalize=s=>s.normalize('NFKC').toLocaleLowerCase('ja').trim(),catalog=new Map();
- const aliases={'/bayshore':'車 ドライブ 首都高 湾岸線','/train':'電車 鉄道','/flight':'飛行機 航空 夜景','/shibuya/walk':'一人称 散歩 渋谷','/aquarium':'魚 水槽 水族館 観察','/savanna':'動物 観察 草原','/shibuya':'交差点 人間 観察','/chaos-roulette':'ルーレット きちがい キチガイ 大喜利 無茶ぶり お題','/phase-lock':'難しい パズル ゲーム','/game':'ドローン ゲーム','/crab':'カニ 迷路 パズル ゲーム','/lab':'反射神経 ゲーム 視覚探索 トレーニング 早押し 記憶力','/travel':'旅行 都道府県','/fortune':'占い 運勢','/cutie':'アイドル きゅーすと','/nereid/':'深海 探索 潜水','/aobane/':'鉄道 電車 架空','/religion/':'架空 宗教','/simulators/others':'その他 シミュレータ'};
+ const aliases={'/bayshore':'車 ドライブ 首都高 湾岸線','/train':'電車 鉄道','/flight':'飛行機 航空 夜景','/shibuya/walk':'一人称 散歩 渋谷','/aquarium':'魚 水槽 水族館 観察','/savanna':'動物 観察 草原','/shibuya':'交差点 人間 観察','/sky-isle':'3D 箱庭 アクション ジャンプ 星 ゲーム','/chaos-roulette':'ルーレット きちがい キチガイ 大喜利 無茶ぶり お題','/phase-lock':'難しい パズル ゲーム','/game':'ドローン ゲーム','/crab':'カニ 迷路 パズル ゲーム','/lab':'反射神経 ゲーム 視覚探索 トレーニング 早押し 記憶力','/travel':'旅行 都道府県','/fortune':'占い 運勢','/cutie':'アイドル きゅーすと','/nereid/':'深海 探索 潜水','/aobane/':'鉄道 電車 架空','/religion/':'架空 宗教','/simulators/others':'その他 シミュレータ'};
  for(const link of document.querySelectorAll('.shibuya-feature,.vehicle-card,.vehicle-secondary,.projects .project')){
   const href=link.getAttribute('href'),title=(link.querySelector('h4,.vehicle-card-copy strong,.shibuya-feature-title')||link).textContent.trim();
   if(href&&title&&!catalog.has(href))catalog.set(href,{title,words:normalize(title+' '+link.textContent+' '+(aliases[href]||''))});

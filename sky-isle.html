@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="走って、跳ねて、風車の島をひと巡り。6つの星を探す、オリジナルの箱庭3Dアクション。">
+  <title>星のしずく島 | Mentor Desk</title>
+  <link rel="stylesheet" href="/sky-isle.css">
+</head>
+<body class="isle-page">
+<!-- SHARED_HEADER -->
+<main class="isle-main">
+  <section id="isle" class="isle-frame" data-mode="title" aria-label="星のしずく島 3Dゲーム">
+    <canvas id="isle-view" tabindex="0" aria-label="3Dの島。WASDか矢印キーで移動、スペースでジャンプ、QとEで視点を回します。"></canvas>
+    <div class="isle-hud">
+      <div class="isle-count" aria-label="星のかけらの数"><span class="isle-star-icon" aria-hidden="true">✦</span><strong id="isle-count">0</strong><span class="isle-denom">/ 6</span></div>
+      <div class="isle-time"><span>TIME</span> <strong id="isle-time">0:00</strong></div>
+    </div>
+    <div class="isle-toolbar" aria-label="ゲーム設定">
+      <button id="isle-sound" type="button" aria-pressed="false" aria-label="音を鳴らす" title="サウンド">音</button>
+      <button id="isle-pause" type="button" aria-label="一時停止" title="一時停止">Ⅱ</button>
+    </div>
+    <div id="isle-note" class="isle-note" role="status" aria-live="polite"></div>
+    <div class="isle-touch">
+      <div id="isle-stick" class="isle-stick" aria-label="移動スティック"><span></span></div>
+      <div class="isle-right">
+        <button id="isle-center" type="button" aria-label="カメラを後ろに戻す" title="カメラを後ろに戻す">◎</button>
+        <button id="isle-jump" type="button" aria-label="ジャンプ">ジャンプ</button>
+      </div>
+    </div>
+    <div id="isle-overlay" class="isle-overlay">
+      <div class="isle-ticket">
+        <p id="isle-kicker" class="isle-kicker">MENTOR DESK <span>✦</span> POCKET ADVENTURE</p>
+        <h1 id="isle-title">星の<wbr>しずく島</h1>
+        <p id="isle-desc">風車の回る小さな島に、星のかけらが6つ。<br>草原から空中テラスまで、自分の足で探しにいこう。</p>
+        <button id="isle-start" class="isle-primary" type="button" disabled>島におりる</button>
+        <button id="isle-restart" class="isle-quiet" type="button" hidden>はじめから</button>
+        <p class="isle-input-pc">WASD / 矢印で移動 · Spaceでジャンプ · ドラッグで視点</p>
+        <p class="isle-input-touch">左スティックで移動 · 右手でジャンプ · 画面ドラッグで視点</p>
+        <noscript><p>遊ぶにはJavaScriptを有効にしてください。</p></noscript>
+      </div>
+    </div>
+  </section>
+  <div class="isle-caption">
+    <a href="/#small-plays">暇つぶしへ戻る</a>
+    <p>長押しで高くジャンプ。6つ集めたら、草原の灯台へ。</p>
+  </div>
+</main>
+<script type="module" src="/sky-isle.mjs"></script>
+</body>
+</html>
