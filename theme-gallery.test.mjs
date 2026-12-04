@@ -34,7 +34,7 @@ function setup({saved='american',fixed='',legacy=false,deny=false,path='/'}={}){
 }
 function run(){
  let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++};
- eq(ids.length,new Set(ids).size);eq(themeIds.length,9);eq(new Set(themeIds).size,9);
+ eq(/<header id="siteHeader">[\s\S]*?<dialog id="deskThemeDialog"[\s\S]*?<\/dialog>\s*<\/header>/.test(html),true);eq(ids.length,new Set(ids).size);eq(themeIds.length,9);eq(new Set(themeIds).size,9);
  for(const id of themeIds){
   const a=setup({saved:id});eq(a.root.dataset.theme,id);eq(a.get('themeButton').hidden,false);
   a.menus[0].open=true;a.click('themeButton');eq(a.get('deskThemeDialog').open,true);eq(a.menus[0].open,false);
