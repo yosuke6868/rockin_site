@@ -194,3 +194,36 @@ body { margin: 0; background: radial-gradient(ellipse at 95% 0, #b3ddd0, transpa
   .move-pad button { width: 36px; }
   .crab-status { font-size: .8125rem; }
 }
+
+/* Expedition map */
+.expedition-progress { padding:13px 16px; margin-bottom:10px; border-radius:15px; background:#163c49; color:#fff7e6; box-shadow:0 4px #1c666925; }
+.expedition-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.expedition-heading .crab-eyebrow { color:#9ae3d0; font-size:.65rem; }
+.expedition-heading h2 { font-size:1.2rem; margin:2px 0 7px; }
+.expedition-heading > span { color:#b4dfd8; font-size:.75rem; }
+.expedition-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.expedition-stats > div { padding:5px 8px; min-width:0; border-left:2px solid #6bb8aa; }
+.expedition-stats span { display:block; color:#c4e5dd; font-size:.73rem; }
+.expedition-stats strong { display:block; font-size:clamp(1rem,3vw,1.45rem); font-variant-numeric:tabular-nums; white-space:nowrap; }
+#expedition-meter { display:block; width:100%; height:7px; margin-top:8px; accent-color:#89dec4; }
+.stage-picker { grid-auto-flow:row; grid-auto-columns:auto; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.expedition-chapter { min-width:0; border-radius:12px; background:#fdf2d9; border:1px solid #d7b983; padding:8px; color:#173a40; }
+.expedition-chapter[data-expert-chapter="true"] { background:#e6d9f1; border-color:#a68abd; color:#36234c; }
+.expedition-chapter h3 { margin:0 0 5px; font-size:.85rem; }
+.expedition-stages { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.expedition-stages .stage-chip { width:100%; min-height:48px; }
+@media(max-width:710px) {
+  .expedition-progress { padding:8px 10px; }
+  .expedition-heading h2 { font-size:1rem; margin-bottom:3px; }
+  .expedition-stats > div { padding:2px 5px; }
+  .expedition-stats span { font-size:.68rem; }
+  .stage-picker { grid-template-columns:minmax(0,1fr); gap:5px; }
+  .expedition-chapter { display:grid; grid-template-columns:minmax(65px,1fr) minmax(0,2.7fr); align-items:center; gap:4px; padding:5px; }
+  .expedition-chapter h3 { font-size:.72rem; margin:0; }
+  .expedition-stages .stage-chip { min-height:44px; font-size:.75rem; }
+  .expedition-stages .stage-chip-number { font-size:.61rem; }
+  .expedition-stages .stage-chip-heading { gap:2px; }
+  .expedition-stages .stage-chip-record { font-size:.64rem; }
+  .crab-stat:last-child { grid-column:1/-1; }
+}
+@media(max-width:350px) { .expedition-chapter { grid-template-columns:minmax(0,1fr); } }
