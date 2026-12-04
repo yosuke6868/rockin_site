@@ -14,6 +14,7 @@
 </header>
 <section class="sim experience-stage" aria-label="電車の運転席">
   <div class="route-board experience-toolbar"><div class="route-name"><span>各駅停車</span><strong>潮見台</strong><b aria-hidden="true">→</b><strong>夕凪</strong></div><div class="controls"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="restart" type="button">やり直す</button></div></div>
+  <div class="cab-mode"><div role="group" aria-label="運転方式"><button id="simpleMode" type="button" aria-pressed="true">かんたん</button><button id="manualMode" type="button" aria-pressed="false">本格マスコン</button></div><small id="modeNote">押すと加速・離すと最大制動</small><span class="cab-best">最高得点 <b id="bestScore">—</b></span></div>
   <div class="view experience-view">
     <canvas id="cab" width="1060" height="560" aria-label="運転席の窓。加速すると線路・住宅街・川・駅が流れて見えます。"></canvas>
     <div class="view-tag" aria-hidden="true"><i></i><span>運転台カメラ</span></div>
@@ -26,21 +27,23 @@
     <div class="meter"><span>停車位置まで</span><strong id="distance">2.41</strong><small id="distanceUnit">km</small></div>
     <div class="meter timing"><span>定刻まで</span><strong id="time">2:48</strong><small id="timeNote">発車から</small></div>
   </div>
+  <div class="route-profile" aria-label="路線と制限速度の見通し"><div class="route-profile-head"><b>運転見通し</b><span id="nextLimit">次の制限 80 km/h · 285 m</span><span>最大制動の距離 <b id="braking">0 m</b></span></div><div class="profile-line"><div id="speedZones" class="profile-zones"></div><div id="routeMarker" class="route-marker"></div></div><div class="profile-labels"><span>潮見台</span><span>鉄橋 805–1060 m</span><span>夕凪</span></div></div>
   <div class="drive-row experience-controls">
     <button id="pedal" type="button" aria-label="運転ボタン。押している間は加速、離すとブレーキ" aria-describedby="driveHint"><span>押して加速</span><small>離すとブレーキ</small></button>
     <p id="driveHint"><strong>ボタン1つで運転</strong><span>PCはスペースキーでも操作できます。</span></p>
+    <div id="masterController" class="master-controller" hidden><div class="master-head"><span>主幹制御器</span><strong id="notchState">B3 · 強ブレーキ</strong><small>← → キーでも切替</small></div><div class="notches" role="group" aria-label="マスコン位置"><button type="button" data-notch="-3" aria-pressed="true"><b>B3</b><small>強</small></button><button type="button" data-notch="-2" aria-pressed="false"><b>B2</b><small>中</small></button><button type="button" data-notch="-1" aria-pressed="false"><b>B1</b><small>弱</small></button><button type="button" data-notch="0" aria-pressed="false"><b>N</b><small>惰行</small></button><button type="button" data-notch="1" aria-pressed="false"><b>P1</b><small>弱</small></button><button type="button" data-notch="2" aria-pressed="false"><b>P2</b><small>強</small></button></div><p class="master-hint">選んだ位置を保持。Pで加速、Nで惰行、Bで減速。離しても加速が続きます。</p></div>
     <button id="finish" type="button" hidden>ここで停車確定</button>
   </div>
   <div id="track-meter" role="progressbar" aria-label="区間の進み具合" aria-valuemin="0" aria-valuemax="2410" aria-valuenow="0"><i></i></div>
 </section>
 <section class="result rail-panel" id="result" hidden aria-labelledby="resultTitle" tabindex="-1">
   <div><p class="eyebrow">RUN REPORT</p><h2 id="resultTitle">夕凪駅 到着</h2></div><strong id="grade" aria-label="評価"></strong>
-  <dl><div><dt>停止位置</dt><dd id="offset"></dd></div><div><dt>定刻との差</dt><dd id="punctuality"></dd></div><div><dt>得点</dt><dd id="points"></dd></div></dl>
+  <dl><div><dt>停止位置</dt><dd id="offset"></dd></div><div><dt>定刻との差</dt><dd id="punctuality"></dd></div><div><dt>得点</dt><dd id="points"></dd></div><div><dt>速度超過時間</dt><dd id="overTime"></dd></div></dl>
   <button id="again" type="button">もう一度運転</button>
 </section>
 <section class="rail-panel guide">
   <div><p class="eyebrow">DRIVER’S NOTE</p><h2>夕暮れに、ひと駅。</h2></div>
-  <p>潮見台から夕凪まで約2.4 km。住宅街と鉄橋を抜けると、カーブの先にホームが見えてきます。<strong>停止目標の2 m以内</strong>に停車すると自動で到着判定。手前に止まったら、短く押して寄せられます。停車位置と定刻との差、速度超過で採点します。</p>
+  <p>潮見台から夕凪まで約2.4 km。住宅街と鉄橋を抜けると、カーブの先にホームが見えてきます。<strong>停止目標の2 m以内</strong>に停車すると自動で到着判定。手前に止まったら、短く押して寄せられます。停車位置と定刻との差、速度超過で採点します。かんたん運転と本格マスコンの最高得点は別々に端末内で記録します。運転方式の変更は発車前か到着後にできます。</p>
 </section>
 <footer class="experience-footer"><p>架空の路線と車両を使ったミニゲームです。</p><div class="experience-footer-links"><a href="/shibuya">渋谷スクランブル</a><a href="/">ホームへ戻る</a></div></footer>
 </main>
