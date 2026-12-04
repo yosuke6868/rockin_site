@@ -6,21 +6,132 @@
 <title>シミュレータ | Mentor Desk</title>
 <meta name="description" content="車・電車・飛行機から選べるMentor Deskのシミュレータ。">
 <link rel="stylesheet" href="/vehicles.css">
+<style>
+.simulator-hub [hidden]{display:none!important}
+.simulator-hub{box-sizing:border-box;padding-top:clamp(16px,4vw,40px)}
+.dispatch-hero{background:radial-gradient(ellipse at 94% 5%,#33547a,#14253c 65%);color:#f1f6ff;border:1px solid #54738c;border-radius:20px;padding:clamp(20px,5vw,44px);display:grid;grid-template-columns:1fr minmax(100px,35%);align-items:center;gap:12px;overflow:hidden}
+.dispatch-hero h1{color:#fff;font-size:clamp(2rem,5vw,3.6rem);overflow-wrap:anywhere}
+.dispatch-hero p{margin:8px 0 0;color:#d3e3f5}.dispatch-hero svg{width:100%;height:auto}
+.dispatch-eyebrow{font:750 .72rem/1.4 system-ui,sans-serif;letter-spacing:.11em;margin:0 0 4px;color:var(--lime,#b51f36)}
+.dispatch-hero .dispatch-eyebrow{color:#a7dcff}
+.dispatch-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 10px}
+.dispatch-heading h2,.dispatch-other h2{font-size:clamp(1.25rem,3vw,1.7rem);line-height:1.3;margin:0}
+.dispatch-heading>span,.dispatch-muted,.dispatch-count small{color:var(--muted,#486076);font-size:.85rem}
+.dispatch-hero+section{margin-top:24px}
+.simulator-hub .vehicle-cards{margin-top:10px}
+.dispatch-panel,.dispatch-other{border:1px solid var(--line,#9bb0bf);background:var(--surface,#fffdf4);border-radius:16px;margin-top:16px;padding:clamp(14px,3vw,25px)}
+.dispatch-resume,.dispatch-other{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.dispatch-resume strong,.dispatch-resume small{display:block}
+.dispatch-resume small{color:var(--muted,#486076)}
+.dispatch-panel p{margin:8px 0}
+.dispatch-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.dispatch-plans button,.dispatch-clear{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid var(--line,#9bb0bf);background:var(--bg,#e5eef1);border-radius:10px;padding:10px;text-align:left}
+.dispatch-plans button small,.dispatch-plans button strong{display:block;line-height:1.35}
+.dispatch-plans button small{font-size:.75rem;color:var(--muted,#486076)}
+.dispatch-plans button strong{font-size:.9rem;margin-top:3px;overflow-wrap:anywhere}
+.dispatch-plans button[aria-pressed=true]{background:#193651;color:#fff;border:2px solid #619fc7;padding:9px}
+.dispatch-plans button[aria-pressed=true] small{color:#c0eaff}
+.dispatch-brief{border-radius:12px;background:#16293d;color:#f0f6ff;padding:clamp(14px,3vw,24px);display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.dispatch-brief>div{flex:1 1 220px;min-width:0}
+.dispatch-brief .dispatch-eyebrow{color:#a7dcff}
+.dispatch-brief h3{font-size:1.25rem;line-height:1.3;margin:0}
+.dispatch-brief p{color:#d7e5f5}
+.dispatch-how{font-size:.9rem;display:grid;gap:3px;border-top:1px solid #a6c4df55;padding-top:10px}
+.dispatch-primary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:9px 16px;border-radius:10px;background:#a8ddfc;color:#11283b;font-weight:750;text-decoration:none;border:1px solid #739db5}
+.dispatch-note{font-size:.78rem}
+.dispatch-count{text-align:right}.dispatch-count b,.dispatch-count small{display:block}.dispatch-count b{font-size:1.35rem}
+.dispatch-log{padding:0;margin:12px 0;list-style:none}.dispatch-log li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;border-top:1px solid var(--line,#9bb0bf)}
+.dispatch-log a{color:inherit;min-height:44px;display:inline-flex;align-items:center;text-underline-offset:3px;font-weight:650}
+.dispatch-log small{color:var(--muted,#486076)}
+.dispatch-clear{font-size:.85rem}.dispatch-clear:disabled{opacity:.5;cursor:default}
+.dispatch-other p{margin:6px 0;color:var(--muted,#486076)}
+.simulator-hub :is(button,a):focus-visible{outline:3px solid var(--lime,#b51f36);outline-offset:3px}
+.dispatch-brief a:focus-visible{outline-color:#fff}
+@media(max-width:600px){.dispatch-plans{grid-template-columns:repeat(2,minmax(0,1fr))}.dispatch-hero{grid-template-columns:1fr minmax(76px,27%);padding:18px 14px}.dispatch-hero h1{font-size:clamp(1.55rem,7vw,2.3rem)}.dispatch-hero p{font-size:.85rem}.dispatch-brief .dispatch-primary{width:100%}.dispatch-count{text-align:left}.dispatch-log li{padding-bottom:6px}.dispatch-other .vehicle-secondary{width:100%}}
+</style>
 </head>
 <body class="simulator-page">
 <!-- SHARED_HEADER -->
 <main class="simulator-hub" id="main" tabindex="-1">
- <p class="vehicle-kicker">MENTOR DESK · SIMULATORS</p>
- <h1>シミュレータ</h1>
- <p class="vehicle-lead">車・電車・飛行機。今日はどれに乗る？</p>
+<p class="vehicle-kicker">MENTOR DESK · TRANSPORT DEPARTURES</p>
+ <header class="dispatch-hero">
+  <div><p class="dispatch-eyebrow">ROAD / RAIL / AIR</p><h1>シミュレータ</h1><p>地上から、線路から、空から。<br>今日の運転を選ぼう。</p></div>
+  <svg viewBox="0 0 280 130" aria-hidden="true"><g fill="none" stroke-width="3"><path d="M8 104H70L108 64H162L202 25H272" stroke="#88d9ff"/><path d="M8 79H80L124 103H205L246 75H272" stroke="#9fe8c7"/><path d="M8 34H85L119 17H175L225 49H272" stroke="#d4c2ff"/></g><g fill="#12243b" stroke-width="3"><circle cx="108" cy="64" r="8" stroke="#88d9ff"/><circle cx="124" cy="103" r="8" stroke="#9fe8c7"/><circle cx="175" cy="17" r="8" stroke="#d4c2ff"/></g><g fill="#dce9f9" font-size="10" font-family="system-ui"><text x="11" y="123">ROAD</text><text x="11" y="69">RAIL</text><text x="11" y="24">AIR</text></g></svg>
+ </header>
+ <section aria-labelledby="dispatch-main-title"><div class="dispatch-heading"><h2 id="dispatch-main-title">メインの3つの運転席</h2><span>すぐに出発</span></div>
  <!-- VEHICLE_CARDS -->
- <a class="vehicle-secondary" href="/simulators/others">その他のシミュレータ</a>
+ </section>
+ <div id="dispatch-interactive" hidden>
+ <section class="dispatch-panel dispatch-resume" id="dispatch-resume" hidden aria-labelledby="dispatch-resume-title"><div><p class="dispatch-eyebrow" id="dispatch-resume-title">前回選んだ体験</p><strong id="dispatch-last-name"></strong><small id="dispatch-last-time"></small></div><a class="dispatch-primary" id="dispatch-resume-link" href="/bayshore">もう一度開く</a></section>
+ <section class="dispatch-panel" aria-labelledby="dispatch-plan-title"><div class="dispatch-heading"><div><p class="dispatch-eyebrow">DEPARTURE PLAN</p><h2 id="dispatch-plan-title">今日は何をする？</h2></div></div>
+ <p class="dispatch-muted">目的を選ぶと、ゲーム内での始め方を確認できます。</p>
+ <div class="dispatch-plans" role="group" aria-label="運転の目的"><button type="button" data-dispatch-plan="road-tour" aria-pressed="false"><small>車</small><strong>夜の湾岸を走る</strong></button><button type="button" data-dispatch-plan="road-map" aria-pressed="false"><small>車</small><strong>首都高の全線を選ぶ</strong></button><button type="button" data-dispatch-plan="rail-easy" aria-pressed="false"><small>電車</small><strong>ひと駅の停車チャレンジ</strong></button><button type="button" data-dispatch-plan="rail-cab" aria-pressed="false"><small>電車</small><strong>本格マスコンで運転</strong></button><button type="button" data-dispatch-plan="air-tour" aria-pressed="false"><small>飛行機</small><strong>東京湾の夜景遊覧</strong></button><button type="button" data-dispatch-plan="air-gates" aria-pressed="false"><small>飛行機</small><strong>夜景チェックポイント</strong></button><button type="button" data-dispatch-plan="air-landing" aria-pressed="false"><small>飛行機</small><strong>離陸・着陸を練習</strong></button></div>
+ <div class="dispatch-brief" aria-live="polite"><div><p class="dispatch-eyebrow" id="dispatch-type"></p><h3 id="dispatch-name"></h3><p id="dispatch-description"></p><p class="dispatch-how"><b>始め方</b><span id="dispatch-instructions"></span></p></div><a class="dispatch-primary" id="dispatch-go" href="/bayshore">運転席を開く</a></div>
+ <p class="dispatch-muted dispatch-note">目的は案内です。運転モード・出発地点は各ゲーム内で設定してください。</p>
+ </section>
+ <section class="dispatch-panel" aria-labelledby="dispatch-history-title"><div class="dispatch-heading"><div><p class="dispatch-eyebrow">DEPARTURE LOG</p><h2 id="dispatch-history-title">出発履歴</h2></div><div class="dispatch-count"><b id="dispatch-count">0 / 3</b><small>直近8回で選んだ乗り物</small></div></div>
+ <p class="dispatch-muted">このページから開いた運転席の記録。完走やプレイ時間ではありません。</p>
+ <p id="dispatch-empty">まだ出発履歴はありません。</p><ul id="dispatch-list" class="dispatch-log"></ul><button type="button" id="dispatch-clear" class="dispatch-clear">履歴を消去</button>
+ </section></div>
+ <section class="dispatch-other" aria-labelledby="dispatch-other-title"><div><p class="dispatch-eyebrow">MORE EXPERIENCES</p><h2 id="dispatch-other-title">その他のシミュレータ</h2><p>フェリー、港の管制、ミニゲームなどは別のコレクションに。</p></div><a class="vehicle-secondary" href="/simulators/others">コレクションへ ›</a></section>
 </main>
 <script>
- // Old catalog links used fragments under /simulators.
- if (['#studio-library','#drive','#operate','#play','#study'].includes(location.hash)) {
-  location.replace('/simulators/others'+location.search+location.hash);
+(function(){
+'use strict';
+if (['#studio-library','#drive','#operate','#play','#study'].includes(location.hash)) {
+ location.replace('/simulators/others'+location.search+location.hash); return;
+}
+const plans=[["road-tour","車","夜の湾岸を走る","巡航と車線変更で夜景を楽しむ。","左右で車線変更、アクセルとブレーキで速度調整。","/bayshore"],["road-map","車","首都高の全線を選ぶ","大橋JCT・大黒PA・横浜などからコースを選ぶ。","全線マップで方向・出発地点を選び「このコースを走る」。","/bayshore#shutoNetwork"],["rail-easy","電車","ひと駅の停車チャレンジ","潮見台から夕凪まで約2.4km。","かんたん運転：押すと加速、離すと制動。","/train"],["rail-cab","電車","本格マスコンで運転","6段のマスコンで定刻と停止位置を狙う。","発車前に「本格マスコン」を選択。Pで力行、Nで惰行、Bで制動。","/train"],["air-tour","飛行機","東京湾の夜景遊覧","10の出発地点から街並みを眺める。","「夜景遊覧」で出発地点を選び、推力・操縦桿を調整。","/flight"],["air-gates","飛行機","夜景チェックポイント","3つのゲートを順番に通過する航路チャレンジ。","遊覧の出発地点を選び「チャレンジ開始」。高度と方位を確認。","/flight"],["air-landing","飛行機","離陸・着陸を練習","滑走路からの離陸や着陸に挑戦する。","開始位置の「離陸」または「着陸」を選択。","/flight"]];
+const byId=id=>plans.find(p=>p[0]===id);
+const key='mentor-transport-dispatch-v1';
+const $=id=>document.getElementById(id);
+const choices=Array.from(document.querySelectorAll('[data-dispatch-plan]'));
+const cardRoutes={'/bayshore':'road-tour','/train':'rail-easy','/flight':'air-tour'};
+function read(){
+ try {const raw=JSON.parse(localStorage.getItem(key)||'[]'); if(!Array.isArray(raw))return [];
+ return raw.filter(x=>x&&byId(x.id)&&Number.isFinite(x.at)&&x.at>=0&&x.at<=8640000000000000).slice(0,8);
+ }catch{return [];}
+}
+let history=read();
+let selected='road-tour';
+function choose(id){
+ const p=byId(id);if(!p)return;
+ selected=id;
+ choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dispatchPlan===id)));
+ $('dispatch-type').textContent=p[1];$('dispatch-name').textContent=p[2];$('dispatch-description').textContent=p[3];$('dispatch-instructions').textContent=p[4];
+ $('dispatch-go').href=p[5];$('dispatch-go').dataset.launch=id;
+}
+function displayDate(at){
+ try{return new Intl.DateTimeFormat('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'}).format(new Date(at));}catch{return '日時不明';}
+}
+function render(){
+ const last=history[0]&&byId(history[0].id);
+ $('dispatch-resume').hidden=!last;
+ if(last){$('dispatch-last-name').textContent=last[2];$('dispatch-last-time').textContent=displayDate(history[0].at)+' JST';$('dispatch-resume-link').href=last[5];$('dispatch-resume-link').dataset.launch=last[0];}
+ $('dispatch-count').textContent=new Set(history.map(x=>byId(x.id)[1])).size+' / 3';
+ $('dispatch-list').replaceChildren();
+ for(const x of history.slice(0,5)){
+  const p=byId(x.id),li=document.createElement('li'),a=document.createElement('a'),time=document.createElement('small');
+  a.href=p[5];a.dataset.launch=p[0];a.textContent=p[1]+' · '+p[2];time.textContent=displayDate(x.at)+' JST';li.append(a,time);$('dispatch-list').append(li);
  }
+ $('dispatch-empty').hidden=history.length>0;$('dispatch-clear').disabled=!history.length;
+}
+function record(id){
+ if(!byId(id))return;
+ const at=Date.now();history=[{id,at},...history].slice(0,8);
+ try{localStorage.setItem(key,JSON.stringify(history));}catch{}
+ render();
+}
+for(const b of choices)b.addEventListener('click',()=>choose(b.dataset.dispatchPlan));
+$('dispatch-clear').addEventListener('click',()=>{if(!confirm('このページの出発履歴を消去しますか？ ゲーム内の記録は消えません。'))return;history=[];try{localStorage.removeItem(key);}catch{}render();});
+document.getElementById('main').addEventListener('click',e=>{
+ const a=e.target.closest('a');if(!a||e.defaultPrevented)return;
+ const id=a.dataset.launch||(a.classList.contains('vehicle-card')?cardRoutes[a.getAttribute('href')]:null);
+ if(id)record(id);
+});
+window.addEventListener('pageshow',e=>{if(e.persisted){history=read();render();}});
+choose(selected);render();$('dispatch-interactive').hidden=false;
+})();
 </script>
 </body>
 </html>
