@@ -106,7 +106,7 @@ function toggleAtlas(set,name){if(busy||!all.includes(name))return;if(set.has(na
 for(const [key,names] of Object.entries(regions)){
  const group=document.createElement('section'),heading=document.createElement('h3'),count=document.createElement('span'),tiles=document.createElement('div');
  group.className='atlas-region';heading.append(document.createTextNode(key),count);tiles.className='atlas-tiles';
- for(const name of names){const button=document.createElement('button');button.type='button';button.className='atlas-tile';button.onclick=()=>selectAtlas(name);tiles.append(button);atlasTiles.set(name,button)}
+ for(const name of names){const button=document.createElement('button');button.type='button';button.className='atlas-tile';button.onclick=()=>{selectAtlas(name);if(!busy&&matchMedia('(max-width: 649px)').matches)$('atlasVisit').focus()};tiles.append(button);atlasTiles.set(name,button)}
  group.append(heading,tiles);$('atlasGrid').append(group);atlasRegions.set(key,count)
 }
 function syncAtlas(){
