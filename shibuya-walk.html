@@ -33,6 +33,11 @@
    <aside class="fullscreen-tip" id="fullScreenTip" aria-label="全画面の案内" hidden><div><strong id="fullScreenHead">Safariのバーまで隠すには</strong><button type="button" id="fullScreenTipClose" aria-label="全画面の案内を閉じる">×</button></div><p id="fullScreenCopy">Safariの共有から「ホーム画面に追加」を選び、「Webアプリとして開く」をオンにします。そのアイコンから渋谷さんぽを開けます。</p></aside>
    <div class="street-map" id="streetMap" hidden><canvas id="mapCanvas" width="220" height="223" aria-label="散策マップ。現在地と、消防・追跡・路上ライブを表示します。"></canvas><p>①–⑦ 散策スポット · 色付きの印は街のイベント · ⊖ 通行止め</p><p id="streetMapEvent" aria-live="polite"></p></div>
    <div class="crosshair" id="aim" aria-hidden="true"></div>
+   <div class="riot-warnings" role="status">
+    <span id="riot-left" class="riot-warning riot-left" hidden><b aria-hidden="true">←</b> 左から機動隊</span>
+    <span id="riot-right" class="riot-warning riot-right" hidden>右から機動隊 <b aria-hidden="true">→</b></span>
+    <span id="riot-rear" class="riot-warning riot-rear" hidden><b aria-hidden="true">↓</b> 後方から機動隊</span>
+   </div>
    <div class="crash-edge" id="crashEdge" aria-hidden="true" hidden></div>
    <div class="car-strike" id="carStrike" hidden>
     <span class="car-strike-meter" aria-hidden="true"><i></i><i></i><i></i></span>
