@@ -1,5 +1,5 @@
 import {createFacadeRenderer,facadeProfile} from '/city-facade.mjs';
-import {ROUTE,GOAL,PLATFORM,RIVER,curveAt,heightAt,speedLimit,brakeDistance,createRun,step,finish} from '/train-sim.mjs';
+import {ROUTE,GOAL,PLATFORM,RIVER,curveAt,heightAt,speedLimit,brakeDistance,approachRestriction,createRun,step,finish} from '/train-sim.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('cab'),g=canvas.getContext('2d');
 const W=1060,H=560,F=555,EYE=3.45,FRONT=6.4,HORIZON=232;
@@ -344,7 +344,7 @@ function updateUI(force=false){
  if(!force&&i===lastUI)return;
  lastUI=i;
  const v=run.speed*3.6,limit=speedLimit(run.position),d=GOAL-run.position,late=run.elapsed-ROUTE.target;
- const high=v>limit+1;
+ const high=v>limit+1,restriction=approachRestriction(run.position,run.speed);
  pedal.dataset.held=String(run.held&&!paused);
  pedal.disabled=paused||run.mode==='finished';
  $('pause').disabled=run.mode==='finished';
@@ -355,8 +355,8 @@ function updateUI(force=false){
  n('distanceUnit',Math.abs(d)>=1000?'km':d<0?'m 超過':'m');
  n('time',clock(Math.abs(Math.ceil(-late))));n('timeNote',late>0?'遅れ':'定刻まで');
  const advice=paused?'一時停止中':run.mode==='ready'?'発車できます':run.mode==='finished'?'運転終了':
-  d<0&&v>1?'停止位置を通過 · ブレーキ':d<32&&v<.2?'停止位置を確認':d<Math.max(19,brakeDistance(run.speed)+13)&&v>2?'指を離してブレーキ':high?'速度超過 · 指を離してください':d<245?'夕凪駅に接近':v>0?(run.held?'力行 · 加速中':'制動 · 減速中'):'押して発車';
- n('advice',advice);$('advice').dataset.warn=String(high||((d<0||d<brakeDistance(run.speed)+13)&&v>2));
+  d<0&&v>1?'停止位置を通過 · ブレーキ':d<32&&v<.2?'停止位置を確認':d<Math.max(19,brakeDistance(run.speed)+13)&&v>2?'指を離してブレーキ':high?'速度超過 · 指を離してください':restriction?`${restriction.limit}制限まで ${Math.ceil(restriction.distance)}m · 減速`:d<245?'夕凪駅に接近':v>0?(run.held?'力行 · 加速中':'制動 · 減速中'):'押して発車';
+ n('advice',advice);$('advice').dataset.warn=String(!paused&&run.mode==='running'&&(high||!!restriction||((d<0||d<brakeDistance(run.speed)+13)&&v>2)));
  const progress=clamp(run.position,0,GOAL);
  $('track-meter').setAttribute('aria-valuenow',String(Math.round(progress)));
  $('track-meter').firstElementChild.style.width=(progress/GOAL*100)+'%';
