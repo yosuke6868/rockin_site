@@ -8,7 +8,8 @@ body.chaos-page { margin: 0; background: #171326; color: #fff7e6; font: 1rem/1.5
 .chaos-machine { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(.85rem, 3vw, 1.8rem); align-items: start; }
 .chaos-console, .chaos-history { background: #231b37; border: 1px solid #53456a; border-radius: 1rem; }
 .chaos-console { display: grid; justify-items: center; gap: .85rem; padding: clamp(.85rem, 3vw, 1.75rem); }
-.chaos-stage { position: relative; width: min(100%, 21rem); padding-top: .6rem; }
+/* The rotated dial labels extend past the stage and overlap the spin button. */
+.chaos-stage { position: relative; pointer-events: none; width: min(100%, 21rem); padding-top: .6rem; }
 .chaos-wheel { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; border: .58rem solid #e9ddfb; border-radius: 50%; box-shadow: 0 0 0 .27rem #493b62, 0 .6rem 0 .27rem #130e20; background: conic-gradient(from -22.5deg, #ffcc64 0 12.5%, #f5919f 0 25%, #c6acff 0 37.5%, #75ded0 0 50%, #ffc984 0 62.5%, #fa9dcc 0 75%, #b4bbff 0 87.5%, #b8e889 0 100%); }
 .chaos-wheel::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(from -22.9deg, #392a49 0 .8deg, transparent .8deg 45deg); }
 .chaos-dial { position: absolute; inset: 0; }
