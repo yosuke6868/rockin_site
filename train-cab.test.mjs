@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRun,step,notchInput,routeTelemetry,GOAL,finish} from './train-sim.mjs';
+import {createRun,step,notchInput,routeTelemetry,GOAL,finish,speedLimit,SPEED_ZONES} from './train-sim.mjs';
 test('legacy boolean controls preserve full-power and brake physics',()=>{
  const a=createRun(),b=createRun();for(let i=0;i<200;i++){const power=i<110||i>170;step(a,.05,power);step(b,.05,power?2:-3)}assert.deepEqual(a,b);
 });
@@ -24,4 +24,16 @@ test('route telemetry follows the actual speed zone boundaries and clamps progre
 test('long-step split gives the same result and maximum speed is bounded',()=>{
  const a=createRun(),b=createRun();step(a,.12,1);step(b,.06,1);step(b,.06,1);assert.deepEqual(a,b);
  for(let i=0;i<2500;i++)step(a,.05,2);assert.ok(a.speed<=88/3.6);assert.ok(a.position<=GOAL+150);
+});
+
+test('manual controller can drive the entire route without speed violations and stop within 2m',()=>{
+ const run=createRun(),used=new Set();
+ for(let i=0;i<14000&&run.mode!=='finished';i++){
+  const d=GOAL-run.position;
+  let v=Math.min((speedLimit(run.position)-1)/3.6,Math.sqrt(Math.max(0,2*.94*(d-.65))));
+  for(const z of SPEED_ZONES.slice(1))if(z.from>run.position)v=Math.min(v,Math.sqrt(((z.limit-1)/3.6)**2+2*.8*Math.max(0,z.from-run.position-5)));
+  let n=run.speed>v+.13?-3:run.speed>v+.025?-1:run.speed<v-.45?2:run.speed<v-.12?1:0;
+  if(d<.95)n=-3;used.add(n);step(run,.05,n);
+ }
+ assert.equal(run.mode,'finished');assert.ok(Math.abs(run.result.offset)<=2);assert.equal(run.overspeed,0);assert.ok(used.has(0)&&used.has(1)&&used.has(2)&&used.has(-3));
 });
