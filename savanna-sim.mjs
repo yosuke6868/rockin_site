@@ -76,3 +76,38 @@ export function pickAnimal(animals,x,y) {
     return Math.abs(x-a.x)<width&&y>a.y-height-5&&y<a.y+9;
   })||null;
 }
+
+// Camera coordinates and field-log validation are kept independent of the DOM.
+export function cameraView(width,height,mode,animal) {
+  const w=Math.max(1,width),h=Math.max(1,height);
+  const fit=Math.min(w/WIDTH,h/HEIGHT),cover=Math.max(w/WIDTH,h/HEIGHT);
+  const focused=mode==='follow'&&animal;
+  const zoom=focused?2.35:mode==='pond'?1.65:1;
+  const scale=zoom===1?fit:Math.max(cover,fit*zoom);
+  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+  const cx=focused?animal.x:mode==='pond'?POND.x:WIDTH/2;
+  const cy=focused?animal.y-(animal.kind==='giraffe'?65:32)*animal.size:mode==='pond'?POND.y-25:HEIGHT/2;
+  return {scale,x:width>=WIDTH*scale?(width-WIDTH*scale)/2:clamp(width/2-cx*scale,width-WIDTH*scale,0),
+    y:height>=HEIGHT*scale?(height-HEIGHT*scale)/2:clamp(height/2-cy*scale,height-HEIGHT*scale,0)};
+}
+export function worldPoint(view,x,y) {
+  return {x:(x-view.x)/view.scale,y:(y-view.y)/view.scale};
+}
+export const FIELD_GOALS=[
+  ['elephant','drink','ゾウの水飲み'],['zebra','drink','シマウマの水飲み'],
+  ['giraffe','walk','キリンの移動'],['lion','rest','ライオンの休息'],
+  ['elephant','walk','ゾウの移動'],['zebra','walk','シマウマの移動'],
+  ['giraffe','rest','キリンの休息'],['lion','walk','ライオンの移動']
+];
+export function fieldKey(kind,state,light) {
+  return Object.hasOwn(SPECIES,kind)&&['drink','walk','rest'].includes(state)&&['day','dusk','night'].includes(light)
+    && !(state==='drink'&&(kind==='lion'||kind==='giraffe'))?kind+':'+state+':'+light:null;
+}
+export function readFieldLog(value) {
+  if(!Array.isArray(value))return [];
+  return [...new Set(value.filter(x=>typeof x==='string'&&fieldKey(...x.split(':'))===x))];
+}
+export function fieldProgress(entries) {
+  const keys=readFieldLog(entries);
+  return FIELD_GOALS.map(([kind,state,label])=>({label,done:keys.some(key=>key.startsWith(kind+':'+state+':'))}));
+}
