@@ -18,3 +18,7 @@ as `model.onnx` and `jf_alpha.bin`, plus the upstream Kokoro `config.json`.
 The `--street` switch builds the fictional candidate speech and the pink truck's
 song. The latter uses the requested lyric fragment with an original melody,
 vocal arrangement and accompaniment. It does not sample the original commercial.
+
+## センター街画質試作
+
+`center-pilot.webp` はこの試作用に生成した架空の店舗（ラーメン店・レコード店・喫茶店）の室内、煉瓦、コンクリート、シャッターの素材です。実在する店の写真は使用していません。1024 × 512 のアトラスにまとめ、WebGLとCanvasで共有しています。

@@ -1,5 +1,5 @@
 import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,VEHICLE_DIMENSIONS,crashHazards,crashView,carDamageEffects,emergencyVehicles,visibleEmergencyCrews,riotDoorsOpen,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
-import {urbanMeshBatches,urbanBatchVisible,nearbyFacadeLamps,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
+import {urbanMeshBatches,urbanBatchVisible,nearbyFacadeLamps,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,makePilotAtlas,addPilotSurfaces,centerPedestrianMesh,centerHatchMesh,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
 import {streetPropsMesh} from './shibuya-street-props.mjs';
 import {streetEventActors,streetEventParticles,streetEventProps} from './shibuya-walk-events.mjs';
 import {billboardCue,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
@@ -64,6 +64,7 @@ const fs=`
 precision PIXEL float;
 uniform sampler2D uAtlas;
 uniform sampler2D uReflection;
+uniform sampler2D uPilotAtlas;
 uniform vec2 uViewPx;
 uniform float uLight,uTime,uMirror,uHasReflection;
 uniform vec3 uEye;
@@ -101,7 +102,11 @@ void main(){
   if(fx.a<.012)discard;
   gl_FragColor=vec4(fx.rgb*vTint,fx.a*(1.0-smoothstep(58.0,96.0,vDepth)));return;
  }
- vec3 base=texture2D(uAtlas,vUv).rgb*vTint;
+ vec3 base;
+ if(kind>14.9&&kind<17.1){
+  vec2 uv=vUv*8.0;float tile=floor(uv.x);vec2 slot=vec2(mod(tile,4.0),floor(tile*.25));
+  base=texture2D(uPilotAtlas,(slot+fract(uv))/vec2(4.0,2.0)).rgb*vTint;
+ }else base=texture2D(uAtlas,vUv).rgb*vTint;
  if(kind>1.9&&kind<2.1)base=mix(base,materialPatch(vec2(3.0,6.0),vScene.xz*.49)*vTint,.78);
  if(kind>8.9&&kind<9.1)base=mix(base,materialPatch(vec2(4.0,6.0),vScene.xz*.52)*vTint,.65);
  vec3 n=normalize(vNormal+vec3(.00001,.00001,0.0)),V=normalize(uEye-vScene);
@@ -132,6 +137,13 @@ void main(){
  if(kind>12.9&&kind<13.1){
   float paper=.52+.48*smoothstep(.06,.77,dot(base,vec3(.27,.57,.16)));
   col+=base*paper*(.27+.62*dark)+vec3(.026,.018,.012)*dark;
+ }
+ if(kind>14.9&&kind<15.1){
+  // Interior artwork is behind the mullions, with restrained glare at grazing
+  // angles instead of an entirely self-luminous facade.
+  float edge=pow(1.0-max(dot(n,V),0.0),2.9);
+  float entry=.84+.16*smoothstep(.14,.93,fract(vUv.y*8.0));
+  col=col*entry+dark*base*.44+edge*vec3(.029,.042,.049);
  }
  if(kind>13.9&&kind<14.1){
   float warm=smoothstep(.12,.70,max(base.r,max(base.g,base.b)));
@@ -208,6 +220,15 @@ void main(){
   col+=coat*(horizon*(fres*.24+spec*.48+uLight*skyBand*.076)+incident*fres*.24
     +dark*(stripe*(neon*.37+storefront*.25+vec3(.040,.060,.082))+litGlass*gleam*(.23+glass*.30)));
   col=mix(col,col*.82+litGlass*fres*.23,glass*(.29+.42*fres));
+  if(kind>5.045&&kind<5.099)col*=.78;
+  if(vScene.x>-112.5&&vScene.x<-82.0&&vScene.z>23.0&&vScene.z<37.5){
+   // Analytic reflections of the actual luminous shop rectangles. World-space
+   // lookup makes it slide across the curved body as the player moves.
+   vec3 warm=vec3(1.0,.67,.38)*mirrorSign(r,vec3(-105.1,2.02,36.94),vec2(4.6,1.75),0.0);
+   vec3 neutral=vec3(.49,.70,.86)*mirrorSign(r,vec3(-93.4,1.97,37.08),vec2(2.2,1.66),0.0);
+   vec3 cross=vec3(.83,.61,.42)*mirrorSign(r,vec3(-105.0,2.22,20.49),vec2(4.8,1.65),0.0);
+   col+=dark*coat*(warm+neutral+cross)*(.13+fres*.33+glass*.23);
+  }
  }
  if(kind>10.9&&kind<11.1){
   vec2 uv=vUv*8.0;float id=floor(uv.x)+8.0*floor(uv.y)-1.0;
@@ -299,7 +320,7 @@ function buffer(gl,values){
 export function createWalkRenderer(canvas){
  const g=canvas.getContext('webgl',{alpha:false,depth:true,antialias:true,stencil:false,powerPreference:'high-performance'});
  if(!g)return null;
- const scene=program(g,vs,fs,['uAtlas','uReflection','uViewPx','uMirror','uHasReflection','uLight','uTime','uEye','uRight','uUp','uForward','uOrigin','uTint','uRotation','uTan','uScale','uLegs','uArms','uAnkles','uTorso','uLean','uBodyTilt','uCarLight[0]','uIncidentLight[0]','uStoreLight[0]'],['aPosition','aColor','aUv','aFlags','aNormal']);
+ const scene=program(g,vs,fs,['uAtlas','uReflection','uPilotAtlas','uViewPx','uMirror','uHasReflection','uLight','uTime','uEye','uRight','uUp','uForward','uOrigin','uTint','uRotation','uTan','uScale','uLegs','uArms','uAnkles','uTorso','uLean','uBodyTilt','uCarLight[0]','uIncidentLight[0]','uStoreLight[0]'],['aPosition','aColor','aUv','aFlags','aNormal']);
  const sky=program(g,skyVS,skyFS,['uLight','uYaw','uPitch','uTan','uMirror'],['aPoint']);
  const skyBuffer=buffer(g,quad);
  const tex=g.createTexture(),atlas=makeAtlas(canvas.ownerDocument);
@@ -314,6 +335,19 @@ export function createWalkRenderer(canvas){
   g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,atlas);g.generateMipmap(g.TEXTURE_2D);
  }
  uploadAtlas();addPhotographicSurfaces(atlas,uploadAtlas);
+ const pilotTex=g.createTexture(),pilotAtlas=makePilotAtlas(canvas.ownerDocument,atlas);
+ function uploadPilot(){
+  if(g.isContextLost())return;
+  g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,pilotTex);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
+  g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,pilotAtlas);g.generateMipmap(g.TEXTURE_2D);
+  g.activeTexture(g.TEXTURE0);
+ }
+ uploadPilot();
+ let pilotRequested=false;
  let newsBody=DEFAULT_NEWS_BODY;
  function syncNews(cue){
   if(cue.frame!==5||!cue.boardText||cue.boardText===newsBody)return;
@@ -346,6 +380,10 @@ export function createWalkRenderer(canvas){
  const ads=[null,...[1,2,3,4,5].map(frame=>load(billboardMesh(frame)))];
  const city=urbanMeshBatches().map(({data,...bounds})=>({...bounds,...load({data})})),people=[false,'mid',true].map(lod=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>load(pedestrianMesh(lod,i))));
  const carSources=Array.from({length:3},(_,i)=>[false,true].map(close=>carMesh(i===1,close,i===2)));
+ const centerPeople=[[],[],[]],centerSource=[],centerCars=[],centerDamage=[],levels=[false,'mid',true];
+ let centerHazard;
+ const personModel=(lod,o,i)=>o.centerLook?
+  (centerPeople[lod][o.centerLook]??=load(centerPedestrianMesh(levels[lod],o.centerLook))):people[lod][i%PEDESTRIAN_LOOKS];
  const promoSource=[promoTruckMesh(false),promoTruckMesh(true)],promo=promoSource.map(load),promoDamage=[];
  const candidate=load(pedestrianMesh('mid',1)),liveStage=load(streetLiveMesh()),streetProps=new Map();
  const cars=carSources.map(list=>list.map(load)),damage=Array.from({length:3},()=>[]);
@@ -381,6 +419,7 @@ export function createWalkRenderer(canvas){
  return (p,s,light,motion=true,cue=billboardCue(s.time))=>{
   if(g.isContextLost()||!canvas.width||!canvas.height)return;
   p=crashView(p,s.time,motion);
+  if(!pilotRequested&&Math.hypot(p.x+98,p.z-30)<84){pilotRequested=true;addPilotSurfaces(pilotAtlas,uploadPilot)}
   const y=terrain(p.x,p.z)+eyeHeight+(p.cameraLift??0)+(motion?Math.sin(p.step)*p.bob*.036:0);
   const yaw=p.yaw,pt=p.pitch,c=Math.cos(yaw),sn=Math.sin(yaw),sp=Math.sin(pt),cp=Math.cos(pt);
   const aspect=canvas.width/canvas.height,ty=verticalTan(aspect),tx=ty*aspect;
@@ -415,6 +454,7 @@ export function createWalkRenderer(canvas){
    g.uniform2f(u.uViewPx,w,h);g.uniform1f(u.uMirror,mirrored?1:0);g.uniform1f(u.uHasReflection,reflected&&!mirrored?1:0);
    g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,reflected&&!mirrored?reflection:null);
    g.uniform1i(u.uReflection,reflected&&!mirrored?1:0);
+   g.uniform1i(u.uPilotAtlas,2);
    g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex);
   }
   const onScreen=(o,d)=>{
@@ -506,7 +546,7 @@ export function createWalkRenderer(canvas){
    }
    const mirroredPeople=vp.filter(v=>v.d<25).sort((a,b)=>a.d-b.d).slice(0,12);
    for(const {o,a,i,rig} of mirroredPeople){
-    object(people[0][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
+    object(personModel(0,o,i),a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
    }
    for(const a of emergency)drawResponder(a);
    for(const a of crew)drawResponderCrew(a);
@@ -533,16 +573,17 @@ export function createWalkRenderer(canvas){
   vp.sort((a,b)=>a.d-b.d);
   for(const [k,{o,a,d,i,rig}] of vp.entries()){
    const lod=d<9.0&&k<6?2:d<28&&k<26?1:0;
-   object(people[lod][i%PEDESTRIAN_LOOKS],a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
+   object(personModel(lod,o,i),a.x,terrain(a.x,a.z)+PED_RIDE_HEIGHT+rig.offset*o.scale,a.z,a.yaw,o.scale,null,rig);
   }
   const phase=phaseOf(s);
   function drawCar(o,a,close){
    const type=vehicleType(o.van,o.taxi),y=terrain(a.x,a.z)+CAR_RIDE_HEIGHT;
    const level=o.damage?.hits??0,lod=Number(close);
-   const source=o.promo?promoSource:carSources[type],base=o.promo?promo:cars[type],variants=o.promo?promoDamage:damage[type];
-   const m=level?(variants[level*2+lod]??=load(damagedCarMesh(source[lod].data,o.van,level,o.taxi))):base[lod];
+   if(o.centerHatch&&!centerSource[lod]){centerSource[lod]=centerHatchMesh(close);centerCars[lod]=load(centerSource[lod])}
+   const source=o.centerHatch?centerSource:o.promo?promoSource:carSources[type],base=o.centerHatch?centerCars:o.promo?promo:cars[type],variants=o.centerHatch?centerDamage:o.promo?promoDamage:damage[type];
+   const m=level?(variants[level*2+lod]??=load(damagedCarMesh(source[lod].data,o.van,level,o.taxi,false,o.centerHatch))):base[lod];
    object(m,a.x,y,a.z,a.yaw,1,o.promo?null:tint(o.taxi?'#d7b871':o.color));
-   if(crashHazards(o,s.time,motion))object(hazard[type],a.x,y,a.z,a.yaw);
+   if(crashHazards(o,s.time,motion))object(o.centerHatch?(centerHazard??=load(centerHatchMesh(false,true))):hazard[type],a.x,y,a.z,a.yaw);
   }
   for(const a of SIGNALS)if(onScreen(a,122)){
    const az=a.face,c=Math.cos(az),sn=Math.sin(az),col=phase[a.axis];

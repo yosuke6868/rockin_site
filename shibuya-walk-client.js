@@ -20,7 +20,9 @@ const appleTouch=/iPhone|iPod|iPad/.test(navigator.userAgent)||navigator.platfor
 const isNative=()=> (document.fullscreenElement??document.webkitFullscreenElement)===stage;
 const keys=new Set(),stopScrolling=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','q','e','r','f','Shift']);
 const lightValues={day:1,dusk:.47,night:0},seenKey='mentor-desk:shibuya-walk:v1';
-let traffic=newTraffic(),player=newWalker(),drawScene=null,cpu=null,compatMode=false,lastDraw=-Infinity;
+// Review starts in the real map so mobile testers can reach the pilot directly.
+const reviewCenter=new URLSearchParams(location.search).get('scene')==='center-pilot';
+let traffic=newTraffic(),player=reviewCenter?newWalker({x:-109.5,z:29.8,yaw:1.12,pitch:.041}):newWalker(),drawScene=null,cpu=null,compatMode=false,lastDraw=-Infinity;
 let light='night',snd=false,sound=null,immersed=false,mapOpen=false,onscreen=true,raf=0,last=0,lastUI=-Infinity,lastMap=-Infinity;
 let manualImmersed=standApp,keepLandscapePage=false,nativeActive=false;
 let dragX=0,dragY=0,joyX=0,joyY=0,stickLimit=31,spotList=new Map(),captions=false;
