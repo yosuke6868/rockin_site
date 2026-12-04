@@ -171,6 +171,83 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 @media(min-width:520px) and (max-width:800px){
  .projects .projects-grid--leisure{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Launchpad: compact brand, prominent playable feature, then a dense browsable catalog. */
+.shell{width:min(calc(100% - 2 * var(--desk-gutter)),1280px)}
+.intro-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);min-height:0;align-items:center;gap:clamp(20px,4vw,64px);padding-block:clamp(24px,4vw,54px)}
+.intro h1{font-size:clamp(34px,4.6vw,61px);white-space:normal;line-height:1.16}
+.intro-copy .eyebrow{margin-bottom:14px}
+.intro-text{margin:16px 0 20px;line-height:1.65}
+.launch-feature{min-width:0;padding:clamp(12px,2.4vw,22px);border-radius:16px;background:#101f34;color:#eaf4ff;box-shadow:0 14px 36px #10213329;overflow:hidden;border:1px solid #7399ad}
+.launch-feature-top{display:flex;justify-content:space-between;gap:10px;font-size:11px;font-weight:750;letter-spacing:.1em;color:#b7d9e2}
+.launch-feature .shibuya-feature{width:100%;max-width:none;margin:12px 0 0;grid-template-columns:minmax(80px,42%) minmax(0,1fr);min-height:0;gap:clamp(12px,2vw,24px);background:linear-gradient(120deg,#19374a,#283d5d);border-radius:12px;border-color:#557b92;padding:clamp(10px,1.7vw,20px)}
+.launch-feature .shibuya-feature img{width:100%;max-width:215px;aspect-ratio:1;object-fit:cover}
+.launch-feature .shibuya-feature-title{font-size:clamp(22px,3.3vw,43px);line-height:1.1;overflow-wrap:anywhere}
+.launch-feature .shibuya-feature-action{font-size:clamp(13px,1.4vw,16px);margin-top:8px}
+.launch-feature-note{margin:12px 0 0;font-size:13px;line-height:1.55;color:#c4d6e5}
+.hero-bottom{padding:9px 0;gap:12px}
+.launch-jumps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:1}
+.launch-jumps a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:6px;text-decoration:none;font-weight:750;font-size:clamp(12px,1.4vw,15px)}
+.launch-jumps a span{color:var(--muted);font:11px/1 monospace}
+.launch-jumps a:hover{border-color:var(--lime);color:var(--lime)}
+.launch-tools{display:grid;gap:14px;padding-block:18px 0}
+.launch-tools:has(> [hidden]):not(:has(> :not([hidden]))){display:none}
+.launch-search,.launch-recent{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 15px}
+.launch-search label,.launch-recent h2{display:block;font-size:14px;font-weight:750;margin-bottom:5px}
+.launch-search-row{display:flex;gap:8px}
+.launch-search input,.launch-search button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 12px}
+.launch-search input{width:100%;min-width:0;flex:1}
+.launch-search button{cursor:pointer;flex:none}
+.launch-search input:focus-visible,.launch-search button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+#launchSearchStatus:empty{display:none}
+#launchSearchStatus{font-size:13px;color:var(--muted);margin-top:6px}
+#launchResults,#launchRecentList{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:6px}
+#launchResults[hidden],.launch-tools [hidden]{display:none!important}
+#launchResults a,#launchRecentList a{display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;text-decoration:none;background:var(--bg);font-size:14px;font-weight:650}
+#launchResults a::after,#launchRecentList a::after{content:"→";color:var(--lime)}
+.vehicle-section{padding-block:24px 28px}
+.projects{padding-block:28px 44px}
+.projects .section-top{margin-bottom:20px}
+.projects .section-kicker{margin-bottom:12px}
+.projects .project-shelf .projects-grid,.projects #animals .projects-grid,.projects #annex .projects-grid{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.projects #annex .projects-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.projects .project-heading{padding:12px 14px 9px}
+.projects .project .project-visual{aspect-ratio:1.85}
+.projects .project .project-visual--landscape svg,.projects #annex .project .project-visual svg{width:100%;height:100%;border-radius:0}
+.projects .project .project-visual--landscape svg{object-fit:cover}
+.projects .project-info{padding:10px 14px 13px}
+.projects .project p{font-size:13px;line-height:1.55;margin-bottom:8px}
+.projects .project-action{font-size:13px}
+.projects .project h4{font-size:clamp(17px,1.7vw,22px)}
+.projects .project-tag{font-size:11px}
+.projects .project{box-shadow:none}
+.mission,.values{padding-block:clamp(30px,5vw,58px)}
+.mission .artwork{width:min(100%,200px);margin:0 auto 12px;transform:none;float:none}
+.mission .art-caption{display:none}
+.mission-copy{padding-top:0}
+@media(max-width:800px){
+ .intro-grid{grid-template-columns:minmax(0,1fr);gap:18px;padding-block:22px 16px}
+ .intro h1{font-size:clamp(31px,6.5vw,48px)}
+ .intro-copy .eyebrow{margin-bottom:7px}
+ .intro-text{font-size:14px;margin:10px 0 14px}
+ .hero-actions{gap:14px}
+ .launch-feature .shibuya-feature{grid-template-columns:minmax(75px,33%) minmax(0,1fr)}
+ .launch-feature .shibuya-feature img{max-width:140px}
+ .launch-feature .shibuya-feature-title{font-size:clamp(23px,6.3vw,32px)}
+ .hero-bottom{align-items:center;flex-wrap:wrap}
+ .launch-jumps{flex:1 0 100%}
+ .hero-bottom .motion-toggle{margin-left:auto;min-height:36px}
+ .projects .project-shelf .projects-grid,.projects #animals .projects-grid,.projects #annex .projects-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .projects .project-heading{padding:9px 10px 7px}
+ .projects .project-info{padding:8px 10px 10px}
+ .projects .project h4{font-size:clamp(15px,4vw,19px)}
+ .projects .project .project-visual{aspect-ratio:1.65}
+ .projects .project p{font-size:12px}
+ .projects .project-action{font-size:12px}
+ .launch-jumps a span{display:none}
+ .mission .artwork{float:none;margin:0 auto 14px;max-width:150px}
+}
+@media(max-width:340px){.projects .project-shelf .projects-grid,.projects #animals .projects-grid,.projects #annex .projects-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -184,62 +261,36 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <div class="intro-copy">
 <p class="eyebrow">A SMALL LAB FOR BIG CURIOSITY</p>
 <h1 id="introTitle"><span>遊び心から、</span><span>次の<em>可能性</em>を。</span></h1>
-<a class="shibuya-feature" href="/shibuya/walk" aria-labelledby="shibuyaFeatureTitle shibuyaFeatureLabel shibuyaFeatureAction">
+
+<p class="intro-text">走る、飛ぶ、眺める、考える。<br>今日はどの世界に入ってみよう？</p>
+<div class="hero-actions"><a class="cta" href="#vehicles">体験を選ぶ</a><a class="text-link" href="#philosophy">ラボについて</a></div>
+</div>
+<div class="launch-feature"><div class="launch-feature-top"><span>FEATURED EXPERIENCE</span><span>01 / CITY</span></div><a class="shibuya-feature" href="/shibuya/walk" aria-labelledby="shibuyaFeatureTitle shibuyaFeatureLabel shibuyaFeatureAction">
  <img src="/shibuya/walk-icon.png" alt="" width="192" height="192">
  <span class="shibuya-feature-copy">
   <span class="shibuya-feature-label" id="shibuyaFeatureLabel">一人称モード</span>
   <strong class="shibuya-feature-title" id="shibuyaFeatureTitle">渋谷さんぽ</strong>
   <span class="shibuya-feature-action" id="shibuyaFeatureAction">渋谷を歩く</span>
  </span>
-</a>
-<p class="intro-text">「ちょっと面白そう」を、そのままにしない。<br>作って、試して、また育てる。<br>ここは、小さな挑戦が動き出す実験ラボ。</p>
-<div class="hero-actions"><a class="text-link" href="#philosophy">私たちの理念</a><a class="cta" href="#projects">プロジェクトを見る</a></div>
+</a><p class="launch-feature-note">交差点から裏路地まで。東京の街を、自分の視点で歩いてみる。</p></div>
 </div>
-<figure class="artwork" aria-label="小さなアイデアが広がっていく様子を表した、テーマで変わる立体イラスト">
-<svg viewBox="0 0 600 600" role="img" aria-labelledby="artTitle"><title id="artTitle">好奇心のかたち</title>
-<defs><radialGradient id="orb"><stop stop-color="#edffd7"/><stop offset=".3" stop-color="#bce887"/><stop offset=".75" stop-color="#5c9873"/><stop offset="1" stop-color="#1d4639"/></radialGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#d6ffab" stop-opacity=".75"/><stop offset="1" stop-color="#75b998" stop-opacity=".04"/></linearGradient><pattern id="grid" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M38 0H0V38" fill="none" stroke="currentColor" stroke-opacity=".08"/></pattern><filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="15"/></filter></defs>
-<circle cx="300" cy="300" r="248" fill="url(#grid)"/><circle cx="300" cy="300" r="247" fill="none" stroke="currentColor" opacity=".12"/>
-<ellipse cx="300" cy="496" rx="153" ry="23" fill="#000" opacity=".16" filter="url(#shadow)"/>
-<g class="art-orbit" fill="none" stroke="currentColor" opacity=".24"><ellipse cx="300" cy="300" rx="257" ry="100" transform="rotate(-32 300 300)"/><circle cx="90" cy="445" r="5" fill="currentColor"/><circle cx="511" cy="155" r="3" fill="currentColor"/></g>
-<g class="art-float">
-<g class="theme-art art-american"><path d="M120 182h360v230H120z" fill="#fff8e6" stroke="#173c58" stroke-width="8"/><path d="M120 220h360m-360 65h360m-360 65h360" stroke="#bd293e" stroke-width="26"/><path d="M120 182h153v151H120z" fill="#173c58"/><g fill="#fff8e6"><path d="m160 205 5 13 14 1-11 9 3 14-11-8-12 8 4-14-11-9 14-1zm62 0 5 13 14 1-11 9 3 14-11-8-12 8 4-14-11-9 14-1zm-31 58 5 13 14 1-11 9 3 14-11-8-12 8 4-14-11-9 14-1z"/></g><rect x="160" y="365" width="280" height="108" rx="50" fill="#173c58" stroke="#f3e5c9" stroke-width="7"/><text x="300" y="408" text-anchor="middle" fill="#fff8e6" font-size="27" font-family="sans-serif" font-weight="900" letter-spacing="4">GOOD TIMES</text><text x="300" y="441" text-anchor="middle" fill="#f3c66f" font-size="18" font-family="monospace" letter-spacing="5">PLAY • MAKE</text><path d="M150 165h300M185 145h230" stroke="#bd293e" stroke-width="5"/><circle cx="476" cy="155" r="16" fill="#d6a640"/></g>
-<g class="theme-art art-halloween"><circle cx="375" cy="201" r="95" fill="#f5cc7b"/><path d="M172 162q24-28 40 0l20-27 4 45 35 12-37 9-13 26-16-26-40-9 38-12-7-32zM390 294q20-20 30 0l20-20 0 30 25 10-30 6-8 19-10-20-30-5 25-10-4-24z" fill="#170f28"/><path d="M285 286q-10-56 33-67" fill="none" stroke="#8caa55" stroke-width="17"/><ellipse cx="300" cy="375" rx="151" ry="110" fill="#ed7d28" stroke="#be4b23" stroke-width="5"/><ellipse cx="300" cy="375" rx="95" ry="110" fill="#f69632" stroke="#c76227" stroke-width="4"/><ellipse cx="300" cy="375" rx="44" ry="110" fill="#ffa23e" stroke="#d17628" stroke-width="4"/><path d="m220 345 44-25 5 48zm116-25 44 25-49 23zM218 401l34 12 20-13 28 25 28-25 20 13 34-12q-75 100-164 0" fill="#251335"/><g fill="#b9dd75"><circle cx="140" cy="315" r="5"/><circle cx="475" cy="410" r="6"/><path d="M110 245h22m-11-11v22" stroke="#b9dd75" stroke-width="3"/></g></g>
-<g class="theme-art art-toy"><g fill="#fff"><ellipse cx="180" cy="165" rx="65" ry="24"/><circle cx="155" cy="151" r="25"/><circle cx="192" cy="144" r="32"/><ellipse cx="430" cy="235" rx="53" ry="22"/><circle cx="417" cy="215" r="29"/></g><path d="M355 127q65 55 65 135l-65 46-65-46q0-80 65-135" fill="#f9f5e9" stroke="#60509a" stroke-width="6"/><path d="m290 233-31 76 50-18m111-58 31 76-50-18" fill="#81bc4b" stroke="#60509a" stroke-width="6"/><path d="M337 307l18 67 18-67" fill="#f7ba39"/><circle cx="355" cy="219" r="31" fill="#70c8e4" stroke="#60509a" stroke-width="9"/><path d="M170 371h140v115H170z" fill="#ffcf3c" stroke="#b93431" stroke-width="6"/><text x="240" y="452" text-anchor="middle" fill="#b93431" font-size="80" font-weight="900" font-family="sans-serif">A</text><path d="m325 375 35 17 35-17-4 38 29 26-37 9-23 32-23-32-37-9 29-26z" fill="#e9b33d" stroke="#a66a27" stroke-width="5"/><circle cx="360" cy="426" r="19" fill="#ffd76c"/><g fill="#81bc4b" stroke="#60509a" stroke-width="4"><ellipse cx="160" cy="291" rx="51" ry="33"/><path d="m112 287-23-15 12 30m108-15 23-15-12 30M160 258v-20"/></g><circle cx="160" cy="233" r="8" fill="#81bc4b"/><g fill="#fff"><circle cx="137" cy="286" r="12"/><circle cx="160" cy="280" r="12"/><circle cx="183" cy="286" r="12"/></g><g fill="#173c75"><circle cx="137" cy="286" r="5"/><circle cx="160" cy="280" r="5"/><circle cx="183" cy="286" r="5"/></g></g>
-<g class="theme-art art-comic"><g stroke="#1e1c24" stroke-width="4"><path d="m300 106 24 90 77-70-21 90 104-12-74 64 91 48-100 14 49 98-89-49-17 112-51-92-66 79-3-99-102 29 62-79-94-32 99-36-56-84 96 35z" fill="#ffda30"/><path d="M140 235q155-97 324 10l-31 143-192-3-61 50 5-61-57-15z" fill="#fffef6"/></g><text x="295" y="328" text-anchor="middle" fill="#ed3c29" stroke="#1e1c24" stroke-width="2" paint-order="stroke" font-size="72" font-weight="950" font-family="sans-serif" transform="rotate(-9 295 328)">ドーン!!</text><g stroke="#1e1c24" stroke-width="4"><path d="m100 120 60 72m332-62-57 67M83 405l77-28m315 63-56-58"/></g><circle cx="120" cy="475" r="16" fill="#2276ba"/><circle cx="470" cy="115" r="12" fill="#ed3c29"/></g>
-<g class="theme-art art-letter"><g transform="rotate(-8 300 300)"><rect x="145" y="137" width="295" height="300" fill="#fffaf0" stroke="#b49968" stroke-width="2"/><path d="M183 213h210M183 245h180M183 277h200M183 309h150" stroke="#c4b18e" stroke-width="2"/><text x="183" y="190" fill="#8d3540" font-size="26" font-family="Georgia,serif" font-style="italic">Dear you,</text></g><path d="M100 290h400v203H100z" fill="#f4e6c9" stroke="#b49968" stroke-width="3"/><path d="m100 493 200-142 200 142" fill="#fff7e5" stroke="#b49968" stroke-width="2"/><path d="m100 290 200 151 200-151" fill="#f7eedc" stroke="#b49968" stroke-width="2"/><circle cx="300" cy="413" r="33" fill="#8d3540" stroke="#bd7274" stroke-width="4"/><circle cx="300" cy="413" r="24" fill="none" stroke="#dca29b" stroke-width="1"/><path d="m284 414 10 9 23-23" fill="none" stroke="#e5c4a5" stroke-width="3"/><rect x="451" y="312" width="30" height="43" fill="#e2d0ab" stroke="#b49968" stroke-dasharray="3 3"/><path d="M150 470h82" stroke="#b49968" stroke-width="2"/></g>
-
-<g class="theme-art art-wa"><circle cx="300" cy="270" r="145" fill="#ad3e33"/><path d="M95 420Q190 220 300 420Q410 220 505 420" fill="#28483d"/><g fill="none" stroke="#f0e8d6" stroke-width="2"><path d="M75 433Q190 240 305 433T535 433M75 449Q190 256 305 449T535 449M75 465Q190 272 305 465T535 465M75 481Q190 288 305 481T535 481"/></g><path d="M125 200Q185 140 245 200M380 170h95m-65-16h40" fill="none" stroke="#ad3e33" stroke-width="3"/><circle cx="465" cy="155" r="8" fill="#ad3e33"/></g>
-<g class="theme-art art-mario"><path d="M115 470h380v30H115z" fill="#98704d"/><path d="M115 450h380v25H115z" fill="#428553"/><path d="M335 320h100v135H335zM320 300h130v38H320z" fill="#36974a" stroke="#233552" stroke-width="5"/><path d="M156 218h116v116H156z" fill="#f4c246" stroke="#233552" stroke-width="5"/><path d="M198 246h32v22h-14v22m0 12v9" fill="none" stroke="#fff9e9" stroke-width="10"/><path d="M330 156h28v-20h50v20h28v30H330zM110 140h20v-16h40v16h20v24h-80z" fill="#fff"/><circle cx="297" cy="386" r="24" fill="#f4c246" stroke="#c18c22" stroke-width="5"/><path d="M297 371v30" stroke="#fff4ce" stroke-width="5"/></g>
-<g class="theme-art art-mac"><path d="M156 263c0-148 288-148 288 0Z" fill="#e4af28" stroke="#a45a21" stroke-width="3"/><g stroke="#fff3c2" stroke-width="5" stroke-linecap="round"><path d="M225 203l9-5m40-19 5 7m46-1 10 4m39 18 6-6"/></g><path d="M153 292l35-10 37 18 38-18 39 18 38-18 37 18 36-18 35 10" fill="none" stroke="#62994c" stroke-width="21"/><path d="M162 327h276" stroke="#ba2029" stroke-width="21" stroke-linecap="round"/><path d="M164 353h272" stroke="#5e3320" stroke-width="29" stroke-linecap="round"/><path d="M182 367l115 41 104-41" fill="#f8cd3b"/><path d="M158 405h284q-2 58-70 58H228q-68 0-70-58" fill="#e4af28"/><path d="M112 205l-24-18m405 125 23-4m-42 116 18 20" stroke="#ba2029" stroke-width="5" stroke-linecap="round"/></g>
-<g class="theme-art art-christmas"><path d="M300 148l-95 140h47L167 398h266l-85-110h47Z" fill="#487f61" stroke="#a6ceb0" stroke-width="2"/><path d="M286 397h28v63h-28z" fill="#b28a5e"/><path d="m300 108 10 23 25 2-19 17 6 25-22-13-22 13 6-25-19-17 25-2z" fill="#f3cb77"/><g fill="#f3cb77"><circle cx="275" cy="257" r="9"/><circle cx="333" cy="319" r="10"/><circle cx="249" cy="360" r="8"/></g><g fill="#c95857"><circle cx="322" cy="235" r="8"/><circle cx="277" cy="318" r="9"/><circle cx="369" cy="370" r="7"/></g><path d="M202 461h70v-51h-70z" fill="#a13f4a"/><path d="M236 410v51m-34-25h70" stroke="#f3cb77" stroke-width="5"/><g fill="#fff3df"><circle cx="154" cy="217" r="4"/><circle cx="432" cy="196" r="5"/><circle cx="465" cy="370" r="4"/><circle cx="149" cy="350" r="3"/></g></g>
-</g></svg><figcaption class="art-caption">CURIOSITY, IN MOTION.</figcaption>
-</figure>
-</div>
-<div class="shell hero-bottom"><a class="scroll-cue" href="#vehicles">SCROLL TO EXPLORE</a><span class="muted">THINK. MAKE. PLAY. REPEAT.</span><button class="motion-toggle" id="motionToggle" type="button" aria-pressed="false">動きを止める</button></div>
+<div class="shell hero-bottom"><nav class="launch-jumps" aria-label="体験ジャンル"><a href="#vehicles"><span>01</span>乗り物</a><a href="#animals"><span>02</span>観察</a><a href="#small-plays"><span>03</span>暇つぶし</a><a href="#annex"><span>04</span>別館</a></nav><button class="motion-toggle" id="motionToggle" type="button" aria-pressed="false">動きを止める</button></div>
 </section>
+<section class="launch-tools shell" aria-label="体験を探す"><div class="launch-search" id="launchSearch" hidden><label for="launchQuery">体験を検索</label><div class="launch-search-row"><input id="launchQuery" type="search" placeholder="渋谷、車、パズル…" autocomplete="off"><button type="button" id="launchClear">クリア</button></div><p id="launchSearchStatus" role="status"></p><ul id="launchResults" hidden></ul></div><div class="launch-recent" id="launchRecent" hidden><h2>最近開いた体験</h2><ul id="launchRecentList"></ul></div></section>
 <section class="vehicle-section shell" id="vehicles" aria-labelledby="vehicles-title">
 <p class="vehicle-kicker">SIMULATORS</p>
 <h2 id="vehicles-title">車・電車・飛行機</h2>
 <!-- VEHICLE_CARDS -->
 <a class="vehicle-secondary" href="/simulators/others">その他のシミュレータ</a>
 </section>
-<div class="marquee" aria-hidden="true"><div class="marquee-track"><span>STAY CURIOUS <b>✳</b> MAKE SOMETHING <b>✳</b> ENJOY THE PROCESS <b>✳</b> KEEP GROWING <b>✳</b></span><span>STAY CURIOUS <b>✳</b> MAKE SOMETHING <b>✳</b> ENJOY THE PROCESS <b>✳</b> KEEP GROWING <b>✳</b></span></div></div>
-<section class="mission" id="philosophy" aria-labelledby="missionTitle"><div class="shell">
-<div class="section-kicker reveal"><span class="eyebrow">OUR PHILOSOPHY</span><span>私たちの理念</span></div>
-<div class="mission-grid"><h2 class="reveal" id="missionTitle">大きな正解より、<br><span class="underline">小さな「やってみた」。</span></h2><div class="mission-copy reveal"><p>頭の中のアイデアは、動かしてみると変わる。できたことも、うまくいかなかったことも、次の一歩をつくる材料になる。</p><p>Mentor Deskは、記録と遊びを行き来しながら、日常の好奇心をかたちにする個人の実験ラボです。完成を待つより、まず一緒に面白がろう。</p><p class="mission-sign">まず試す。面白がる。昨日より少し進む。</p></div></div>
-<div class="statement reveal"><i aria-hidden="true"></i><span>好奇心 <em>から</em> 実験 <em>へ。</em></span><span>実験 <em>から</em> 次の一歩 <em>へ。</em></span></div>
-</div></section>
-<section class="values shell" id="values" aria-labelledby="valuesTitle"><div class="section-kicker reveal"><span class="eyebrow">OUR VALUES</span><span>ラボの社訓</span></div><div class="section-top reveal"><h2 id="valuesTitle">真面目に、面白がる。</h2><p>立派な言葉で終わらせない。<br>何かをつくるときに、大切にしたい三つのこと。</p></div>
-<article class="value-row reveal"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="30" cy="30" r="20"/><ellipse cx="30" cy="30" rx="8" ry="26" transform="rotate(45 30 30)"/><circle cx="30" cy="30" r="3" fill="currentColor"/></g></svg><h3>実験を楽しむ。</h3><p>「できるかな？」は、はじまりの合図。<br>結果を急ぐ前に、試す過程を楽しもう。</p></article>
-<article class="value-row reveal"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M30 5 52 18v25L30 55 8 43V18Z M8 18l22 13 22-13M30 31v24"/><path d="M30 5v26" stroke-dasharray="3 4"/></g></svg><h3>小さく作って、育てる。</h3><p>最初から完璧でなくていい。<br>使って気づいたことを、次の改善につなげよう。</p></article>
-<article class="value-row reveal"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="22" cy="30" r="17"/><circle cx="38" cy="30" r="17"/><path d="M24 30h12m-6-6v12"/></g></svg><h3>成果も、失敗も共有する。</h3><p>できたことだけでなく、迷った道も残す。<br>ひとつの発見を、誰かの次の一歩にしよう。</p></article>
-</section>
-<section class="projects" id="projects" tabindex="-1" aria-labelledby="projectsTitle"><div class="shell"><div class="section-kicker reveal"><span class="eyebrow">OUR PROJECTS</span><span>ここで生まれたもの</span></div><div class="section-top reveal"><h2 id="projectsTitle">知るだけでなく、<br>触ってみよう。</h2><p>記録することも、遊ぶことも、ひとつの実験。<br>気になったプロジェクトから、どうぞ。</p></div>
+<section class="projects" id="projects" tabindex="-1" aria-labelledby="projectsTitle"><div class="shell"><div class="section-kicker"><span class="eyebrow">EXPLORE THE LAB</span><span>体験カタログ</span></div><div class="section-top"><h2 id="projectsTitle">次の世界を見つける。</h2><p>観察、ゲーム、別館。好きな体験を選んで、すぐに遊べる。</p></div>
 <div class="project-shelf" id="experiences" tabindex="-1" role="group" aria-label="体験">
 <section class="project-shelf" id="animals" aria-labelledby="animals-title">
-<div class="shelf-heading"><h3 id="animals-title">動物コーナー</h3><p>水槽から、サバンナ、渋谷へ。</p></div>
+<div class="shelf-heading"><h3 id="animals-title">観察</h3><p>魚、動物、人間。生きた世界を眺める。</p></div>
 <div class="projects-grid">
 <a class="project reveal" href="/aquarium"><div class="project-heading"><span class="project-tag">育てる</span><h4>さかなの海</h4></div><div class="project-visual project-visual--preview"><img src="/home-media/aquarium.webp" width="480" height="300" loading="lazy" decoding="async" alt="色とりどりの魚が泳ぐ水槽の実プレイ画面。"></div><div class="project-info"><p>魚をつくり、未知の海を探索。みんなの大水槽と、自分だけの小さな海を育てよう。</p><span class="project-action">水族館に入る</span></div></a>
+<a class="project reveal" href="/savanna"><div class="project-heading"><span class="project-tag">動物</span><h4>サバンナ</h4></div><div class="project-visual project-visual--landscape"><svg viewBox="0 0 480 280" aria-hidden="true"><rect width="480" height="280" fill="#e1b86e"/><circle cx="367" cy="72" r="42" fill="#fff0b3"/><path d="M0 178Q90 133 220 190T480 158V280H0" fill="#aa8051"/><path d="M0 224Q180 195 350 232T480 202V280H0" fill="#6c7441"/><path d="M110 210V112m0 18L70 95m40 35 50-39" stroke="#483a2e" stroke-width="10"/><path d="M36 96Q52 54 110 66Q155 41 190 97Z" fill="#475a39"/><g fill="#735537"><ellipse cx="288" cy="190" rx="32" ry="15"/><path d="M305 186l7-59 12-4 1 67m-58 8-3 39m19-39v39m19-39 3 39m10-39 7 39" stroke="#735537" stroke-width="6" stroke-linecap="round"/><ellipse cx="321" cy="126" rx="14" ry="8"/></g><path d="M390 218l22-12 16 4 13 12-15 5h-30Z" fill="#4a4237"/></svg></div><div class="project-info"><p>草原で動物たちが行き交う様子を眺める。</p><span class="project-action">サバンナへ</span></div></a>
+<a class="project reveal" href="/shibuya"><div class="project-heading"><span class="project-tag">人間</span><h4>渋谷スクランブル</h4></div><div class="project-visual project-visual--landscape"><svg viewBox="0 0 480 280" aria-hidden="true"><rect width="480" height="280" fill="#182936"/><g fill="#364f61"><rect x="10" y="0" width="155" height="79"/><rect x="310" y="0" width="170" height="79"/><rect x="0" y="198" width="165" height="82"/><rect x="315" y="198" width="165" height="82"/></g><g fill="#a5c0c5"><path d="M178 0h11v79h-11zm24 0h11v79h-11zm24 0h11v79h-11zm24 0h11v79h-11zm24 0h11v79h-11zm24 0h11v79h-11zM178 200h11v80h-11zm24 0h11v80h-11zm24 0h11v80h-11zm24 0h11v80h-11zm24 0h11v80h-11zm24 0h11v80h-11zM0 100h165v10H0zm0 24h165v10H0zm0 24h165v10H0zm0 24h165v10H0zm315-72h165v10H315zm0 24h165v10H315zm0 24h165v10H315zm0 24h165v10H315z"/><path d="M179 91l118 97m-5-97L180 188" stroke="#a5c0c5" stroke-width="9" stroke-dasharray="12 8"/></g><g fill="#eeae70"><circle cx="195" cy="119" r="5"/><circle cx="229" cy="155" r="5"/><circle cx="280" cy="108" r="5"/><circle cx="297" cy="176" r="5"/><circle cx="114" cy="136" r="5"/><circle cx="352" cy="170" r="5"/></g></svg></div><div class="project-info"><p>街を俯瞰し、車や人の流れを観察する。</p><span class="project-action">交差点を見る</span></div></a>
 </div>
 </section>
 </div>
@@ -282,6 +333,35 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 </div>
 </section>
 </div></section>
+<div class="marquee" aria-hidden="true"><div class="marquee-track"><span>STAY CURIOUS <b>✳</b> MAKE SOMETHING <b>✳</b> ENJOY THE PROCESS <b>✳</b> KEEP GROWING <b>✳</b></span><span>STAY CURIOUS <b>✳</b> MAKE SOMETHING <b>✳</b> ENJOY THE PROCESS <b>✳</b> KEEP GROWING <b>✳</b></span></div></div>
+<section class="mission" id="philosophy" aria-labelledby="missionTitle"><div class="shell">
+<div class="section-kicker reveal"><span class="eyebrow">OUR PHILOSOPHY</span><span>私たちの理念</span></div>
+<div class="mission-grid"><h2 class="reveal" id="missionTitle">大きな正解より、<br><span class="underline">小さな「やってみた」。</span></h2><div class="mission-copy reveal"><figure class="artwork" aria-label="小さなアイデアが広がっていく様子を表した、テーマで変わる立体イラスト">
+<svg viewBox="0 0 600 600" role="img" aria-labelledby="artTitle"><title id="artTitle">好奇心のかたち</title>
+<defs><radialGradient id="orb"><stop stop-color="#edffd7"/><stop offset=".3" stop-color="#bce887"/><stop offset=".75" stop-color="#5c9873"/><stop offset="1" stop-color="#1d4639"/></radialGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#d6ffab" stop-opacity=".75"/><stop offset="1" stop-color="#75b998" stop-opacity=".04"/></linearGradient><pattern id="grid" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M38 0H0V38" fill="none" stroke="currentColor" stroke-opacity=".08"/></pattern><filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="15"/></filter></defs>
+<circle cx="300" cy="300" r="248" fill="url(#grid)"/><circle cx="300" cy="300" r="247" fill="none" stroke="currentColor" opacity=".12"/>
+<ellipse cx="300" cy="496" rx="153" ry="23" fill="#000" opacity=".16" filter="url(#shadow)"/>
+<g class="art-orbit" fill="none" stroke="currentColor" opacity=".24"><ellipse cx="300" cy="300" rx="257" ry="100" transform="rotate(-32 300 300)"/><circle cx="90" cy="445" r="5" fill="currentColor"/><circle cx="511" cy="155" r="3" fill="currentColor"/></g>
+<g class="art-float">
+<g class="theme-art art-american"><path d="M120 182h360v230H120z" fill="#fff8e6" stroke="#173c58" stroke-width="8"/><path d="M120 220h360m-360 65h360m-360 65h360" stroke="#bd293e" stroke-width="26"/><path d="M120 182h153v151H120z" fill="#173c58"/><g fill="#fff8e6"><path d="m160 205 5 13 14 1-11 9 3 14-11-8-12 8 4-14-11-9 14-1zm62 0 5 13 14 1-11 9 3 14-11-8-12 8 4-14-11-9 14-1zm-31 58 5 13 14 1-11 9 3 14-11-8-12 8 4-14-11-9 14-1z"/></g><rect x="160" y="365" width="280" height="108" rx="50" fill="#173c58" stroke="#f3e5c9" stroke-width="7"/><text x="300" y="408" text-anchor="middle" fill="#fff8e6" font-size="27" font-family="sans-serif" font-weight="900" letter-spacing="4">GOOD TIMES</text><text x="300" y="441" text-anchor="middle" fill="#f3c66f" font-size="18" font-family="monospace" letter-spacing="5">PLAY • MAKE</text><path d="M150 165h300M185 145h230" stroke="#bd293e" stroke-width="5"/><circle cx="476" cy="155" r="16" fill="#d6a640"/></g>
+<g class="theme-art art-halloween"><circle cx="375" cy="201" r="95" fill="#f5cc7b"/><path d="M172 162q24-28 40 0l20-27 4 45 35 12-37 9-13 26-16-26-40-9 38-12-7-32zM390 294q20-20 30 0l20-20 0 30 25 10-30 6-8 19-10-20-30-5 25-10-4-24z" fill="#170f28"/><path d="M285 286q-10-56 33-67" fill="none" stroke="#8caa55" stroke-width="17"/><ellipse cx="300" cy="375" rx="151" ry="110" fill="#ed7d28" stroke="#be4b23" stroke-width="5"/><ellipse cx="300" cy="375" rx="95" ry="110" fill="#f69632" stroke="#c76227" stroke-width="4"/><ellipse cx="300" cy="375" rx="44" ry="110" fill="#ffa23e" stroke="#d17628" stroke-width="4"/><path d="m220 345 44-25 5 48zm116-25 44 25-49 23zM218 401l34 12 20-13 28 25 28-25 20 13 34-12q-75 100-164 0" fill="#251335"/><g fill="#b9dd75"><circle cx="140" cy="315" r="5"/><circle cx="475" cy="410" r="6"/><path d="M110 245h22m-11-11v22" stroke="#b9dd75" stroke-width="3"/></g></g>
+<g class="theme-art art-toy"><g fill="#fff"><ellipse cx="180" cy="165" rx="65" ry="24"/><circle cx="155" cy="151" r="25"/><circle cx="192" cy="144" r="32"/><ellipse cx="430" cy="235" rx="53" ry="22"/><circle cx="417" cy="215" r="29"/></g><path d="M355 127q65 55 65 135l-65 46-65-46q0-80 65-135" fill="#f9f5e9" stroke="#60509a" stroke-width="6"/><path d="m290 233-31 76 50-18m111-58 31 76-50-18" fill="#81bc4b" stroke="#60509a" stroke-width="6"/><path d="M337 307l18 67 18-67" fill="#f7ba39"/><circle cx="355" cy="219" r="31" fill="#70c8e4" stroke="#60509a" stroke-width="9"/><path d="M170 371h140v115H170z" fill="#ffcf3c" stroke="#b93431" stroke-width="6"/><text x="240" y="452" text-anchor="middle" fill="#b93431" font-size="80" font-weight="900" font-family="sans-serif">A</text><path d="m325 375 35 17 35-17-4 38 29 26-37 9-23 32-23-32-37-9 29-26z" fill="#e9b33d" stroke="#a66a27" stroke-width="5"/><circle cx="360" cy="426" r="19" fill="#ffd76c"/><g fill="#81bc4b" stroke="#60509a" stroke-width="4"><ellipse cx="160" cy="291" rx="51" ry="33"/><path d="m112 287-23-15 12 30m108-15 23-15-12 30M160 258v-20"/></g><circle cx="160" cy="233" r="8" fill="#81bc4b"/><g fill="#fff"><circle cx="137" cy="286" r="12"/><circle cx="160" cy="280" r="12"/><circle cx="183" cy="286" r="12"/></g><g fill="#173c75"><circle cx="137" cy="286" r="5"/><circle cx="160" cy="280" r="5"/><circle cx="183" cy="286" r="5"/></g></g>
+<g class="theme-art art-comic"><g stroke="#1e1c24" stroke-width="4"><path d="m300 106 24 90 77-70-21 90 104-12-74 64 91 48-100 14 49 98-89-49-17 112-51-92-66 79-3-99-102 29 62-79-94-32 99-36-56-84 96 35z" fill="#ffda30"/><path d="M140 235q155-97 324 10l-31 143-192-3-61 50 5-61-57-15z" fill="#fffef6"/></g><text x="295" y="328" text-anchor="middle" fill="#ed3c29" stroke="#1e1c24" stroke-width="2" paint-order="stroke" font-size="72" font-weight="950" font-family="sans-serif" transform="rotate(-9 295 328)">ドーン!!</text><g stroke="#1e1c24" stroke-width="4"><path d="m100 120 60 72m332-62-57 67M83 405l77-28m315 63-56-58"/></g><circle cx="120" cy="475" r="16" fill="#2276ba"/><circle cx="470" cy="115" r="12" fill="#ed3c29"/></g>
+<g class="theme-art art-letter"><g transform="rotate(-8 300 300)"><rect x="145" y="137" width="295" height="300" fill="#fffaf0" stroke="#b49968" stroke-width="2"/><path d="M183 213h210M183 245h180M183 277h200M183 309h150" stroke="#c4b18e" stroke-width="2"/><text x="183" y="190" fill="#8d3540" font-size="26" font-family="Georgia,serif" font-style="italic">Dear you,</text></g><path d="M100 290h400v203H100z" fill="#f4e6c9" stroke="#b49968" stroke-width="3"/><path d="m100 493 200-142 200 142" fill="#fff7e5" stroke="#b49968" stroke-width="2"/><path d="m100 290 200 151 200-151" fill="#f7eedc" stroke="#b49968" stroke-width="2"/><circle cx="300" cy="413" r="33" fill="#8d3540" stroke="#bd7274" stroke-width="4"/><circle cx="300" cy="413" r="24" fill="none" stroke="#dca29b" stroke-width="1"/><path d="m284 414 10 9 23-23" fill="none" stroke="#e5c4a5" stroke-width="3"/><rect x="451" y="312" width="30" height="43" fill="#e2d0ab" stroke="#b49968" stroke-dasharray="3 3"/><path d="M150 470h82" stroke="#b49968" stroke-width="2"/></g>
+
+<g class="theme-art art-wa"><circle cx="300" cy="270" r="145" fill="#ad3e33"/><path d="M95 420Q190 220 300 420Q410 220 505 420" fill="#28483d"/><g fill="none" stroke="#f0e8d6" stroke-width="2"><path d="M75 433Q190 240 305 433T535 433M75 449Q190 256 305 449T535 449M75 465Q190 272 305 465T535 465M75 481Q190 288 305 481T535 481"/></g><path d="M125 200Q185 140 245 200M380 170h95m-65-16h40" fill="none" stroke="#ad3e33" stroke-width="3"/><circle cx="465" cy="155" r="8" fill="#ad3e33"/></g>
+<g class="theme-art art-mario"><path d="M115 470h380v30H115z" fill="#98704d"/><path d="M115 450h380v25H115z" fill="#428553"/><path d="M335 320h100v135H335zM320 300h130v38H320z" fill="#36974a" stroke="#233552" stroke-width="5"/><path d="M156 218h116v116H156z" fill="#f4c246" stroke="#233552" stroke-width="5"/><path d="M198 246h32v22h-14v22m0 12v9" fill="none" stroke="#fff9e9" stroke-width="10"/><path d="M330 156h28v-20h50v20h28v30H330zM110 140h20v-16h40v16h20v24h-80z" fill="#fff"/><circle cx="297" cy="386" r="24" fill="#f4c246" stroke="#c18c22" stroke-width="5"/><path d="M297 371v30" stroke="#fff4ce" stroke-width="5"/></g>
+<g class="theme-art art-mac"><path d="M156 263c0-148 288-148 288 0Z" fill="#e4af28" stroke="#a45a21" stroke-width="3"/><g stroke="#fff3c2" stroke-width="5" stroke-linecap="round"><path d="M225 203l9-5m40-19 5 7m46-1 10 4m39 18 6-6"/></g><path d="M153 292l35-10 37 18 38-18 39 18 38-18 37 18 36-18 35 10" fill="none" stroke="#62994c" stroke-width="21"/><path d="M162 327h276" stroke="#ba2029" stroke-width="21" stroke-linecap="round"/><path d="M164 353h272" stroke="#5e3320" stroke-width="29" stroke-linecap="round"/><path d="M182 367l115 41 104-41" fill="#f8cd3b"/><path d="M158 405h284q-2 58-70 58H228q-68 0-70-58" fill="#e4af28"/><path d="M112 205l-24-18m405 125 23-4m-42 116 18 20" stroke="#ba2029" stroke-width="5" stroke-linecap="round"/></g>
+<g class="theme-art art-christmas"><path d="M300 148l-95 140h47L167 398h266l-85-110h47Z" fill="#487f61" stroke="#a6ceb0" stroke-width="2"/><path d="M286 397h28v63h-28z" fill="#b28a5e"/><path d="m300 108 10 23 25 2-19 17 6 25-22-13-22 13 6-25-19-17 25-2z" fill="#f3cb77"/><g fill="#f3cb77"><circle cx="275" cy="257" r="9"/><circle cx="333" cy="319" r="10"/><circle cx="249" cy="360" r="8"/></g><g fill="#c95857"><circle cx="322" cy="235" r="8"/><circle cx="277" cy="318" r="9"/><circle cx="369" cy="370" r="7"/></g><path d="M202 461h70v-51h-70z" fill="#a13f4a"/><path d="M236 410v51m-34-25h70" stroke="#f3cb77" stroke-width="5"/><g fill="#fff3df"><circle cx="154" cy="217" r="4"/><circle cx="432" cy="196" r="5"/><circle cx="465" cy="370" r="4"/><circle cx="149" cy="350" r="3"/></g></g>
+</g></svg><figcaption class="art-caption">CURIOSITY, IN MOTION.</figcaption>
+</figure><p>頭の中のアイデアは、動かしてみると変わる。できたことも、うまくいかなかったことも、次の一歩をつくる材料になる。</p><p>Mentor Deskは、記録と遊びを行き来しながら、日常の好奇心をかたちにする個人の実験ラボです。完成を待つより、まず一緒に面白がろう。</p><p class="mission-sign">まず試す。面白がる。昨日より少し進む。</p></div></div>
+<div class="statement reveal"><i aria-hidden="true"></i><span>好奇心 <em>から</em> 実験 <em>へ。</em></span><span>実験 <em>から</em> 次の一歩 <em>へ。</em></span></div>
+</div></section>
+<section class="values shell" id="values" aria-labelledby="valuesTitle"><div class="section-kicker reveal"><span class="eyebrow">OUR VALUES</span><span>ラボの社訓</span></div><div class="section-top reveal"><h2 id="valuesTitle">真面目に、面白がる。</h2><p>立派な言葉で終わらせない。<br>何かをつくるときに、大切にしたい三つのこと。</p></div>
+<article class="value-row reveal"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="30" cy="30" r="20"/><ellipse cx="30" cy="30" rx="8" ry="26" transform="rotate(45 30 30)"/><circle cx="30" cy="30" r="3" fill="currentColor"/></g></svg><h3>実験を楽しむ。</h3><p>「できるかな？」は、はじまりの合図。<br>結果を急ぐ前に、試す過程を楽しもう。</p></article>
+<article class="value-row reveal"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M30 5 52 18v25L30 55 8 43V18Z M8 18l22 13 22-13M30 31v24"/><path d="M30 5v26" stroke-dasharray="3 4"/></g></svg><h3>小さく作って、育てる。</h3><p>最初から完璧でなくていい。<br>使って気づいたことを、次の改善につなげよう。</p></article>
+<article class="value-row reveal"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="22" cy="30" r="17"/><circle cx="38" cy="30" r="17"/><path d="M24 30h12m-6-6v12"/></g></svg><h3>成果も、失敗も共有する。</h3><p>できたことだけでなく、迷った道も残す。<br>ひとつの発見を、誰かの次の一歩にしよう。</p></article>
+</section>
 </main>
 <footer class="footer"><div class="shell"><span>Mentor Desk — 個人の実験ラボ</span><span>つくる。試す。育てる。</span><a href="#main">ページの先頭へ</a><!-- SITE_VERSION --></div></footer>
 <script>
@@ -302,4 +382,22 @@ body{isolation:isolate;--home-motif-size:240px 90px}
  addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(update)},{passive:true});addEventListener('resize',update);motion();
 })();
 </script>
-</body></html>
+
+<script>
+(()=>{
+ const search=document.getElementById('launchSearch'),query=document.getElementById('launchQuery'),results=document.getElementById('launchResults'),status=document.getElementById('launchSearchStatus'),recent=document.getElementById('launchRecent'),recentList=document.getElementById('launchRecentList');
+ const key='mentor-desk-launch-recent-v1',normalize=s=>s.normalize('NFKC').toLocaleLowerCase('ja').trim(),catalog=new Map();
+ const aliases={'/bayshore':'車 ドライブ 首都高 湾岸線','/train':'電車 鉄道','/flight':'飛行機 航空 夜景','/shibuya/walk':'一人称 散歩 渋谷','/aquarium':'魚 水槽 水族館 観察','/savanna':'動物 観察 草原','/shibuya':'交差点 人間 観察','/phase-lock':'難しい パズル ゲーム','/game':'ドローン ゲーム','/crab':'カニ 迷路 パズル ゲーム','/lab':'反射神経 ゲーム','/travel':'旅行 都道府県','/fortune':'占い 運勢','/cutie':'アイドル きゅーすと','/nereid/':'深海 探索 潜水','/aobane/':'鉄道 電車 架空','/religion/':'架空 宗教','/simulators/others':'その他 シミュレータ'};
+ for(const link of document.querySelectorAll('.shibuya-feature,.vehicle-card,.vehicle-secondary,.projects .project')){
+  const href=link.getAttribute('href'),title=(link.querySelector('h4,.vehicle-card-copy strong,.shibuya-feature-title')||link).textContent.trim();
+  if(href&&title&&!catalog.has(href))catalog.set(href,{title,words:normalize(title+' '+link.textContent+' '+(aliases[href]||''))});
+ }
+ function list(el,paths){el.replaceChildren(...paths.map(path=>{const item=catalog.get(path),li=document.createElement('li'),a=document.createElement('a');a.href=path;a.textContent=item.title;li.append(a);return li}))}
+ function find(){const words=normalize(query.value).split(/\s+/).filter(Boolean);if(!words.length){results.hidden=true;status.textContent='';results.replaceChildren();return}const hits=[...catalog].filter(([,item])=>words.every(w=>item.words.includes(w))).map(([path])=>path);list(results,hits);results.hidden=!hits.length;status.textContent=hits.length?hits.length+'件の体験が見つかりました。':'見つかりませんでした。別のキーワードで検索してください。'}
+ let history=[];try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(data))history=[...new Set(data.filter(p=>catalog.has(p)))].slice(0,4)}catch{}
+ function showRecent(){list(recentList,history);recent.hidden=!history.length}
+ document.addEventListener('click',event=>{const link=event.target.closest('a[href]');if(!link)return;const href=link.getAttribute('href');if(!catalog.has(href))return;history=[href,...history.filter(p=>p!==href)].slice(0,4);try{localStorage.setItem(key,JSON.stringify(history))}catch{}showRecent()});
+ query.addEventListener('input',find);document.getElementById('launchClear').onclick=()=>{query.value='';find();query.focus()};
+ search.hidden=false;showRecent();
+})();
+</script></body></html>
