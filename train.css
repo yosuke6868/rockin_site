@@ -62,3 +62,23 @@ footer{margin-top:10px;color:var(--muted)}
  .drive-row{padding:7px 6px;column-gap:7px}#pedal{min-width:0;flex:1 1 46%;min-height:59px}#driveHint{flex:1 1 39%;font-size:.68rem}
  .guide{display:block}.guide>p{margin-top:4px;font-size:.8rem}
 }
+
+#trainApp .cab-mode{display:flex;gap:7px 12px;align-items:center;flex-wrap:wrap;padding:8px;background:#111b30;border-top:1px solid #34475e}
+.cab-mode [role=group]{display:flex;gap:4px}.cab-mode button[aria-pressed=true]{background:#9af5df;color:#102b3b;border-color:#b8ffed}
+#modeNote,.cab-best{font-size:.73rem;color:var(--muted)}.cab-best{margin-inline-start:auto;white-space:nowrap}.cab-best b{color:#acffe8;font-variant-numeric:tabular-nums}
+.route-profile{background:#101b2e;padding:8px 10px;border-block:1px solid #34475e}
+.route-profile-head,.profile-labels{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:.72rem;color:var(--muted)}
+.route-profile-head b{color:var(--ink)}#nextLimit{color:#c8f4eb;font-variant-numeric:tabular-nums}
+.profile-line{position:relative;margin:9px 0 4px}.profile-zones{display:flex;height:26px;border-radius:4px;overflow:hidden;gap:1px}
+.profile-zones span{display:grid;place-content:center;min-width:0;background:#345469;color:#f2f7ff;font:750 .73rem/1 system-ui}
+.profile-zones span[data-limit="80"]{background:#236457}.profile-zones span[data-limit="40"]{background:#76573b}
+.route-marker{position:absolute;left:0;top:-4px;height:34px;width:3px;background:#fff;box-shadow:0 0 6px #ffffffa0;transform:translateX(-50%);pointer-events:none}
+.profile-labels{font-size:.65rem}
+.master-controller{width:100%;background:linear-gradient(#25354a,#172437);border:1px solid #4b6279;border-radius:8px;padding:8px}
+.master-head{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;color:var(--muted);font-size:.73rem}.master-head strong{color:#fff;font-size:.88rem;font-variant-numeric:tabular-nums}
+.notches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px}
+.notches button{display:grid;place-content:center;min-height:57px;padding:4px;gap:3px;border:1px solid #546d82;background:#293a51;color:#eaf5fc}
+.notches b{font-size:1.12rem}.notches small{font-size:.67rem}.notches button[data-notch^="-"]{border-bottom:3px solid #ce8c68}.notches button[data-notch="0"]{border-bottom:3px solid #aebacc}.notches button[data-notch="1"],.notches button[data-notch="2"]{border-bottom:3px solid #6fcbb6}
+.notches button[aria-pressed=true]{background:#e1fff6;color:#102b3b;border-color:#b9ffe9;box-shadow:inset 0 -3px #65a999}
+.master-hint{font-size:.72rem;color:var(--muted);margin:7px 0 0}.result dl{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:650px){#trainApp .cab-mode{padding:5px 7px;gap:5px 8px}.cab-mode button{min-height:44px;padding:5px 8px}#modeNote{flex:1;font-size:.67rem}.cab-best{margin-inline-start:0}.route-profile{padding:6px 7px}.route-profile-head{font-size:.66rem}.master-head small{display:none}.notches{gap:3px}.notches button{min-height:52px}.result dl{grid-template-columns:repeat(2,minmax(0,1fr))}}

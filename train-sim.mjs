@@ -18,7 +18,7 @@ export function curveAt(m){
  return x;
 }
 export function heightAt(m){return .8*Math.sin(m*.006)+.4*Math.cos(m*.011)}
-const SPEED_ZONES=[{from:-Infinity,limit:50},{from:285,limit:80},{from:1930,limit:60},{from:PLATFORM,limit:40}];
+export const SPEED_ZONES=[{from:-Infinity,limit:50},{from:285,limit:80},{from:1930,limit:60},{from:PLATFORM,limit:40}];
 export function speedLimit(m){
  for(let i=1;i<SPEED_ZONES.length;i++)if(m<SPEED_ZONES[i].from)return SPEED_ZONES[i-1].limit;
  return SPEED_ZONES[SPEED_ZONES.length-1].limit;
@@ -42,6 +42,12 @@ export function report(s){
  const grade=Math.abs(offset)>32?'—':points>=90?'S':points>=77?'A':points>=60?'B':'C';
  return {offset,late,points,grade,overspeed:s.overspeed};
 }
+export const NOTCHES=[-3,-2,-1,0,1,2];
+export function notchInput(value){return typeof value==='boolean'?(value?2:-3):NOTCHES.includes(value)?value:-3}
+export function routeTelemetry(position,speed){
+ const next=SPEED_ZONES.slice(1).find(z=>z.from>position);
+ return {nextLimit:next?.limit??null,nextDistance:next?Math.max(0,next.from-position):null,braking:brakeDistance(Math.max(0,speed)),progress:clamp(position/GOAL,0,1)};
+}
 export function createRun(){return {mode:'ready',position:0,speed:0,elapsed:0,overspeed:0,rest:0,held:false,result:null}}
 export function finish(s){
  if(s.mode==='running'&&s.speed<.05&&s.position>=GOAL-32){
@@ -55,17 +61,18 @@ export function step(s,dt,held){
   while(dt>.06&&s.mode!=='finished'){step(s,.06,held);dt-=.06}
   if(dt>0&&s.mode!=='finished')step(s,dt,held);return;
  }
- s.held=!!held;
- if(s.mode==='ready'){if(!held)return;s.mode='running'}
+ const notch=notchInput(held);
+ s.held=notch>0;
+ if(s.mode==='ready'){if(!s.held)return;s.mode='running'}
  const v=s.speed;
- const acceleration=held?1.34-.28*v/(MAX_SPEED/3.6):-BRAKE;
+ const acceleration=notch>0?(1.34-.28*v/(MAX_SPEED/3.6))*(notch===2?1:.53):notch===0?-.05:-([.32,.63,BRAKE][-notch-1]);
  s.speed=clamp(v+acceleration*dt,0,MAX_SPEED/3.6);
  s.position+=(s.speed+v)*.5*dt;
  s.elapsed+=dt;
  if(s.speed*3.6>speedLimit(s.position)+1)s.overspeed+=dt;
  const terminal=GOAL+150;
  if(s.position>=terminal){s.position=terminal;s.speed=0;finish(s);return}
- s.rest=s.speed===0&&!held?s.rest+dt:0;
+ s.rest=s.speed===0&&!s.held?s.rest+dt:0;
  const offset=s.position-GOAL;
  if(s.rest>=1.15&&(Math.abs(offset)<=2||offset>15))finish(s);
 }
