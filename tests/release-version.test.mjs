@@ -9,12 +9,14 @@ import { releaseVersion, versionBadge } from '../release-version.mjs';
 const sha = '0123456789abcdef'.repeat(2) + '01234567';
 const versionId = '12233445-aabb-4ced-8899-00ffeeddccbb';
 const timestamp = '2026-12-02T23:30:00Z';
+const committedAt = '2026-12-02T15:09:08Z';
 const repoUrl = 'https://github.com/yosuke6868/rockin_site';
 
 test('release metadata distinguishes the full Worker version and commit, with exact GitHub links', () => {
-  const release = releaseVersion(sha.toUpperCase(), { id: versionId, timestamp, tag: 'unpublished metadata' });
+  const release = releaseVersion(sha.toUpperCase(), { id: versionId, timestamp, tag: 'unpublished metadata' }, committedAt);
   assert.deepEqual(release, {
     commit: sha,
+    committedAt: '2026-12-02T15:09:08.000Z',
     cloudflare: { versionId, createdAt: '2026-12-02T23:30:00.000Z' },
     github: {
       commitUrl: repoUrl + '/commit/' + sha,
@@ -25,7 +27,8 @@ test('release metadata distinguishes the full Worker version and commit, with ex
   const badge = versionBadge(release);
   assert.match(badge, /<code>01234567<\/code>/);
   assert.match(badge, /<code title="12233445-aabb-4ced-8899-00ffeeddccbb">12233445<\/code>/);
-  assert.match(badge, /<time datetime="2026-12-02T23:30:00.000Z">2026\/12\/03\s+8:30 JST<\/time>/);
+  assert.match(badge, /コミット日時 <time [^>]*datetime="2026-12-02T15:09:08.000Z">2026\/12\/03\s+0?0:09:08 JST<\/time>/);
+  assert.match(badge, /Worker版作成 <time [^>]*datetime="2026-12-02T23:30:00.000Z">2026\/12\/03\s+0?8:30:00 JST<\/time>/);
   assert.match(badge, /href="\/api\/version"/);
 });
 
@@ -33,6 +36,9 @@ test('unavailable or invalid metadata cannot turn into a GitHub match or raw HTM
   const invalid = releaseVersion('"><img src=x>', { id: '"><img src=x>', timestamp: 'not-a-date' });
   assert.deepEqual(invalid, releaseVersion(null));
   assert.equal(invalid.commit, null);
+  assert.equal(releaseVersion(null, {}, committedAt).committedAt, null);
+  assert.equal(releaseVersion(sha, {}, '2026-12-02T15:09:08').committedAt, null);
+  assert.match(versionBadge(releaseVersion(sha)), /コミット日時不明/);
   assert.deepEqual(invalid.cloudflare, { versionId: null, createdAt: null });
   assert.equal(invalid.github.compareUrl, null);
   const badge = versionBadge(invalid);
@@ -42,7 +48,7 @@ test('unavailable or invalid metadata cannot turn into a GitHub match or raw HTM
   assert.equal(releaseVersion(null, { id: versionId, timestamp }).cloudflare.versionId, versionId);
 });
 
-test('build captures a CI commit or clean HEAD and clears previously generated stale SHAs', t => {
+test('build captures the selected commit and its committer time, never falling back to another timestamp', t => {
   const root = mkdtempSync(join(tmpdir(), 'mentor-release-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'scripts'));
@@ -56,23 +62,27 @@ test('build captures a CI commit or clean HEAD and clears previously generated s
     run(process.execPath, [join(sourceRoot, 'scripts/build-version.mjs')], extra);
     return JSON.parse(readFileSync(join(sourceRoot, 'build-commit.generated.mjs'), 'utf8').split('export default ')[1].replace(/;\s*$/, ''));
   };
-  assert.equal(build({ WORKERS_CI: '1', WORKERS_CI_COMMIT_SHA: sha.toUpperCase() }), sha);
-  assert.equal(build({ WORKERS_CI: '1', WORKERS_CI_COMMIT_SHA: 'bad sha' }), null);
+  assert.deepEqual(build({ WORKERS_CI: '1', WORKERS_CI_COMMIT_SHA: sha.toUpperCase() }), { sha, committedAt: null });
+  const unknown = { sha: null, committedAt: null };
+  assert.deepEqual(build({ WORKERS_CI: '1', WORKERS_CI_COMMIT_SHA: 'bad sha' }), unknown);
   run('git', ['init', '-q']);
   run('git', ['add', '.']);
-  run('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '-qm', 'fixture']);
+  run('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '-qm', 'fixture'], { GIT_COMMITTER_DATE: '2026-12-03T00:09:08+09:00' });
   const head = run('git', ['rev-parse', 'HEAD']);
-  assert.equal(build(), head);
-  assert.equal(build({ WORKERS_CI_COMMIT_SHA: sha }), head, 'ignore a CI value outside Workers Builds');
+  const first = { sha: head, committedAt: '2026-12-02T15:09:08.000Z' };
+  assert.deepEqual(build(), first);
+  assert.deepEqual(build({ WORKERS_CI_COMMIT_SHA: sha }), first, 'ignore a CI value outside Workers Builds');
+  run('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.test', 'commit', '--allow-empty', '-qm', 'new head'], { GIT_COMMITTER_DATE: '2026-12-03T00:11:08+09:00' });
+  assert.deepEqual(build({ WORKERS_CI: '1', WORKERS_CI_COMMIT_SHA: head }), first, 'read the CI commit, not HEAD');
   const archive = join(root, 'archived-site');
   mkdirSync(join(archive, 'scripts'), { recursive: true });
   for (const path of ['scripts/build-version.mjs', 'release-version.mjs']) copyFileSync(join(root, path), join(archive, path));
-  assert.equal(build({}, archive), null, 'an archive inside another Git checkout must not inherit its HEAD');
+  assert.deepEqual(build({}, archive), unknown, 'an archive inside another Git checkout must not inherit its HEAD');
   writeFileSync(join(root, 'release-version.mjs'), '// uncommitted source change\n', { flag: 'a' });
-  assert.equal(build(), null);
-  assert.equal(build({ WORKERS_CI: '1', WORKERS_CI_COMMIT_SHA: sha }), sha);
-  assert.equal(build(), null);
+  assert.deepEqual(build(), unknown);
+  assert.deepEqual(build({ WORKERS_CI: '1', WORKERS_CI_COMMIT_SHA: head }), first);
+  assert.deepEqual(build(), unknown);
   run('git', ['restore', 'release-version.mjs']);
   writeFileSync(join(root, 'untracked.html'), 'untracked source');
-  assert.equal(build(), null);
+  assert.deepEqual(build(), unknown);
 });

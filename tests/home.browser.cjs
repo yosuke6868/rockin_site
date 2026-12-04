@@ -254,7 +254,13 @@ test('version API and the home and Shibuya footers report the same build without
       const badge = page.locator('footer .site-version');
       assert.equal(await badge.count(), 1, path);
       assert.ok((await badge.textContent()).includes(version.cloudflare.versionId.slice(0, 8)));
-      assert.equal(await badge.locator('time').getAttribute('datetime'), version.cloudflare.createdAt);
+      assert.equal(await badge.locator('.site-version-worker-time').getAttribute('datetime'), version.cloudflare.createdAt);
+      if (version.committedAt) {
+        assert.equal(new Date(version.committedAt).toISOString(), version.committedAt);
+        assert.equal(await badge.locator('.site-version-commit-time').getAttribute('datetime'), version.committedAt);
+      } else {
+        assert.match(await badge.textContent(), /コミット日時不明/);
+      }
       assert.equal(await badge.getByRole('link', { name: '確認API', exact: true }).getAttribute('href'), '/api/version');
       if (version.commit) {
         const repo = 'https://github.com/yosuke6868/rockin_site';

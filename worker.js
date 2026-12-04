@@ -216,7 +216,7 @@ function json(value,status=200) {
 }
 
 function html(page, env) {
-  const badge = versionBadge(releaseVersion(buildCommit, env.CF_VERSION_METADATA));
+  const badge = versionBadge(releaseVersion(buildCommit.sha, env.CF_VERSION_METADATA, buildCommit.committedAt));
   const document = page.replace('<!-- SHARED_HEADER -->', () => sharedHeader).replace('<!-- VEHICLE_CARDS -->', () => vehicleCards);
   // Home has its own site footer. Do not change the existing in-page footers elsewhere.
   const body = page === home
@@ -228,7 +228,7 @@ function html(page, env) {
 function versionResponse(method, env) {
   const headers = {'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Type':'application/json; charset=utf-8'};
   if (method === 'HEAD') return new Response(null, {headers});
-  if (method === 'GET') return Response.json(releaseVersion(buildCommit, env.CF_VERSION_METADATA), {headers});
+  if (method === 'GET') return Response.json(releaseVersion(buildCommit.sha, env.CF_VERSION_METADATA, buildCommit.committedAt), {headers});
   return Response.json({error:'Method not allowed'}, {status:405,headers:{...headers,Allow:'GET, HEAD'}});
 }
 

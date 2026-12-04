@@ -27,9 +27,9 @@
 
 ## 公開バージョンの照合
 
-- 各ページ下部の「公開版」に、そのページを返したWorkerの版ID、版の作成日時（日本時間）、GitHubコミットの短縮SHAが表示される。「mainと比較」で、公開コミットを起点にGitHubの現在の `main` との差分を確認できる。
-- 同じサイトの `GET /api/version` はキャッシュしないJSONを返す。`commit` は完全なSHA、`cloudflare.versionId` は完全なWorker版ID、`cloudflare.createdAt` は版を作成したUTC日時。版の作成日時はトラフィック切り替え時刻とは別。段階リリース中はリクエストごとに異なる版が返ることがある。
-- SHAはビルド時に固定される。Cloudflare Workers Buildsでは自動設定される `WORKERS_CI_COMMIT_SHA` を使用し、通常のWrangler実行では変更のないGit作業ツリーの `HEAD` を使用する。取得できなければ `null`（フッターでは「不明」）を返し、現在の `main` で代用しない。表示のために追加のDB、Cloudflare APIトークン、GitHub API呼び出しは使わない。
+- 各ページ下部の「公開版」に、そのページを返したWorkerの版ID、版の作成日時、GitHubコミットの短縮SHAとコミット日時（日時は日本時間）が表示される。「mainと比較」で、公開コミットを起点にGitHubの現在の `main` との差分を確認できる。
+- 同じサイトの `GET /api/version` はキャッシュしないJSONを返す。`commit` は完全なSHA、`committedAt` はそのコミットのコミッター日時（UTC）、`cloudflare.versionId` は完全なWorker版ID、`cloudflare.createdAt` は版を作成したUTC日時。版の作成日時はトラフィック切り替え時刻とは別。段階リリース中はリクエストごとに異なる版が返ることがある。
+- SHAはビルド時に固定される。Cloudflare Workers Buildsでは自動設定される `WORKERS_CI_COMMIT_SHA` を使用し、通常のWrangler実行では変更のないGit作業ツリーの `HEAD` を使用する。コミット日時はそのSHAのGitオブジェクトから読み取る。それぞれ取得できなければ `null`（フッターでは「不明」）を返し、現在の `main` で代用しない。表示のために追加のDB、Cloudflare APIトークン、GitHub API呼び出しは使わない。
 - この機能より前の版では `/api/version` が404になる。ローカル実行の版IDと日時はローカルランタイムの値で、本番の証明にはならない。
 
 機械的に一致を確認する場合は、`SITE_URL` に照合したい公開サイトのオリジンを設定して実行する。`jq` と `git` が必要。
@@ -63,7 +63,7 @@ npx wrangler@4.170.0 deploy --dry-run
 
 公開バージョン表示とAPI、ホームとカテゴリ内の導線、ローカルの投票・水槽の接続を確認する。本番データの変更は行わない。
 Workers Buildsをローカルで再現する場合は、ローカルWorkerの起動時に
-`WORKERS_CI=1 WORKERS_CI_COMMIT_SHA=<40文字の検証用SHA>` を指定できる。
+`WORKERS_CI=1 WORKERS_CI_COMMIT_SHA=<40文字の検証用SHA>` を指定できる。コミット日時まで検証する場合は、ローカルに存在するコミットのSHAを使う。
 
 ### 別館「月白の祈り舎」
 
