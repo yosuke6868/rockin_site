@@ -65,3 +65,21 @@ footer{margin-top:10px;letter-spacing:.04em}
  .switches button{font-size:.69rem;min-height:43px;padding-inline:4px}.systems{gap:3px}.throttle{gap:4px}.control-caption{letter-spacing:.035em;font-size:.66rem}
  .flight-info{grid-template-columns:1fr}
 }
+
+/* Optional flight challenge, scoped to the flight page. */
+.route-console{border-top:1px solid var(--line);background:linear-gradient(105deg,#11283a,#142233);padding:7px 10px}
+.route-head,.route-log-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.route-head strong{font-size:.92rem}.route-head button{min-height:44px;padding-inline:12px;white-space:nowrap}
+.route-head button[aria-pressed=true]{color:#0c252c;background:#a2ffda}
+#routeActive{display:grid;grid-template-columns:120px minmax(0,1fr);gap:5px 10px;margin-top:5px;align-items:center}
+.route-progress{display:flex;gap:3px}.route-progress span{flex:1;padding:4px 2px;border:1px solid var(--line);border-radius:4px;text-align:center;color:var(--muted);font-size:.72rem;font-weight:800}
+.route-progress [data-state=current]{color:#ffe0a7;border-color:#e9ba70;background:#594524}.route-progress [data-state=done]{color:#a2ffda;border-color:#559c8a}
+.route-guidance{display:grid;grid-template-columns:.8fr .7fr 1.7fr .7fr;gap:6px;min-width:0}
+.route-guidance>div{min-width:0;border-left:1px solid #34516b;padding-left:6px}.route-guidance small,.route-guidance strong{display:block;font-variant-numeric:tabular-nums}
+.route-guidance small{font-size:.65rem;color:var(--muted)}.route-guidance strong{font-size:.83rem;overflow-wrap:anywhere}
+#routeMessage{grid-column:1/-1;font-size:.73rem;color:#c5e6ed}
+.route-log{margin-top:9px}.route-log-head>strong{color:var(--lime);font-size:.87rem;white-space:nowrap}
+.route-log-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:9px}
+.route-log-item{min-width:0;display:flex;justify-content:space-between;gap:5px;align-items:center;background:#12263a;border:1px solid #34516b;padding:8px;border-radius:6px;font-size:.75rem}
+.route-log-item strong{font-size:.72rem;color:var(--muted);white-space:nowrap}.route-log-item[data-completed=true] strong{color:var(--lime)}
+@media(max-width:650px){.route-console{padding:6px}.route-head strong{font-size:.8rem}#routeActive{grid-template-columns:1fr;gap:4px}.route-progress{max-width:200px}.route-guidance{gap:3px}.route-guidance strong{font-size:.71rem}.route-guidance small{font-size:.6rem}.route-log-grid{grid-template-columns:1fr}.route-log-item{padding:6px 8px}}
