@@ -1,5 +1,5 @@
 import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,VEHICLE_DIMENSIONS,crashHazards,crashView,carDamageEffects,emergencyVehicles,visibleEmergencyCrews,riotDoorsOpen,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS} from './shibuya-walk-world.mjs';
-import {urbanMeshBatches,urbanBatchVisible,nearbyFacadeLamps,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,makePilotAtlas,addPilotSurfaces,centerPedestrianMesh,centerHatchMesh,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
+import {urbanMeshBatches,urbanBatchVisible,nearbyFacadeLamps,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,addCrossCampaign,makePilotAtlas,addPilotSurfaces,centerPedestrianMesh,centerHatchMesh,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,VERTEX_FLOATS} from './shibuya-walk-mesh.mjs';
 import {streetPropsMesh} from './shibuya-street-props.mjs';
 import {streetEventActors,streetEventParticles,streetEventProps} from './shibuya-walk-events.mjs';
 import {billboardCue,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
@@ -66,7 +66,7 @@ uniform sampler2D uAtlas;
 uniform sampler2D uReflection;
 uniform sampler2D uPilotAtlas;
 uniform vec2 uViewPx;
-uniform float uLight,uTime,uMirror,uHasReflection;
+uniform float uLight,uMirror,uHasReflection;
 uniform vec3 uEye;
 uniform vec4 uCarLight[4];
 uniform vec4 uIncidentLight[3];
@@ -194,12 +194,23 @@ void main(){
    float beam=smoothstep(.1,1.8,along)*(1.0-smoothstep(5.0,15.0,along))*(1.0-smoothstep(.36,1.30+.30*along,side));
    col+=dark*beam*pavement*(.55+.45*patch)*vec3(.24,.20,.143);
   }
+  float seam=1.0-smoothstep(.04,.18,abs(sin(x.x*.39+x.y*.022)));
+  if(vDepth<36.0&&abs(x.x)<37.0&&abs(x.y)<38.0){
+   col*=.92+.05*hash(floor(x*1.7))+.09*dry;
+   col-=vec3(.021,.018,.018)*seam*(1.0-smoothstep(19.0,36.0,vDepth));
+  }
   col+=.026*(grit-.42)+(incident*(.14+patch*.28)+storefront*dark*(.053+patch*fres*.25))*pavement;
   col*=.94+.10*dry;
  }
  if(kind>2.9&&kind<3.1){
-  float pulse=.96+.035*sin(uTime*.71);
-  col=col*pulse+vec3(.054,.065,.075);
+  // LEDs hold their white point rather than washing every campaign white.
+  float gaze=smoothstep(.08,.85,dot(n,V));
+  col=col*(.87+.13*gaze)+vec3(.022,.016,.025);
+ }
+ if(kind>17.9&&kind<18.1){
+  float grain=smoothstep(.17,.86,hash(floor(vScene.xz*29.0)));
+  col*=.83+.14*grain;
+  col+=storefront*dark*.088;
  }
  if(kind>3.9&&kind<4.1){
   vec2 v=fract(vUv*8.0)-.5;
@@ -320,7 +331,7 @@ function buffer(gl,values){
 export function createWalkRenderer(canvas){
  const g=canvas.getContext('webgl',{alpha:false,depth:true,antialias:true,stencil:false,powerPreference:'high-performance'});
  if(!g)return null;
- const scene=program(g,vs,fs,['uAtlas','uReflection','uPilotAtlas','uViewPx','uMirror','uHasReflection','uLight','uTime','uEye','uRight','uUp','uForward','uOrigin','uTint','uRotation','uTan','uScale','uLegs','uArms','uAnkles','uTorso','uLean','uBodyTilt','uCarLight[0]','uIncidentLight[0]','uStoreLight[0]'],['aPosition','aColor','aUv','aFlags','aNormal']);
+ const scene=program(g,vs,fs,['uAtlas','uReflection','uPilotAtlas','uViewPx','uMirror','uHasReflection','uLight','uEye','uRight','uUp','uForward','uOrigin','uTint','uRotation','uTan','uScale','uLegs','uArms','uAnkles','uTorso','uLean','uBodyTilt','uCarLight[0]','uIncidentLight[0]','uStoreLight[0]'],['aPosition','aColor','aUv','aFlags','aNormal']);
  const sky=program(g,skyVS,skyFS,['uLight','uYaw','uPitch','uTan','uMirror'],['aPoint']);
  const skyBuffer=buffer(g,quad);
  const tex=g.createTexture(),atlas=makeAtlas(canvas.ownerDocument);
@@ -334,7 +345,7 @@ export function createWalkRenderer(canvas){
   g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex);
   g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,atlas);g.generateMipmap(g.TEXTURE_2D);
  }
- uploadAtlas();addPhotographicSurfaces(atlas,uploadAtlas);
+ uploadAtlas();addPhotographicSurfaces(atlas,uploadAtlas);addCrossCampaign(atlas,uploadAtlas);
  const pilotTex=g.createTexture(),pilotAtlas=makePilotAtlas(canvas.ownerDocument,atlas);
  function uploadPilot(){
   if(g.isContextLost())return;
@@ -377,7 +388,7 @@ export function createWalkRenderer(canvas){
   return mirrorOK;
  }
  const load=mesh=>({b:buffer(g,mesh.data),count:mesh.data.length/VERTEX_FLOATS});
- const ads=[null,...[1,2,3,4,5].map(frame=>load(billboardMesh(frame)))];
+ const ads=[0,1,2,3,4,5].map(frame=>load(billboardMesh(frame)));
  const city=urbanMeshBatches().map(({data,...bounds})=>({...bounds,...load({data})})),people=[false,'mid',true].map(lod=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>load(pedestrianMesh(lod,i))));
  const carSources=Array.from({length:3},(_,i)=>[false,true].map(close=>carMesh(i===1,close,i===2)));
  const centerPeople=[[],[],[]],centerSource=[],centerCars=[],centerDamage=[],levels=[false,'mid',true];
@@ -449,7 +460,7 @@ export function createWalkRenderer(canvas){
    g.uniform2f(u.uTan,tx,ty);g.uniform3f(u.uEye,p.x,mirrored?.14-y:y,p.z);
    const side=mirrored?-1:1;
    g.uniform3f(u.uRight,c,0,-sn);g.uniform3f(u.uUp,-sn*sp,cp*side,-c*sp);g.uniform3f(u.uForward,sn*cp,sp*side,c*cp);
-   g.uniform1f(u.uLight,light);g.uniform1f(u.uTime,s.time);g.uniform1i(u.uAtlas,0);
+   g.uniform1f(u.uLight,light);g.uniform1i(u.uAtlas,0);
    g.uniform4fv(u['uStoreLight[0]'],stores);
    g.uniform2f(u.uViewPx,w,h);g.uniform1f(u.uMirror,mirrored?1:0);g.uniform1f(u.uHasReflection,reflected&&!mirrored?1:0);
    g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,reflected&&!mirrored?reflection:null);

@@ -22,3 +22,5 @@ vocal arrangement and accompaniment. It does not sample the original commercial.
 ## センター街画質試作
 
 `center-pilot.webp` はこの試作用に生成した架空の店舗（ラーメン店・レコード店・喫茶店）の室内、煉瓦、コンクリート、シャッターの素材です。実在する店の写真は使用していません。1024 × 512 のアトラスにまとめ、WebGLとCanvasで共有しています。
+
+`cross-campaign.webp` はスクランブル交差点の架空広告用に生成した、夜の赤い傘のイメージです。日本語の広告コピーはブラウザ側で重ね、画像が取得できないときは自前の図柄に切り替わります。

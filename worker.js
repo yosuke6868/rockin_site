@@ -64,6 +64,7 @@ import walkStreetAudio from './shibuya-walk-street-audio.mjs';
 import walkIcon from './shibuya-media/walk-icon.png';
 import walkSurfaces from './shibuya-media/street-surfaces.webp';
 import centerPilot from './shibuya-media/center-pilot.webp';
+import crossCampaign from './shibuya-media/cross-campaign.webp';
 import walkVoiceAd from './shibuya-media/walk-voice-ad-ja.mp3';
 import walkVoiceWeather from './shibuya-media/walk-voice-weather-ja.mp3';
 import walkVoiceNews from './shibuya-media/walk-voice-news-ja.mp3';
@@ -141,6 +142,7 @@ const walkMedia={
   '/shibuya/walk-icon.png':[walkIcon,'image/png'],
   '/shibuya/street-surfaces.webp':[walkSurfaces,'image/webp'],
   '/shibuya/center-pilot.webp':[centerPilot,'image/webp'],
+  '/shibuya/cross-campaign.webp':[crossCampaign,'image/webp'],
   '/shibuya/walk-voice-ad-ja.mp3':[walkVoiceAd,'audio/mpeg'],
   '/shibuya/walk-voice-weather-ja.mp3':[walkVoiceWeather,'audio/mpeg'],
   '/shibuya/walk-voice-news-ja.mp3':[walkVoiceNews,'audio/mpeg'],

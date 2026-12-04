@@ -1,5 +1,5 @@
 import {eyeHeight,verticalTan,terrain,electionSpeaker,phaseOf,carPose,vehicleType,crashHazards,crashView,carDamageEffects,emergencyVehicles,visibleEmergencyCrews,riotDoorsOpen,beaconActive,roadBarricades,rescueStretchers,FIRE_CREW_RIG,incidentLights,fireNozzlePose,hoseEffects,posedPedestrian,pedestrianRig,preparePedestrianRig,bendPedestrianYZ,pedestrianUpper,pedestrianFootContacts,PED_RIDE_HEIGHT,PEDESTRIAN_LOOKS,clamp} from './shibuya-walk-world.mjs';
-import {buildCityMesh,nearbyFacadeLamps,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,makePilotAtlas,addPilotSurfaces,PILOT_ATLAS_WIDTH,PILOT_ATLAS_HEIGHT,centerPedestrianMesh,centerHatchMesh,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
+import {buildCityMesh,nearbyFacadeLamps,billboardMesh,billboardPosition,streetLiveMesh,paintNewsTile,NEWS_TILE_RECT,makeAtlas,addPhotographicSurfaces,addCrossCampaign,makePilotAtlas,addPilotSurfaces,PILOT_ATLAS_WIDTH,PILOT_ATLAS_HEIGHT,centerPedestrianMesh,centerHatchMesh,pedestrianMesh,carMesh,promoTruckMesh,carHazardMesh,damagedCarMesh,carDamageParticleMesh,emergencyVehicleMesh,emergencyBeaconMesh,emergencyCrewMesh,stretcherMesh,fireNozzleMesh,roadBarricadeMesh,CAR_RIDE_HEIGHT,lampMesh,contactMesh,SIGNALS,WALK_ATLAS_SIZE as T,VERTEX_FLOATS as N} from './shibuya-walk-mesh.mjs';
 import {streetPropsMesh} from './shibuya-street-props.mjs';
 import {streetEventActors,streetEventParticles,streetEventProps} from './shibuya-walk-events.mjs';
 import {billboardCue,DEFAULT_NEWS_BODY} from './shibuya-walk-billboard.mjs';
@@ -42,7 +42,7 @@ export function createSoftwareRenderer(canvas){
  let w=0,h=0,image,pixels,depth;
  const at=makeAtlas(canvas.ownerDocument);
  const pixelsOfAtlas=()=>new Uint32Array(at.getContext('2d').getImageData(0,0,T,T).data.buffer);
- let tex=pixelsOfAtlas();addPhotographicSurfaces(at,()=>{tex=pixelsOfAtlas()});
+ let tex=pixelsOfAtlas();addPhotographicSurfaces(at,()=>{tex=pixelsOfAtlas()});addCrossCampaign(at,()=>{tex=pixelsOfAtlas()});
  const pa=makePilotAtlas(canvas.ownerDocument,at);
  const pilotPixels=()=>new Uint32Array(pa.getContext('2d').getImageData(0,0,PILOT_ATLAS_WIDTH,PILOT_ATLAS_HEIGHT).data.buffer);
  let pilotTex=pilotPixels(),pilotRequested=false;
@@ -54,7 +54,7 @@ export function createSoftwareRenderer(canvas){
   const tile=new Uint32Array(at.getContext('2d').getImageData(x,y,size,size).data.buffer);
   for(let row=0;row<size;row++)tex.set(tile.subarray(row*size,(row+1)*size),(y+row)*T+x);
  }
- const ads=[null,...[1,2,3,4,5].map(frame=>prepare(billboardMesh(frame).data))];
+ const ads=[0,1,2,3,4,5].map(frame=>prepare(billboardMesh(frame).data));
  const city=prepare(buildCityMesh().data),people=[false,'mid',true].map(lod=>Array.from({length:PEDESTRIAN_LOOKS},(_,i)=>prepare(pedestrianMesh(lod,i).data)));
  const cars=Array.from({length:3},(_,i)=>[false,true].map(close=>prepare(carMesh(i===1,close,i===2).data)));
  const centerPeople=[[],[],[]],levels=[false,'mid',true],centerCars=[],centerDamage=[];
