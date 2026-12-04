@@ -18,13 +18,24 @@ export function curveAt(m){
  return x;
 }
 export function heightAt(m){return .8*Math.sin(m*.006)+.4*Math.cos(m*.011)}
+const SPEED_ZONES=[{from:-Infinity,limit:50},{from:285,limit:80},{from:1930,limit:60},{from:PLATFORM,limit:40}];
 export function speedLimit(m){
- if(m<285)return 50;
- if(m<1930)return 80;
- if(m<PLATFORM)return 60;
- return 40;
+ for(let i=1;i<SPEED_ZONES.length;i++)if(m<SPEED_ZONES[i].from)return SPEED_ZONES[i-1].limit;
+ return SPEED_ZONES[SPEED_ZONES.length-1].limit;
 }
 export function brakeDistance(mps){return mps*mps/(2*BRAKE)}
+// Advise before a lower limit, allowing a short reaction margin at the current speed.
+export function approachRestriction(position,speed){
+ if(!Number.isFinite(position)||!Number.isFinite(speed)||speed<=0)return null;
+ for(let i=1;i<SPEED_ZONES.length;i++){
+  const {from,limit}=SPEED_ZONES[i];
+  if(from<=position||limit>=SPEED_ZONES[i-1].limit||speed*3.6<=limit+.5)continue;
+  const distance=from-position;
+  const braking=Math.max(0,brakeDistance(speed)-brakeDistance(limit/3.6));
+  if(distance<=braking+12+speed*.6)return {limit,distance};
+ }
+ return null;
+}
 export function report(s){
  const offset=s.position-GOAL, late=s.elapsed-ROUTE.target;
  const points=Math.round(Math.max(0,100-Math.min(65,Math.abs(offset)*5)-Math.min(30,Math.abs(late)*.65)-Math.min(20,s.overspeed*1.2)));
