@@ -34,9 +34,10 @@
    <div class="street-map" id="streetMap" hidden><canvas id="mapCanvas" width="220" height="223" aria-label="散策マップ。現在地と、消防・追跡・路上ライブを表示します。"></canvas><p>①–⑦ 散策スポット · 色付きの印は街のイベント · ⊖ 通行止め</p><p id="streetMapEvent" aria-live="polite"></p></div>
    <div class="crosshair" id="aim" aria-hidden="true"></div>
    <div class="riot-warnings" role="status">
-    <span id="riot-left" class="riot-warning riot-left" hidden><b aria-hidden="true">←</b> 左から機動隊</span>
-    <span id="riot-right" class="riot-warning riot-right" hidden>右から機動隊 <b aria-hidden="true">→</b></span>
-    <span id="riot-rear" class="riot-warning riot-rear" hidden><b aria-hidden="true">↓</b> 後方から機動隊</span>
+    <span id="riot-left" class="riot-warning riot-left" hidden><b aria-hidden="true">←</b> <span>左から機動隊</span></span>
+    <span id="riot-right" class="riot-warning riot-right" hidden><span>右から機動隊</span> <b aria-hidden="true">→</b></span>
+    <span id="riot-rear" class="riot-warning riot-rear" hidden><b aria-hidden="true">↓</b> <span>後方から機動隊</span></span>
+    <span id="riot-ahead" class="riot-warning riot-ahead" hidden><b aria-hidden="true">↑</b> <span>前方に警察</span></span>
    </div>
    <div class="crash-edge" id="crashEdge" aria-hidden="true" hidden></div>
    <div class="car-strike" id="carStrike" hidden>

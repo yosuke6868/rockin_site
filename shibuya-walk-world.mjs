@@ -331,6 +331,9 @@ export function stepTraffic(s,dt,player=null){
      const stageTime=s.time-o.riotExitAt;
      o.riotCleared=stageTime>=1.45&&(gap(b,target)<.35||stageTime>=2.0);
      wish={...target,yaw:faces(b,target)};pace=2.85;
+    }else if(a.role==='police'&&(o.onFootAt??=s.time)+1.45>s.time){
+     // Let the officer step clear of the patrol car before pursuing.
+     wish=raw;pace=1.65;
     }else if(isPolice(a.role)&&player&&!player.custody&&wantedNow(s)&&(a.role==='riot'?gap(b,player)<56:gap(a,player)<42)&&gap(s.wanted,player)<38){
      role=a.role==='riot'&&o.riotIndex%3===2?'counter':'arrest';
      wish=confront(s,player,o,b,street,role);pace=a.role==='riot'?ENCOUNTER.riotPace:ENCOUNTER.policePace;
@@ -874,7 +877,7 @@ export function* roadBarricades(s){
  }
 }
 const RESPONSE_ROLES={
- police:{delay:1.3,arrive:POLICE_AT,stop:-5.4,approach:32},
+ police:{delay:1.3,arrive:POLICE_AT,stop:-14.4,approach:32},
  riot:{delay:1.25,arrive:6.1,stop:-5.1,approach:38},
  fire:{delay:2.8,arrive:FIRE_AT,stop:4.5,approach:37},
  ambulance:{delay:2.15,arrive:6.55,stop:4.7,approach:33},
@@ -1287,7 +1290,7 @@ function stepResponders(s,before,step,street){
   const obstacle=hit.body;
   const permanent=obstacle.kind==='barrier'||obstacle.actor.damage?.hits===CAR_BREAK_HITS||obstacle.actor.parked;
   const distance=Math.hypot(safe.x-i.x,safe.z-i.z);
-  if(permanent&&distance<14||o.role==='riot'&&s.time-o.blockedSince>1.05&&distance<34){
+  if(permanent&&distance<14||isPolice(o.role)&&s.time-o.blockedSince>1.05&&distance<34){
    // Dismount at the roadblock. The truck does not jump to the intended parking spot.
    o.parked={x:safe.x,z:safe.z,at:s.time};
   }
@@ -1331,6 +1334,34 @@ export function riotApproachWarnings(s,p,aspect){
   if(distance<(byEdge.get(side)?.distance??Infinity))byEdge.set(side,{side,distance});
  }
  return [...byEdge.values()];
+}
+// Show a warning even when depth testing correctly hides a pursuer behind a
+// vehicle or corner. Keep the officer mesh itself subject to normal occlusion.
+export function policeVisibilityWarnings(s,p,aspect){
+ if(!wantedNow(s)||p.custody)return [];
+ const limit=Math.atan(verticalTan(aspect)*aspect),hints=new Map();
+ function consider(target,role,max,officer=false){
+  const dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);
+  if(d<.75||d>max)return;
+  const angle=yawWrap(Math.atan2(dx,dz)-p.yaw),abs=Math.abs(angle);
+  const side=abs>=Math.PI*.75?'rear':abs>limit?angle<0?'left':'right':'ahead';
+  if(side==='ahead'&&officer){
+   const probe={x:p.x,z:p.z,w:.03,h:.03,r:.03};
+   const blocked=s.street?.hit(probe,target,b=>b.kind==='vehicle'||b.kind==='barrier');
+   if(!blocked&&Array.from({length:Math.ceil(d)},(_,i)=>(i+.5)/Math.ceil(d))
+    .every(t=>canStand(p.x+dx*t,p.z+dz*t,.05)))return;
+  }else if(side==='ahead'&&role==='riot')return;
+  const previous=hints.get(side);
+  if(!previous||d<previous.distance)hints.set(side,{side,role,distance:d});
+ }
+ for(const unit of emergencyVehicles(s)){
+  if(!isPolice(unit.role)||unit.wrecked)continue;
+  if(!unit.arrived||unit.routeTime<RESPONSE_ROLES[unit.role].arrive+1.5)consider(unit,unit.role,70);
+  for(const who of emergencyCrewPoses(unit,s.time)){
+   if(!who.exiting&&['arrest','counter'].includes(who.actor.streetPose?.encounter))consider(who,unit.role,30,true);
+  }
+ }
+ return [...hints.values()];
 }
 export const beaconActive=(a,time,motion=true)=>!a.wrecked&&(!motion||((time-a.at+(a.role==='fire'?.27:a.role==='ambulance'?.55:0))%1.05)<.62);
 function wishCrew(a,time){
