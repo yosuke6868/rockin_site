@@ -58,6 +58,49 @@ export function paintNewsTile(atlas,body){
  g.restore();
 }
 
+const CROSS_CAMPAIGN=[
+ {over:'SHIBUYA AFTER DARK',headline:['雨のち、','渋谷。'],foot:'CROSS VISION   /   CITY EDITION 01',accent:'#ff6854'},
+ {over:'SHIBU WORK     01 / 03',headline:['転職なら、','シブワーク。'],foot:'渋谷で、次の一歩を。  /  架空CM',accent:'#ff765b'},
+ {over:'SHIBU WORK     02 / 03',headline:['新しい仕事、','見つけよう。'],foot:'FIND YOUR NEXT  /  架空CM',accent:'#ff765b'},
+ {over:'SHIBU WORK     03 / 03',headline:['次の仕事へ。'],foot:'シブワーク  /  架空CM',accent:'#ff765b'}
+];
+function paintCrossCampaign(g,tile,art=null){
+ const d=CROSS_CAMPAIGN[tile-15];
+ g.fillStyle='#201a27';g.fillRect(0,0,128,128);
+ if(art)g.drawImage(art,0,0,128,128);
+ else{
+  g.fillStyle='#51232e';g.fillRect(58,0,70,128);
+  for(let i=0;i<7;i++){g.fillStyle=i%3?'#34242d':'#d064574d';g.fillRect(70+i*8,13+i*7,18,1.7)}
+  g.beginPath();g.ellipse(103,52,24,29,.52,0,Math.PI*2);g.fillStyle='#c44336';g.fill();
+ }
+ const fade=g.createLinearGradient(0,0,88,0);
+ fade.addColorStop(0,'#110f1a');fade.addColorStop(.63,'#110f1ccf');fade.addColorStop(1,'#110f1c00');
+ g.fillStyle=fade;g.fillRect(0,0,93,128);
+ const text=(value,x,y,size,ink)=>{
+  g.fillStyle=ink;g.font='800 '+size+'px system-ui, sans-serif';g.textAlign='left';g.textBaseline='middle';
+  g.fillText(value,x,y,80);
+ };
+ g.fillStyle=d.accent;g.fillRect(7,16,1.7,13);
+ text(d.over,12,22,5.7,'#f2c9bf');
+ d.headline.forEach((line,i)=>text(line,7,48+i*25,line.length>5?16.6:20.7,'#fff4e9'));
+ g.fillStyle='#110f1edc';g.fillRect(0,102,128,26);
+ g.fillStyle=d.accent;g.fillRect(7,103,31,.9);
+ text(d.foot,7,115,5.7,'#f1d7cc');
+}
+export function addCrossCampaign(atlas,onReady){
+ const ImageCtor=atlas.ownerDocument?.defaultView?.Image;if(!ImageCtor)return;
+ const im=new ImageCtor();im.decoding='async';
+ im.onload=()=>{
+  if(im.naturalWidth!==512||im.naturalHeight!==320)return;
+  const g=atlas.getContext('2d');
+  for(let tile=15;tile<=18;tile++){
+   g.save();g.scale(SAMPLING,SAMPLING);g.translate(tile%AT*PIX,Math.floor(tile/AT)*PIX);
+   g.beginPath();g.rect(0,0,PIX,PIX);g.clip();paintCrossCampaign(g,tile,im);g.restore();
+  }
+  onReady();
+ };
+ im.src='/shibuya/cross-campaign.webp';
+}
 export function makeAtlas(doc){
  const c=doc.createElement('canvas');c.width=c.height=WALK_ATLAS_SIZE;
  const g=c.getContext('2d');
@@ -130,26 +173,18 @@ export function makeAtlas(doc){
   text(['2026 — NIGHT EDITION','渋谷駅前ライブ','TOKYO 24H'][i],64,119,6,'#f6efde');
   fill(0,0,128,1.3,accent);fill(0,126,128,1.7,accent);
  });
- for(let i=0;i<3;i++)cell(16+i,()=>{
-  const bg=['#321a55','#351e53','#1a3556'][i],hot=['#f673a7','#fd9368','#81ded1'][i],cool=['#9f76fa','#ff749f','#6e8df9'][i];
-  fill(0,0,128,128,gradient(0,0,124,[bg,bg,hot]));
-  for(let j=0;j<9;j++){
-   const x=(i*20+j*17)%151-16;
-   g.beginPath();g.moveTo(x,0);g.lineTo(x+24,0);g.lineTo(x-12,128);g.lineTo(x-36,128);g.closePath();
-   g.fillStyle=(j%2?cool:hot)+'27';g.fill();
-  }
-  g.beginPath();g.ellipse(100-19*i,53,48,21,-.36,0,2*Math.PI);
-  g.strokeStyle='#ffefee91';g.lineWidth=1.1;g.stroke();
-  fill(10,9,44,13,'#19152dcc');
-  text('SHIBU WORK',32,16,6.5,'#fff2ef');
-  text(['転職なら','シブワーク','次の仕事へ'][i],64,59,i===1?23:28,'#fff6eb');
-  text(['♪ CITY JINGLE','渋谷で、次の一歩を。','シブワークで検索'][i],64,81,9.6,'#fbdfed');
-  fill(0,96,128,32,'#171b36');
-  fill(0,94,128,1.9,hot);fill(0,126,128,2,hot);
-  text(['FIND YOUR NEXT','SHIBU WORK','YOUR NEXT STOP'][i],64,106,10,hot);
-  text('FICTIONAL AD / 架空CM',64,120,6.1,'#e3cfdf');
-  for(let y=0;y<128;y+=3)fill(0,y,128,.36,'#130c1d26');
+ cell(14,()=>{
+  fill(0,0,128,128,gradient(4,0,120,['#152a30','#17404a','#101c29']));
+  g.save();g.translate(47,67);g.rotate(-.25);
+  fill(-35,-32,77,44,'#34676c');fill(-33,-27,71,2.2,'#92c2b0');
+  for(let i=0;i<6;i++)fill(-30+i*11,-21,8,10,'#cad8bd');
+  fill(-36,.4,77,2,'#de7950');fill(-88,13,186,1.5,'#9dbbb1');
+  fill(-74,21,174,.68,'#8daca7');g.restore();
+  text('渋谷ナイトパス',64,72,16,'#f2e6d6');
+  fill(0,95,128,33,'#10272f');text('SHIBUYA NIGHT PASS',64,105,8,'#dfdbbb');
+  text('深夜の街へ  /  架空広告',64,119,7.0,'#bbe1d7');
  });
+ for(let i=15;i<=18;i++)cell(i,()=>paintCrossCampaign(g,i));
  cell(19,()=>{
   const bg=gradient(0,1,55,['#18447a','#297fa5','#8cd1d4']);
   fill(0,0,128,128,bg);fill(0,92,128,36,'#15355a');
@@ -429,23 +464,60 @@ function oval(m,x,y,z,rx,ry,rz,c,{sides=10,rows=5,top=Math.PI/2,low=-Math.PI/2,k
  }
 }
 function stripes(m,x,z,axis,range=22){
- for(let k=-range*.5;k<range*.5;k+=1.37){
-  if(axis==='x')m.ground(x+k,z,.73,3.2,'#dbdce2',{tile:48,em:.24},.11);
-  else m.ground(x,z+k,3.2,.73,'#dbdce2',{tile:48,em:.24},.11);
+ for(let k=-range*.5;k<range*.5;k+=1.29){
+  if(axis==='x')m.ground(x+k,z,.78,3.88,'#e4e0d8',{tile:48,kind:18,em:.19},.109);
+  else m.ground(x,z+k,3.88,.78,'#e4e0d8',{tile:48,kind:18,em:.19},.109);
  }
 }
 function diagonal(m,x,z,tx,tz){
  const vx=tx-x,vz=tz-z,d=Math.hypot(vx,vz),dx=vx/d,dz=vz/d;
- for(let i=2;i<d-2;i+=1.7){
+ for(let i=1.7;i<d-1.68;i+=1.42){
+  if(Math.abs(i-d*.5)<1.45)continue;
   const at=(a,b)=>{
    const X=x+dx*a-dz*b,Z=z+dz*a+dx*b;
-   return [X,terrain(X,Z)+.115,Z];
+   return [X,terrain(X,Z)+.111,Z];
   };
-  m.quad(at(i+1.03,1.21),at(i+1.03,-1.21),at(i,-1.21),at(i,1.21),'#cbced2',{tile:48,em:.22});
+  m.quad(at(i+.92,1.55),at(i+.92,-1.55),at(i,-1.55),at(i,1.55),'#dedbd3',{tile:48,kind:18,em:.19});
+ }
+}
+function scrambleRoad(m){
+ // A continuous charcoal wearing course replaces the two overlapping road
+ // surface patches in the central view. Its borders stop before the sidewalks.
+ const tarmac={tile:46,kind:2,em:.045};
+ m.land(-10,-16,20,32,'#65636a',tarmac,.071,5);
+ for(const x of [-25,10])m.land(x,-9,15,18,'#68656a',tarmac,.072,5);
+ // Reddish anti-skid surfacing shows where the avenue meets the walk.
+ // Short modules keep UV detail at eye level and don't alter car physics.
+ for(const [x,z,w,h] of [[3.54,-29.5,3.53,10.4],[-7.03,19.2,3.49,10.35],[-33.2,-7.0,12.5,3.41],[20.2,3.59,12.5,3.41]])
+  m.land(x,z,w,h,'#8f6960',{tile:46,kind:2,em:.048},.069,3.4);
+ const wetJoint={tile:46,kind:2,em:.04};
+ m.ground(-10,-15.8,20,.126,'#626063',wetJoint,.077);
+ m.ground(-10,15.45,20,.127,'#626063',wetJoint,.077);
+ const paint=(x,z,w,d,c='#cfc9c2')=>m.ground(x,z,w,d,c,{tile:48,kind:18,em:.20},.112);
+ for(const side of [-1,1]){
+  for(let k=0;k<4;k++){
+   const z=side*(19.5+k*4.5),x=side*(19.3+k*4.2);
+   paint(side*3.89,z,.109,2.34);paint(x,side*4.15,2.29,.114);
+  }
+  const dir=side<0?1:-1;
+  const arrow=(x,z,turn)=>{
+   for(const [A,B,C,D] of [
+    [[-.087,-1.35],[.087,-1.35],[.087,.66],[-.087,.66]],
+    [[0,1.09],[.40,.37],[.13,.38],[-.41,.37]],
+   ]){
+    const p=([a,b])=>turn?[x+dir*b,terrain(x+dir*b,z+a)+.116,z+a]:[x+a,terrain(x+a,z+dir*b)+.116,z+dir*b];
+    m.quad(p(A),p(B),p(C),p(D),'#d2ccc1',{tile:48,kind:18,em:.22});
+   }
+  };
+  arrow(side*5.98,side*23,false);arrow(side*22,side*5.7,true);
+ }
+ for(const [x,z] of [[4.1,-11.5],[-6.3,7.6],[10.6,-5],[-13.2,5.7]]){
+  m.ground(x-.42,z-.40,.84,.80,'#4e4e53',{tile:50,kind:5,em:.06},.088);
+  m.ground(x-.34,z-.32,.69,.64,'#76736d',{tile:50,kind:5,em:.09},.091);
  }
 }
 function screenBounds({x,z,w,base,h}){
- return {x:x+w*.076,z:z-.734,y:base+h*.25,w:w*.85,h:h*.47};
+ return {x:x+w*.050,z:z-.765,y:base+h*.217,w:w*.851,h:h*.411};
 }
 const AD_SCREEN=screenBounds(DISTRICT.buildings.find(b=>b.id===BILLBOARD_BUILDING));
 export const billboardPosition={x:AD_SCREEN.x+AD_SCREEN.w*.5,y:AD_SCREEN.y+AD_SCREEN.h*.5,z:AD_SCREEN.z};
@@ -461,7 +533,7 @@ export function streetLiveMesh(){
 }
 export function billboardMesh(frame){
  const m=new Mesh(),{x,y,z,w,h}=AD_SCREEN;
- m.wallZ(x,z-.015,y,w,h,[0,16,17,18,19,40][frame],2.32,3,false,'#fff1ef');
+ m.wallZ(x,z-.018,y,w,h,[15,16,17,18,19,40][frame],1.38,3,false,'#fff6ed');
  return m;
 }
 const CLADDING=[
@@ -622,7 +694,69 @@ function pilotUpper(m,b,f,d){
  }
  paintOn(m,f,0,top-.22,length,.195,0,.18,0,.046,stone);
 }
+// Two recognizable buildings anchor the actual starting view. Keep their
+// mapped footprints, replacing only the geometry and the screen surrounds.
+function scrambleBuilding(m,b){
+ const {x,z,w,d,base:y,h}=b,front=b.id==='q',X=x+w,Z=z+d;
+ const dark=front?'#262d33':'#3a2b2e',rib=front?'#9e9a8f':'#7c6465',light=front?'#f2d5a8':'#ef6252';
+ const tile=front?7:4;
+ m.box(x,y-4,z,w,9.7,d,dark,{em:.07});
+ // Floors step inward above the screen instead of keeping a box to the roof.
+ const massY=y+5.7,top=y+h;
+ m.box(x,massY,z,w,h-10,d,dark,{em:.08});
+ m.box(x+1.27,top-4.3,z+1.02,w-2.54,4.4,d-2.04,dark,{kind:5});
+ m.box(x+1.85,top+.08,z+1.48,w-3.7,1.74,d-2.96,dark,{em:.16});
+ const fins=front?9:7;
+ for(let j=0;j<fins;j++){
+  const u=x+j*w/fins,jw=w/fins,ink=j%3===0?rib:dark;
+  for(let row=0;row<4;row++){
+   const H=(h-10)/4,by=massY+row*H;
+   m.wallZ(u+.15,z-.041,by+.16,jw-.27,H-.41,(tile+(row+j)%2-1)%8+1,.54,11,false,front?'#b5c3c0':'#bdadab');
+   m.wallZ(u+.1,Z+.035,by+.11,jw-.20,H-.26,tile,.45,11,true,'#a4abac');
+  }
+  m.box(u-.031,massY,z-.102,.16,h-10,.28,ink,{kind:5,em:.15});
+  if(j%2===0)m.box(u-.037,massY+.6,z-.167,.069,h-12,.056,light,{kind:8,em:front?.94:1.22});
+ }
+ for(let j=0;j<4;j++){
+  const step=d/4;
+  for(let r=0;r<4;r++){
+   const H=(h-10)/4;
+   m.wallX(X+.035,z+j*step+.11,massY+r*H+.12,step-.22,H-.34,tile,.47,11,true,front?'#a3a6ac':'#b2a3a9');
+   m.wallX(x-.035,z+j*step+.11,massY+r*H+.12,step-.22,H-.34,tile,.40,11,false,'#b1aabd');
+  }
+  m.box(X-.058,massY,z+j*step-.082,.20,h-10,.16,rib,{kind:5,em:.10});
+ }
+ // Strong continuous cornice, warm crown and a second tall sign on the return.
+ for(const [Y,W,D,o] of [[massY,w,d,0],[top-4.35,w,d,0],[top+.02,w-2.54,d-2.04,1.27]]){
+  m.box(x+o-.05,Y,z+(o?1.02:0)-.06,W+.1,.18,D+.12,rib,{kind:5,em:.19});
+ }
+ m.box(x+1.85,top+1.84,z+1.43,w-3.7,.069,.063,light,{kind:8,em:1.49});
+ m.box(X-1.86,top+1.82,z+1.46,.063,.067,d-2.92,light,{kind:8,em:1.45});
+ for(const side of [0,1]){
+  const step=(side?d:w)/6;
+  for(let j=0;j<6;j++){
+   const Y=y+.25,V=step*j;
+   if(side)m.wallX(X+.032,z+V+.08,Y,step-.14,3.03,42+(j+1)%4,.66,14,true);
+   else m.wallZ(x+V+.10,z-.046,Y,step-.18,3.03,42+(j+2)%4,.71,14);
+   if(side)m.box(X+.04,y+.12,z+V,.15,3.42,.13,rib,{kind:5,em:.16});
+   else m.box(x+V,y+.12,z-.17,.13,3.44,.18,rib,{kind:5,em:.16});
+  }
+ }
+ m.box(x-.13,y+3.41,z-.82,w+.26,.40,.93,dark,{em:.12});
+ m.box(x-.07,y+3.38,z-.83,w+.14,.034,.064,light,{kind:8,em:1.31});
+ m.wallZ(x+w*.20,z-.847,y+4.05,w*.61,1.30,front?21:37,.73,13);
+ const {x:a,w:L,y:bY,z:c,h:H}=screenBounds(b);
+ m.box(a-.25,bY-.25,z-.733,L+.50,H+.50,.82,'#241d28',{em:.12,kind:5});
+ m.box(a,bY-.19,c-.020,L,.054,.058,light,{kind:8,em:1.29});
+ if(!front)m.wallZ(a,c-.02,bY,L,H,14,1.28,3);
+ if(front){
+  m.box(X+.026,y+9.0,z+2.75,.58,14.37,5.32,'#32292e',{kind:5,em:.11});
+  m.wallX(X+.622,z+2.84,y+9.14,5.16,14.08,15,1.21,3,true);
+  m.box(X+.63,y+9.07,z+2.8,.047,14.23,.051,light,{kind:8,em:1.52});
+ }
+}
 function geometry(m,b,distant=false){
+ if(b.id==='q'||b.id==='magnet'){scrambleBuilding(m,b);return}
  const {x,z,w,d,h,base}=b,seed=b.seed??0,tiles=CLADDING[b.texture??0],glass=1+b.facade;
  const faces=distant?[]:urbanFacadePlan(b);
  const front=faces.find(f=>centerPilotFacade(b,f));
@@ -783,7 +917,7 @@ export function buildCityMesh(){
   if(p)continue;
   const a=ax?r.z:r.x,end=a+(ax?r.d:r.w),center=ax?r.x+r.w*.5:r.z+r.d*.5;
   for(let by=a;by<end-2;by+=7){
-   if(r.kind==='main'&&by>-18&&by<18)continue;
+   if(r.kind==='main'&&by>-35&&by<35)continue;
    if(ax)m.ground(center-.053,by,.106,2.8,'#cad6d3',{em:.37},.083);
    else m.ground(by,center-.053,2.8,.106,'#cad6d3',{em:.37},.083);
   }
@@ -807,6 +941,7 @@ export function buildCityMesh(){
   oval(m,x,.39,z,.081,.35,.081,'#788590',{rows:6,sides:8,kind:5});
   oval(m,x,.611,z,.086,.044,.086,'#d3c29e',{rows:3,sides:7,em:.64});
  }
+ scrambleRoad(m);
  for(const z of [-13.7,10.4])stripes(m,0,z,'x');for(const x of [-14,10.7])stripes(m,x,0,'z',18.5);
  diagonal(m,-13,-10,13,10);diagonal(m,13,-10,-13,10);
  for(const [x,z,wide,axis] of [[0,-17,18,'x'],[0,17,18,'x'],[-17,0,17,'z'],[17,0,17,'z']]){

@@ -4,7 +4,7 @@ export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export const yawWrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const smooth=t=>{const u=clamp(t,0,1);return u*u*(3-2*u)};
 export const terrain=(x,z)=>4.1*smooth((z-33)/79)*smooth((-x-20)/77);
-export const START={x:23.5,z:-21,yaw:-.70,pitch:.035};
+export const START={x:15,z:-17,yaw:-.87,pitch:.03};
 export const STREET_STAMINA=8;
 const ENCOUNTER={policePace:2.72,riotPace:3.02,firePace:2.90,crowdPace:1.28,arrestTime:2.20,counterWindup:.85,counterPause:2.10,
  counterGuard:1.08,maxCrowd:2};
