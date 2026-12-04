@@ -1,5 +1,5 @@
 import {connectObservationWatch} from '/observation.js';
-import {WIDTH as W, HEIGHT as H, POND, SPECIES, seeded, createSavanna, advance, describe, pickAnimal} from '/savanna-sim.mjs';
+import {WIDTH as W, HEIGHT as H, POND, SPECIES, seeded, createSavanna, advance, describe, pickAnimal, cameraView, worldPoint, fieldKey, readFieldLog, fieldProgress} from '/savanna-sim.mjs';
 
 const $ = id => document.getElementById(id);
 const app = $('savannaApp'), canvas = $('savannaCanvas'), ctx = canvas.getContext('2d');
@@ -31,7 +31,40 @@ const gradient = (c,x0,y0,x1,y1,colors) => {
 
 const lake = path('M 321 482 Q 341 458 407 445 Q 452 429 498 435 Q 529 428 577 425 Q 632 422 685 436 Q 741 439 766 454 Q 806 465 813 484 Q 816 505 761 526 Q 708 549 621 550 Q 571 559 493 550 Q 440 546 386 531 Q 329 518 320 498 Q 316 490 321 482 Z');
 const backgrounds = new Map();
-let light='dusk', paused=reduced.matches, selected=null;
+let light='dusk', paused=reduced.matches, selected=null, lens='wide';
+let view=cameraView(W,H,'wide'), journal=[], storageAvailable=true;
+try{journal=readFieldLog(JSON.parse(localStorage.getItem('mentor-savanna-field-v1')||'[]'));}catch{storageAvailable=false;}
+function renderJournal(){
+  const goals=fieldProgress(journal),count=goals.filter(g=>g.done).length;
+  $('fieldCount').textContent=count+' / '+goals.length;
+  $('fieldProgress').value=count;
+  $('fieldGoals').replaceChildren(...goals.map(g=>{
+    const el=document.createElement('div');el.className='field-goal';el.dataset.done=String(g.done);
+    const name=document.createElement('strong');name.textContent=g.label;
+    const state=document.createElement('small');state.textContent=g.done?'✓ 記録済み':'未発見';
+    el.append(name,state);return el;
+  }));
+  $('fieldTimes').replaceChildren(...Object.entries({day:'昼',dusk:'夕暮れ',night:'夜'}).map(([mode,label])=>{
+    const el=document.createElement('div'),n=document.createElement('strong');
+    n.textContent=journal.filter(key=>key.endsWith(':'+mode)).length+' / 10';
+    el.append(label,n);return el;
+  }));
+}
+function capture(){
+  const a=world.animals.find(item=>item.id===selected);
+  const key=a&&fieldKey(a.kind,a.state,light);
+  if(!key)return;
+  if(journal.includes(key)){$('fieldMessage').textContent='この時間帯・行動は記録済みです。';return;}
+  journal.push(key);
+  try{localStorage.setItem('mentor-savanna-field-v1',JSON.stringify(journal));}catch{storageAvailable=false;}
+  $('fieldMessage').textContent=SPECIES[a.kind].label+'の「'+describe(a)+'」を記録。'+(storageAvailable?'':'（端末保存不可：この画面内のみ）');
+  renderJournal();update(true);
+}
+function setLens(mode){
+  if(mode==='follow'&&!world.animals.some(a=>a.id===selected))return;
+  lens=mode;draw();update(true);
+}
+
 let visible=true, frameId=0, lastFrame=0, lastUi=-1;
 
 function hill(c,color,base,offset,points){
@@ -264,8 +297,11 @@ function ambience(t,p) {
 
 function draw() {
   if(!ctx||!canvas.width||!canvas.height)return;
-  const scale=canvas.height/H, p=palette[light], t=world.time;
-  ctx.setTransform(scale,0,0,scale,(canvas.width-W*scale)/2,0);
+  const p=palette[light],t=world.time;
+  view=cameraView(canvas.width,canvas.height,lens,world.animals.find(a=>a.id===selected));
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#211a17';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.setTransform(view.scale,0,0,view.scale,view.x,view.y);
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
   ctx.drawImage(background(),0,0);
   ripples(t,p);
   for(const a of [...world.animals].sort((a,b)=>a.y-b.y)){
@@ -281,6 +317,7 @@ function draw() {
   }
   ambience(t,p);
   if(light==='night'){ctx.fillStyle='#15264747';ctx.fillRect(0,0,W,H);}
+  ctx.restore();
 }
 
 function fit() {
@@ -313,6 +350,15 @@ function update(force=false) {
     $('sightingName').textContent=SPECIES[current.kind].label+' · '+String(current.id).padStart(2,'0');
     $('sightingState').textContent=describe(current);
   }
+  const key=current&&fieldKey(current.kind,current.state,light);
+  $('fieldQuickCapture').disabled=$('fieldCapture').disabled=!key||journal.includes(key);
+  $('fieldQuickCapture').textContent=key&&journal.includes(key)?'記録済み':'記録';
+  $('fieldHint').textContent=current?SPECIES[current.kind].label+' · '+describe(current)+(key&&journal.includes(key)?'（記録済み）':''):'動物を選択して観察を始めよう。';
+  for(const button of document.querySelectorAll('[data-lens]')){
+    button.setAttribute('aria-pressed',String(button.dataset.lens===lens));
+    if(button.dataset.lens==='follow')button.disabled=!current;
+  }
+  $('lensHint').textContent=lens==='follow'?'選択した個体を追跡中':lens==='pond'?'水場を拡大中':'全景で動物を探す';
   const drinking=world.animals.find(a=>a.state==='drink');
   $('savannaStatus').textContent=drinking?SPECIES[drinking.kind].label+'が水辺で水を飲んでいる。':palette[light].notes;
   for(const button of $('savannaSpecies').querySelectorAll('button')) button.setAttribute('aria-pressed',String(current?.kind===button.dataset.kind));
@@ -324,7 +370,7 @@ function tune(mode) {
   $('savannaLightLabel').textContent=palette[mode].label;draw();update(true);
 }
 function select(a){
-  selected=a?.id??null;draw();update(true);
+  selected=a?.id??null;if(!selected&&lens==='follow')lens='wide';draw();update(true);
 }
 function pause(value){
   paused=value;lastFrame=0;
@@ -354,9 +400,13 @@ for(const button of document.querySelectorAll('[data-sun]'))button.onclick=()=>t
 $('savannaPause').onclick=()=>pause(!paused);
 connectObservationWatch(app);
 $('clearSighting').onclick=()=>select(null);
+for(const button of document.querySelectorAll('[data-lens]'))button.onclick=()=>setLens(button.dataset.lens);
+$('fieldCapture').onclick=capture;$('fieldQuickCapture').onclick=capture;
+renderJournal();if(!storageAvailable)$('fieldMessage').textContent='端末保存を利用できません。この画面内のみ記録します。';
 canvas.addEventListener('click',e=>{
-  const b=canvas.getBoundingClientRect(), width=b.width*H/b.height;
-  select(pickAnimal(world.animals,(W-width)/2+(e.clientX-b.left)*width/b.width,(e.clientY-b.top)*H/b.height));
+  const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
+  const p=worldPoint(view,(e.clientX-b.left)*canvas.width/b.width,(e.clientY-b.top)*canvas.height/b.height);
+  select(p.x<0||p.y<0||p.x>W||p.y>H?null:pickAnimal(world.animals,p.x,p.y));
 });
 if('ResizeObserver' in window)new ResizeObserver(fit).observe(canvas);
 else addEventListener('resize',fit);
