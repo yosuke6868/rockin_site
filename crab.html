@@ -71,6 +71,15 @@
   <p class="crab-lead">必要な点を集め、満潮前に巣穴へ。</p></div>
  </header>
 
+ <section class="expedition-progress" aria-label="遠征記録">
+  <div class="expedition-heading"><div><p class="crab-eyebrow">EXPEDITION LOG</p><h2>潮だまり遠征</h2></div><span>全6海域</span></div>
+  <div class="expedition-stats">
+   <div><span>帰還済み</span><strong id="expedition-cleared">0 / 6</strong></div>
+   <div><span>最高得点達成</span><strong id="expedition-perfect">0 / 6</strong></div>
+   <div><span>累計ベスト点</span><strong id="expedition-score">—</strong></div>
+  </div>
+  <progress id="expedition-meter" max="6" value="0" aria-label="海域クリア数"></progress>
+ </section>
  <nav id="stage-picker" class="stage-picker" aria-label="ステージ選択"></nav>
  <noscript><p>遊ぶにはJavaScriptを有効にしてください。</p></noscript>
  <div class="crab-layout">
@@ -102,6 +111,7 @@
     <div class="crab-meter" id="crab-meter" aria-hidden="true"></div>
     <div class="crab-stat" id="crab-distance-row"><span>巣穴まで最短</span><b id="crab-distance">—</b></div>
     <div class="crab-stat"><span>自己ベスト</span><b id="crab-best">—</b></div>
+    <div class="crab-stat"><span>同得点での最少歩数</span><b id="crab-best-steps">—</b></div>
    </section>
    <details class="crab-help" id="crab-help" open>
     <summary>遊び方・マスの意味</summary>
@@ -115,7 +125,7 @@
      <li class="expert-help"><i class="current-mark" aria-hidden="true">→</i><span><b>一方通行の潮</b>　矢印と同じ向きに進むときだけ入れる。出る向きは自由。</span></li>
     </ul>
     <p class="expert-help">鬼むずは「一歩戻す」と最短距離のヒントなし。やり直しは何度でもできるよ。</p>
-    <p>ベストはステージごとに、このブラウザに保存されるよ。</p>
+    <p>得点のベストと、同じベスト得点での最少歩数をこのブラウザに保存。以前の得点記録も残るよ。</p>
    </details>
   </aside>
  </div>
