@@ -99,6 +99,9 @@ import crab from './crab.html';
 import crabCSS from './crab.css';
 import crabJS from './crab-client.js';
 import crabMaze from './crab-maze.mjs';
+import chaosRoulette from './chaos-roulette.html';
+import chaosRouletteCSS from './chaos-roulette.css';
+import chaosRouletteJS from './chaos-roulette.mjs';
 import phaseLock from './phase-lock.html';
 import phaseLockCSS from './phase-lock.css';
 import phaseLockClient from './phase-lock-client.js';
@@ -181,6 +184,11 @@ const crabAssets = {
   '/crab.css': [crabCSS, 'text/css'],
   '/crab.js': [crabJS, 'text/javascript'],
   '/crab-maze.mjs': [crabMaze, 'text/javascript'],
+};
+
+const chaosRouletteAssets = {
+  '/chaos-roulette.css': [chaosRouletteCSS, 'text/css'],
+  '/chaos-roulette.mjs': [chaosRouletteJS, 'text/javascript'],
 };
 
 const phaseLockAssets = {
@@ -312,6 +320,14 @@ export default {
       if(Number(request.headers.get('Content-Length'))>16000)return json({error:'Too large'},413);
       if(!env.AQUARIUM)return json({error:'水族館の公開準備中です'},503);
       return env.AQUARIUM.get(env.AQUARIUM.idFromName('sakana-ocean-v1')).fetch(request);
+    }
+
+    if (['/chaos-roulette','/chaos-roulette/','/chaos-roulette.html'].includes(url.pathname) && request.method==='GET') {
+      return html(chaosRoulette,env);
+    }
+    if (Object.hasOwn(chaosRouletteAssets,url.pathname) && request.method==='GET') {
+      const [asset,type]=chaosRouletteAssets[url.pathname];
+      return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
 
     if (['/phase-lock','/phase-lock/','/phase-lock.html'].includes(url.pathname) && request.method==='GET') {

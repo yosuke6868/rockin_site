@@ -17,7 +17,7 @@ const fixedThemes = {
 };
 const shelves = {
   animals: ['/aquarium'],
-  'small-plays': ['/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune'],
+  'small-plays': ['/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune'],
   annex: ['/cutie', '/religion/'],
 };
 let browser;
@@ -173,7 +173,7 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
     assert.equal(await leisureLinks.first().isVisible(), false);
     assert.equal(await annexLinks.first().isVisible(), false);
     const routes = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
-    assert.deepEqual(await routes(leisureLinks), ['/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune']);
+    assert.deepEqual(await routes(leisureLinks), ['/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune']);
     assert.deepEqual(await routes(annexLinks), ['/cutie', '/religion/']);
     async function assertVertical(links) {
       const boxes = await Promise.all((await links.all()).map(item => item.boundingBox()));
