@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="架空の記者会見から意味不明な大喜利まで。24のお題からひとつを引くルーレット。">
+<title>きちがいルーレット | Mentor Desk</title>
+<link rel="stylesheet" href="/chaos-roulette.css">
+</head>
+<body class="chaos-page">
+<!-- SHARED_HEADER -->
+<main class="chaos-shell">
+  <header class="chaos-intro">
+    <p class="chaos-eyebrow">MENTOR DESK / CHAOS LAB</p>
+    <h1>きちがい<wbr>ルーレット</h1>
+    <p>回せば、何の役にも立たないお題が出ます。</p>
+  </header>
+  <div class="chaos-machine">
+    <section class="chaos-console" aria-label="ルーレット操作">
+      <div class="chaos-stage" aria-hidden="true">
+        <div class="chaos-pointer"></div>
+        <div class="chaos-wheel" id="chaos-wheel">
+          <div class="chaos-dial">
+            <span>01</span><span>02</span><span>03</span><span>04</span>
+            <span>05</span><span>06</span><span>07</span><span>08</span>
+          </div>
+          <div class="chaos-hub">!?<small>CHAOS</small></div>
+        </div>
+      </div>
+      <button class="chaos-spin" id="chaos-spin" type="button" disabled>ルーレットを回す</button>
+      <p class="chaos-hint">8ジャンル・24種類 / 同じお題は一巡するまで出ません</p>
+      <noscript>遊ぶにはJavaScriptを有効にしてください。</noscript>
+    </section>
+    <div class="chaos-output">
+      <section class="chaos-ticket" aria-label="抽選結果">
+        <div class="chaos-ticket-top"><span>抽選結果</span><span id="chaos-draw"># —</span></div>
+        <div class="chaos-result" role="status" aria-atomic="true">
+          <p id="chaos-category">STANDBY</p>
+          <h2 id="chaos-title">まだ平和です。</h2>
+          <p id="chaos-prompt">ボタンを押して、今日のお題を引こう。</p>
+        </div>
+      </section>
+      <section class="chaos-history" aria-labelledby="chaos-history-label">
+        <h2 id="chaos-history-label">直近のお題</h2>
+        <p id="chaos-empty">まだありません。</p>
+        <ol id="chaos-history"></ol>
+      </section>
+    </div>
+  </div>
+  <a class="chaos-back" href="/#small-plays">暇つぶしコーナーへ戻る</a>
+</main>
+<script type="module" src="/chaos-roulette.mjs"></script>
+</body>
+</html>

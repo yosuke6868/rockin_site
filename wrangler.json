@@ -40,6 +40,7 @@
         "**/observation-client.js",
         "**/crab-client.js",
         "**/crab-maze.mjs",
+        "**/chaos-roulette.mjs",
         "**/phase-lock-client.js",
         "**/phase-lock.mjs",
         "**/shibuya-client.js",

@@ -156,7 +156,7 @@ test('the special pulse stock is spent once, cannot go negative, and is restored
   assert.equal(startRun(STAGES.find(spec => spec.id === 'zero')).pulsesLeft, undefined);
 });
 
-test('Worker serves the game, its browser modules and both site entry points', async () => {
+test('Worker serves leisure games, browser assets and site entry points', async () => {
   const root = new URL('../', import.meta.url);
   const config = JSON.parse(readFileSync(new URL('wrangler.json', root), 'utf8'));
   const rules = config.rules.filter(rule => rule.type === 'Text').flatMap(rule => rule.globs);
@@ -199,7 +199,18 @@ test('Worker serves the game, its browser modules and both site entry points', a
     assert.match(html, /src="\/phase-lock\.js"/);
     assert.match(html, /href="\/phase-lock\.css"/);
   }
+  for (const path of ['/chaos-roulette', '/chaos-roulette/', '/chaos-roulette.html']) {
+    const page = await get(path);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /id="siteHeader"/);
+    assert.match(html, /きちがい<wbr>ルーレット/);
+    assert.match(html, /src="\/chaos-roulette\.mjs"/);
+    assert.match(html, /href="\/chaos-roulette\.css"/);
+  }
   for (const [path, source, mime] of [
+    ['/chaos-roulette.css', 'chaos-roulette.css', 'text/css'],
+    ['/chaos-roulette.mjs', 'chaos-roulette.mjs', 'text/javascript'],
     ['/phase-lock.css', 'phase-lock.css', 'text/css'],
     ['/phase-lock.js', 'phase-lock-client.js', 'text/javascript'],
     ['/phase-lock.mjs', 'phase-lock.mjs', 'text/javascript'],
@@ -210,7 +221,10 @@ test('Worker serves the game, its browser modules and both site entry points', a
     assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
     assert.equal(await response.text(), readFileSync(new URL(source, root), 'utf8'));
   }
-  assert.equal(((await (await get('/')).text()).match(/href="\/phase-lock"/g) ?? []).length, 2);
+  const home = await (await get('/')).text();
+  for (const path of ['/phase-lock', '/chaos-roulette']) {
+    assert.equal(home.split('href="' + path + '"').length - 1, 2);
+  }
   assert.equal((await get('/crab')).status, 200);
   assert.equal((await get('/phase-lock-typo')).status, 404);
 });

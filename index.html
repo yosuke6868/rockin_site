@@ -299,6 +299,17 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <section class="project-shelf" id="small-plays" tabindex="-1" aria-labelledby="small-plays-title">
 <div class="shelf-heading"><h3 id="small-plays-title">暇つぶしコーナー</h3><p>ちょっとした空き時間に。</p></div>
 <div class="projects-grid projects-grid--leisure">
+<a class="project reveal" href="/chaos-roulette"><div class="project-heading"><span class="project-tag">無茶ぶり</span><h4>きちがいルーレット</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true">
+<rect x="28" y="32" width="424" height="216" rx="18" fill="#211731"/>
+<circle cx="240" cy="142" r="88" fill="#ffcc64" stroke="#eadcf9" stroke-width="7"/>
+<path d="M240 142v-84a84 84 0 0 1 84 84Z" fill="#f5919f"/>
+<path d="M240 142h84a84 84 0 0 1-84 84Z" fill="#c6acff"/>
+<path d="M240 142v84a84 84 0 0 1-84-84Z" fill="#75ded0"/>
+<circle cx="240" cy="142" r="31" fill="#211731" stroke="#eadcf9" stroke-width="3"/>
+<path d="M226 41h28l-14 24Z" fill="#fff2d2"/>
+<text x="240" y="151" text-anchor="middle" fill="#ffcc64" font-size="26" font-weight="900" font-family="monospace">!?</text>
+<path d="M107 120v34m-17-17h34m240-24v34m-17-17h34" stroke="#f5919f" stroke-width="3"/>
+</svg></div><div class="project-info"><p>炊飯器の辞任会見から無茶ぶり大喜利まで。全24本、回してからのお楽しみ。</p><span class="project-action">ルーレットを回す</span></div></a>
 <a class="project reveal" href="/phase-lock"><div class="project-heading"><span class="project-tag">極悪パズル</span><h4>位相封鎖</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true">
 <rect x="28" y="32" width="424" height="216" rx="18" fill="#11181e"/>
 <defs><pattern id="phaseCardGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0h24" fill="none" stroke="#415563" stroke-width="2"/></pattern></defs>
@@ -387,7 +398,7 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 (()=>{
  const search=document.getElementById('launchSearch'),query=document.getElementById('launchQuery'),results=document.getElementById('launchResults'),status=document.getElementById('launchSearchStatus'),recent=document.getElementById('launchRecent'),recentList=document.getElementById('launchRecentList');
  const key='mentor-desk-launch-recent-v1',normalize=s=>s.normalize('NFKC').toLocaleLowerCase('ja').trim(),catalog=new Map();
- const aliases={'/bayshore':'車 ドライブ 首都高 湾岸線','/train':'電車 鉄道','/flight':'飛行機 航空 夜景','/shibuya/walk':'一人称 散歩 渋谷','/aquarium':'魚 水槽 水族館 観察','/savanna':'動物 観察 草原','/shibuya':'交差点 人間 観察','/phase-lock':'難しい パズル ゲーム','/game':'ドローン ゲーム','/crab':'カニ 迷路 パズル ゲーム','/lab':'反射神経 ゲーム 視覚探索 トレーニング 早押し 記憶力','/travel':'旅行 都道府県','/fortune':'占い 運勢','/cutie':'アイドル きゅーすと','/nereid/':'深海 探索 潜水','/aobane/':'鉄道 電車 架空','/religion/':'架空 宗教','/simulators/others':'その他 シミュレータ'};
+ const aliases={'/bayshore':'車 ドライブ 首都高 湾岸線','/train':'電車 鉄道','/flight':'飛行機 航空 夜景','/shibuya/walk':'一人称 散歩 渋谷','/aquarium':'魚 水槽 水族館 観察','/savanna':'動物 観察 草原','/shibuya':'交差点 人間 観察','/chaos-roulette':'ルーレット きちがい キチガイ 大喜利 無茶ぶり お題','/phase-lock':'難しい パズル ゲーム','/game':'ドローン ゲーム','/crab':'カニ 迷路 パズル ゲーム','/lab':'反射神経 ゲーム 視覚探索 トレーニング 早押し 記憶力','/travel':'旅行 都道府県','/fortune':'占い 運勢','/cutie':'アイドル きゅーすと','/nereid/':'深海 探索 潜水','/aobane/':'鉄道 電車 架空','/religion/':'架空 宗教','/simulators/others':'その他 シミュレータ'};
  for(const link of document.querySelectorAll('.shibuya-feature,.vehicle-card,.vehicle-secondary,.projects .project')){
   const href=link.getAttribute('href'),title=(link.querySelector('h4,.vehicle-card-copy strong,.shibuya-feature-title')||link).textContent.trim();
   if(href&&title&&!catalog.has(href))catalog.set(href,{title,words:normalize(title+' '+link.textContent+' '+(aliases[href]||''))});
