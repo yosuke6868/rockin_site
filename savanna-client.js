@@ -351,7 +351,8 @@ function update(force=false) {
     $('sightingState').textContent=describe(current);
   }
   const key=current&&fieldKey(current.kind,current.state,light);
-  $('fieldCapture').disabled=!key||journal.includes(key);
+  $('fieldQuickCapture').disabled=$('fieldCapture').disabled=!key||journal.includes(key);
+  $('fieldQuickCapture').textContent=key&&journal.includes(key)?'記録済み':'記録';
   $('fieldHint').textContent=current?SPECIES[current.kind].label+' · '+describe(current)+(key&&journal.includes(key)?'（記録済み）':''):'動物を選択して観察を始めよう。';
   for(const button of document.querySelectorAll('[data-lens]')){
     button.setAttribute('aria-pressed',String(button.dataset.lens===lens));
@@ -400,7 +401,7 @@ $('savannaPause').onclick=()=>pause(!paused);
 connectObservationWatch(app);
 $('clearSighting').onclick=()=>select(null);
 for(const button of document.querySelectorAll('[data-lens]'))button.onclick=()=>setLens(button.dataset.lens);
-$('fieldCapture').onclick=capture;
+$('fieldCapture').onclick=capture;$('fieldQuickCapture').onclick=capture;
 renderJournal();if(!storageAvailable)$('fieldMessage').textContent='端末保存を利用できません。この画面内のみ記録します。';
 canvas.addEventListener('click',e=>{
   const b=canvas.getBoundingClientRect();if(!b.width||!b.height)return;
