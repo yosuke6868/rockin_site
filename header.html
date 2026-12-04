@@ -38,7 +38,7 @@ html[data-theme="american"] #siteHeader{--nav-accent:#f4bc83}
  #siteHeader .site-nav{grid-template-columns:minmax(0,1fr) auto;gap:0;width:calc(100% - 2 * var(--desk-gutter));min-height:0}
  #siteHeader .site-brand{font-size:16px}
  #siteHeader #themeButton{grid-column:2}
- #siteHeader .site-categories{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:1.25fr .72fr .95fr .95fr .7fr;gap:2px}
+ #siteHeader .site-categories{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:1.34fr .8fr 1fr .82fr;gap:2px}
  #siteHeader .site-tab{display:flex;width:100%;gap:4px;padding-inline:2px;font-size:clamp(12px,3.6vw,13px)}
  #siteHeader .site-tab::before{inset-inline:5px;inset-block-end:4px}
  #siteHeader .site-menu-list{inset-block-start:calc(100% + 4px)}
@@ -187,13 +187,13 @@ html[data-theme="american"] #siteHeader .site-menu-list a:is(:hover,[aria-curren
  #siteHeader .site-brand{font-size:17px;min-height:50px}
  #siteHeader .site-mark{width:27px;height:27px}
  #siteHeader #themeButton{grid-column:2;min-height:36px}
- #siteHeader .site-categories{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:1.25fr .72fr .95fr .95fr .7fr;gap:2px}
+ #siteHeader .site-categories{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:1.35fr .8fr 1fr .8fr;gap:2px}
  #siteHeader .site-tab{width:100%;min-height:45px;font-size:clamp(12px,3.4vw,14px);padding-inline:2px;gap:4px}
  #siteHeader .site-tab::before{inset-inline:5px}
  #siteHeader .site-menu{position:static}
  #siteHeader .site-menu-list,#siteHeader .site-menu:last-child .site-menu-list{inset:100% var(--desk-gutter) auto;inline-size:auto;min-inline-size:0;max-inline-size:none;max-height:calc(100dvh - 110px)}
 }
-@media(max-width:380px){#siteHeader .site-tab{font-size:11px;gap:1px;padding-inline:0}#siteHeader .site-menu summary::after{display:none}}@media(min-width:821px) and (max-width:1000px){#siteHeader .site-tab{padding-inline:7px;font-size:12px}} </style>
+</style>
 <header id="siteHeader">
  <nav class="site-nav" aria-label="メインナビゲーション">
   <a class="site-brand" href="/" aria-label="Mentor Desk ホーム"><span class="site-mark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M5 21V7l9 8 9-8v14M5 21h18" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg></span><span class="site-name">Mentor Desk</span></a>
@@ -206,12 +206,14 @@ html[data-theme="american"] #siteHeader .site-menu-list a:is(:hover,[aria-curren
      <li><a href="/train">電車運転</a></li>
      <li><a href="/flight">東京ナイトフライト</a></li>
      <li><a href="/simulators/others">その他のシミュレータ</a></li>
+     <li><a href="/aobane/">青羽電鉄</a></li>
     </ul>
    </details>
    <details class="site-menu" name="mentor-desk-categories" id="observationMenu">
     <summary class="site-tab" id="observationTab">観察</summary>
     <ul class="site-menu-list">
      <li><a href="/aquarium">さかなの海</a></li>
+     <li><a href="/nereid/">深海観測所 NEREID</a></li>
      <li><a href="/savanna">サバンナ</a></li>
      <li><a href="/shibuya">渋谷スクランブル</a></li>
      <li><a href="/shibuya/walk">渋谷さんぽ（一人称）</a></li>
@@ -226,13 +228,6 @@ html[data-theme="american"] #siteHeader .site-menu-list a:is(:hover,[aria-curren
      <li><a href="/lab">反射神経ラボ</a></li>
      <li><a href="/travel">旅先ルーレット</a></li>
      <li><a href="/fortune">天佑紳助</a></li>
-    </ul>
-   </details>
-   <details class="site-menu" id="worldsMenu" name="mentor-desk-categories">
-    <summary class="site-tab">架空世界</summary>
-    <ul class="site-menu-list">
-     <li><a href="/nereid/">深海観測所 NEREID</a></li>
-     <li><a href="/aobane/">青羽電鉄</a></li>
     </ul>
    </details>
    <details class="site-menu" id="annexMenu" name="mentor-desk-categories">
