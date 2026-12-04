@@ -326,8 +326,10 @@ export function stepTraffic(s,dt,player=null){
    if(raw.reactionTime===undefined){
     if(a.role==='riot'&&!o.riotCleared){
      const target=riotStaging(a,o);
-     if(!o.riotExitAt)o.riotExitAt=s.time;
-     o.riotCleared=gap(b,target)<.35||s.time-o.riotExitAt>1.25;
+     o.riotExitAt??=s.time;
+     // Don't start the pursuit on the same frame that an officer reaches the curb.
+     const stageTime=s.time-o.riotExitAt;
+     o.riotCleared=stageTime>=1.45&&(gap(b,target)<.35||stageTime>=2.0);
      wish={...target,yaw:faces(b,target)};pace=2.85;
     }else if(isPolice(a.role)&&player&&!player.custody&&wantedNow(s)&&(a.role==='riot'?gap(b,player)<56:gap(a,player)<42)&&gap(s.wanted,player)<38){
      role=a.role==='riot'&&o.riotIndex%3===2?'counter':'arrest';
@@ -1227,7 +1229,9 @@ function responseUnit(i,actor,t,time=i.at+t){
  const role=actor.role,direction=Math.sign(i.offset)||-1;
  const {delay,arrive,stop,approach}=RESPONSE_ROLES[role];
  const route=i.route,run=route?Math.min(approach,route.approach):approach;
- const drive=smooth((t-delay)/(arrive-delay)),pull=stop-(role==='riot'&&!i.wave?9:0)-run*(1-drive),lane=isPolice(role)?direction:-direction;
+ // Both vans dismount upstream. The opposite approach changes direction,
+ // not the buffer around the original incident.
+ const drive=smooth((t-delay)/(arrive-delay)),pull=stop-(role==='riot'?9:0)-run*(1-drive),lane=isPolice(role)?direction:-direction;
  const side=role==='riot'?(i.wave?1:-1):isPolice(role)?-1:1;
  const ns=i.axis==='ns',edge=route?route.centre+route.shoulder*route.side*side:ns?lane*8.14:-lane*7.24;
  const along=(route?.reach??(ns?i.z:i.x))+i.sign*pull;
@@ -1311,6 +1315,22 @@ export function emergencyVehicles(s,time=s.time){
  }
  for(const b of s.roadblocks??[])if(b.wreck)out.push(b.wreck);
  return out;
+}
+// A short approach cue for off-camera vans, independent of audio and
+// whichever renderer is available. It doesn't track officers after dismount.
+export function riotApproachWarnings(s,p,aspect){
+ if(!wantedNow(s)||p.custody)return [];
+ const edge=Math.atan(verticalTan(aspect)*aspect),byEdge=new Map();
+ for(const van of emergencyVehicles(s)){
+  if(van.role!=='riot'||van.wrecked||van.routeTime>RESPONSE_ROLES.riot.arrive+3.2)continue;
+  const dx=van.x-p.x,dz=van.z-p.z,distance=Math.hypot(dx,dz);
+  if(distance<1||distance>70)continue;
+  const angle=yawWrap(Math.atan2(dx,dz)-p.yaw),abs=Math.abs(angle);
+  if(abs<=edge)continue;
+  const side=abs>=Math.PI*.75?'rear':angle<0?'left':'right';
+  if(distance<(byEdge.get(side)?.distance??Infinity))byEdge.set(side,{side,distance});
+ }
+ return [...byEdge.values()];
 }
 export const beaconActive=(a,time,motion=true)=>!a.wrecked&&(!motion||((time-a.at+(a.role==='fire'?.27:a.role==='ambulance'?.55:0))%1.05)<.62);
 function wishCrew(a,time){
