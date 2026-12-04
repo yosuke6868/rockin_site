@@ -12,7 +12,7 @@
 <!-- SHARED_HEADER -->
 <main id="savannaApp" class="experience experience--observe">
  <header class="experience-heading">
-  <div class="experience-identity"><p class="eyebrow">THE WATERHOLE · SAVANNA WATCH</p><h1>サバンナの水辺</h1><p class="experience-subtitle">草原の水場を訪れる動物を眺める。</p></div>
+  <div class="experience-identity"><p class="eyebrow">THE WATERHOLE · SAVANNA WATCH</p><h1>サバンナの水辺</h1><p class="experience-subtitle">草原の水場を観察し、動物を追跡して行動を記録する。</p></div>
   <a class="experience-switch animal-switch" href="/shibuya">動物変更</a>
  </header>
  <section class="savanna-stage experience-stage observation-stage" aria-label="サバンナの観察">
@@ -22,6 +22,7 @@
    </div>
    <div class="observation-actions"><button id="savannaPause" type="button" aria-pressed="false">一時停止</button><button id="savannaWatch" type="button" data-watch-enter aria-pressed="false">鑑賞</button></div>
   </div>
+  <div class="field-camera" role="group" aria-label="カメラ切替"><span class="field-camera-label">CAMERA</span><button type="button" data-lens="wide" aria-pressed="true">全景</button><button type="button" data-lens="pond" aria-pressed="false">水場</button><button type="button" data-lens="follow" aria-pressed="false" disabled>個体追跡</button><span id="lensHint">全景で動物を探す</span></div>
   <div class="savanna-view experience-view observation-view">
    <canvas id="savannaCanvas" width="1120" height="680" aria-label="水場のある草原。ゾウ、キリン、シマウマ、ライオンが歩きます。下の動物ボタンでも個体を選べます。"></canvas>
    <div class="observation-camera" aria-hidden="true"><span></span><div><strong>WATERHOLE 01</strong><small id="savannaLightLabel">夕暮れの観察窓</small></div></div>
@@ -38,6 +39,10 @@
  <header class="observation-notes-heading"><p class="eyebrow">OBSERVATION NOTES</p><h2 id="observationNotesTitle">観察メモ</h2></header>
  <div class="observation-notes-body">
   <div class="savanna-species" id="savannaSpecies"></div>
+  <div class="field-record"><div><p class="eyebrow">FIELD JOURNAL · 観察記録</p><h3>行動を見つけて記録する</h3><p id="fieldHint">動物を選択して観察を始めよう。</p></div><button id="fieldCapture" type="button" disabled>観察を記録</button></div>
+  <div class="field-progress"><strong id="fieldCount">0 / 8</strong><span>行動ミッション</span><progress id="fieldProgress" max="8" value="0"></progress></div>
+  <div id="fieldGoals" class="field-goals"></div>
+  <div class="field-history"><h3>時間帯別の発見</h3><div id="fieldTimes" class="field-times"></div><p id="fieldMessage" role="status" aria-live="polite">記録はこの端末に保存されます。</p></div>
  </div>
 </section>
  <footer class="experience-footer"><span>SAVANNA WATERHOLE</span><p>実在の保護区とは連動しない、架空の観察窓です。</p><a href="/">ホームへ戻る</a></footer>
