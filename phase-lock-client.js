@@ -1,4 +1,4 @@
-import {STAGES, STORAGE_KEY, move, outcome, restore} from './phase-lock.mjs';
+import {STAGES, STORAGE_KEY, move, outcome, restore, bindBoardSwipe} from './phase-lock.mjs';
 
 const byId = suffix => document.getElementById('phase-' + suffix);
 const picker = byId('stages');
@@ -26,6 +26,7 @@ let moves;
 let history;
 let cells;
 let linkLights;
+const clearSwipe = bindBoardSwipe(byId('boards'), byId('swipe'), playAction);
 
 const state = () => history.at(-1);
 function persist() {
@@ -128,6 +129,7 @@ function render(note) {
 }
 
 function selectStage(spec) {
+  clearSwipe();
   stage = spec;
   ({history, moves} = restore(stage, archive.stages[stage.id].moves));
   const url = new URL(location.href);
@@ -143,6 +145,7 @@ function selectStage(spec) {
 }
 
 function playAction(dir) {
+  clearSwipe();
   const previous = state();
   if (outcome(stage, previous) !== 'playing') return;
   const next = move(stage, previous, dir);
@@ -164,6 +167,7 @@ function playAction(dir) {
 }
 
 function undo() {
+  clearSwipe();
   if (history.length <= 1) return;
   history.pop();
   moves = moves.slice(0, -1);

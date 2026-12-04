@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import {analyze, enumerate, withoutTwoTurnReturns} from '../scripts/analyze-phase-lock.mjs';
-import {STAGES, compileStage, move, outcome, restore, startRun, transition} from '../phase-lock.mjs';
+import {STAGES, compileStage, move, outcome, restore, startRun, transition, swipeDirection, bindBoardSwipe} from '../phase-lock.mjs';
 
 function shortest(stage, dirs = [4, 0, 1, 2, 3]) {
   // BFS on both positions, gate phase and completed links. Never prune by turn budget.
@@ -195,6 +195,7 @@ test('Worker serves the game, its browser modules and both site entry points', a
     const html = await page.text();
     assert.match(html, /id="siteHeader"/);
     assert.match(html, /id="phase-pulse-stock"/);
+    assert.match(html, /id="phase-swipe"/);
     assert.match(html, /src="\/phase-lock\.js"/);
     assert.match(html, /href="\/phase-lock\.css"/);
   }
@@ -212,4 +213,45 @@ test('Worker serves the game, its browser modules and both site entry points', a
   assert.equal(((await (await get('/')).text()).match(/href="\/phase-lock"/g) ?? []).length, 2);
   assert.equal((await get('/crab')).status, 200);
   assert.equal((await get('/phase-lock-typo')).status, 404);
+});
+
+test('swipe maps screen direction to one movement and ignores short or ambiguous diagonals', () => {
+  for (const [dx, dy, expected] of [[0,-40,0],[40,0,1],[0,40,2],[-40,0,3],[23,0,null],[40,40,null],[30,28,null],[25,10,1]]) {
+    assert.equal(swipeDirection(dx, dy), expected);
+  }
+});
+
+test('opt-in board swipe ignores cancelled, short and multi-touch gestures and can be reset', () => {
+  class Target {
+    listeners = new Map();
+    attributes = new Set();
+    checked = false;
+    addEventListener(type, listener) { this.listeners.set(type, listener); }
+    toggleAttribute(name, enabled) { if (enabled) this.attributes.add(name); else this.attributes.delete(name); }
+    emit(type, event = {}) { this.listeners.get(type)?.(event); }
+  }
+  const board = new Target(), toggle = new Target(), root = new Target(), inputs = [];
+  const clear = bindBoardSwipe(board, toggle, dir => inputs.push(dir), root);
+  const touch = (identifier, clientX, clientY) => ({identifier, clientX, clientY});
+  const start = touch(1, 100, 100), right = touch(1, 160, 100);
+  const begin = () => {
+    root.emit('touchstart', {touches:[start]});
+    board.emit('touchstart', {touches:[start],changedTouches:[start]});
+  };
+  const end = (t = right) => board.emit('touchend', {touches:[],changedTouches:[t]});
+  begin(); end();
+  assert.deepEqual(inputs, []);
+  toggle.checked = true; toggle.emit('change');
+  assert.ok(board.attributes.has('data-swipe'));
+  begin(); end(); end();
+  assert.deepEqual(inputs, [1]);
+  begin(); end(touch(1, 106, 100));
+  begin(); end(touch(1, 140, 140));
+  begin(); end(touch(2, 160, 100));
+  begin(); board.emit('touchcancel'); end();
+  begin(); clear(); end();
+  begin(); root.emit('touchstart', {touches:[start,touch(2,120,100)]}); end();
+  begin(); toggle.checked = false; toggle.emit('change'); end();
+  assert.deepEqual(inputs, [1]);
+  assert.ok(!board.attributes.has('data-swipe'));
 });

@@ -106,3 +106,42 @@ export const STAGES = [
     ],
   },
 ].map(compileStage);
+
+// Touch input is opt-in so the boards never trap normal page scrolling by default.
+export function swipeDirection(dx, dy) {
+  const x = Math.abs(dx), y = Math.abs(dy);
+  if (Math.max(x, y) < 24 || Math.max(x, y) < Math.min(x, y) * 1.35) return null;
+  return x > y ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+}
+
+export function bindBoardSwipe(board, toggle, onMove, root = window) {
+  let gesture = null;
+  const clear = () => { gesture = null; };
+  const sync = () => {
+    clear();
+    board.toggleAttribute('data-swipe', toggle.checked);
+  };
+  const passive = {passive: true};
+  toggle.addEventListener('change', sync);
+  root.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1) clear();
+  }, {capture: true, passive: true});
+  board.addEventListener('touchstart', event => {
+    clear();
+    if (!toggle.checked || event.touches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    if (touch) gesture = {id: touch.identifier, x: touch.clientX, y: touch.clientY};
+  }, passive);
+  board.addEventListener('touchend', event => {
+    const start = gesture;
+    clear();
+    if (!start || !toggle.checked || event.touches.length !== 0) return;
+    const end = Array.from(event.changedTouches).find(touch => touch.identifier === start.id);
+    if (!end) return;
+    const direction = swipeDirection(end.clientX - start.x, end.clientY - start.y);
+    if (direction !== null) onMove(direction);
+  }, passive);
+  board.addEventListener('touchcancel', clear, passive);
+  sync();
+  return clear;
+}
