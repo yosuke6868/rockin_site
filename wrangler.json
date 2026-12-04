@@ -42,6 +42,7 @@
         "**/crab-maze.mjs",
         "**/chaos-roulette.mjs",
         "**/sky-isle.mjs",
+        "**/sky-isle-input.mjs",
         "**/sky-isle-model.mjs",
         "**/sky-isle-render.mjs",
         "**/phase-lock-client.js",
