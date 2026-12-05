@@ -90,6 +90,8 @@ export { Aquarium } from './aquarium-store.js';
 // Deployment retry: publish the shared CUTIE voting feature (2026-12-02).
 export { CutieVotes } from './cutie-votes.js';
 import home from './index.html';
+import catalog from './catalog.html';
+import {experienceHomeLinks, experienceJumpLinks, experienceSearchData, experienceSections} from './experience-catalog.mjs';
 import experienceCSS from './experience.css';
 import observationJS from './observation-client.js';
 import homeBayshore from './home-media/bayshore.webp';
@@ -218,7 +220,11 @@ function json(value,status=200) {
 
 function html(page, env) {
   const badge = versionBadge(releaseVersion(buildCommit.sha, env.CF_VERSION_METADATA, buildCommit.committedAt));
-  const document = page.replace('<!-- SHARED_HEADER -->', () => sharedHeader).replace('<!-- VEHICLE_CARDS -->', () => vehicleCards);
+  const document = page.replace('<!-- SHARED_HEADER -->', () => sharedHeader).replace('<!-- VEHICLE_CARDS -->', () => vehicleCards)
+    .replace('<!-- EXPERIENCE_HOME_LINKS -->', () => experienceHomeLinks)
+    .replace('<!-- EXPERIENCE_SEARCH_DATA -->', () => experienceSearchData)
+    .replace('<!-- EXPERIENCE_JUMPS -->', () => experienceJumpLinks)
+    .replace('<!-- EXPERIENCE_SECTIONS -->', () => experienceSections);
   // Home has its own site footer. Do not change the existing in-page footers elsewhere.
   const body = page === home
     ? document.replace('<!-- SITE_VERSION -->', () => badge)
@@ -237,6 +243,7 @@ export default {
   async fetch(request,env) {
     const url = new URL(request.url);
     if (request.method==='GET') {
+      if (url.pathname==='/catalog'||url.pathname==='/catalog/') return html(catalog,env);
       const route = url.pathname.match(/^\/simulators(?:\/([a-z]+))?\/?$/);
       if (route && !route[1]) return html(simulators,env);
       if (route && (route[1]==='others' || studioRoutes.has(route[1]))) {
