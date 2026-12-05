@@ -72,10 +72,66 @@ function changeTank(next){if(panel==='decorate'&&dirty&&!confirm('配置のプ�
 function render(){const p=state.player;$('coins').textContent=p.coins.toLocaleString();$('communityNumber').textContent=state.community.feeds+' / 100';$('communityProgress').value=Math.min(100,state.community.feeds);$('communityText').textContent=state.community.feeds>=100?'達成！ 今日の海がきらめいています':'みんなで100回ごはんを届けよう';renderTank();renderPanel();updateControls()}
 function renderTank(){document.querySelectorAll('[data-tank]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tank===mode)));$('tankTitle').textContent=mode==='shared'?'みんなの大水槽':mode==='visit'?state?.guest?.title||'公開が終了した水槽':state?.player.title||'わたしの小さな海';$('tankSub').textContent=mode==='shared'?'ここは、みんなの魚が暮らす海。':mode==='visit'?(state?.guest?.name||'')+' の水槽を鑑賞中':'あなたが育てる、あなただけの景色。';$('fishCount').textContent=tankFish().length+' 匹';$('empty').hidden=tankFish().length>0||!online||mode==='visit';$('careHint').textContent=mode==='visit'?'公開水槽を鑑賞中。「自分の水槽」で自分の海へ戻れます。':'20秒に1回。魚はごはんと時間で成長します。';refreshLens();updateControls()}
 function cardCanvases(root){root.querySelectorAll('canvas[data-species]').forEach(c=>{const s=species(c.dataset.species),f=c._fish||{species:s.id,color:s.color,pattern:'stripe',born:0,feeds:99};paintCard(c,f)})}
+// RESIDENT_ROSTER_START
+const RESIDENT_PAGE_SIZE=12;
+const rosterDefaults=()=>({query:'',stage:'all',owner:'all',sort:'original',page:0});
+const normalizeRosterText=v=>String(v??'').normalize('NFKC').toLocaleLowerCase('ja').trim();
+function residentRoster(fish,filters,context){
+ const rows=fish.map((f,index)=>({f,index,name:String(f.name??''),speciesName:context.speciesName(f),stage:context.stage(f),growth:Math.round(context.growth(f)*100),owned:context.owned(f),feeds:Number(f.feeds)||0}));
+ const query=normalizeRosterText(filters.query);
+ const matches=rows.filter(row=>(!query||[row.name,row.speciesName,row.f.author].some(v=>normalizeRosterText(v).includes(query)))&&(filters.stage==='all'||filters.stage===row.stage)&&(filters.owner==='all'||(filters.owner==='mine'?row.owned:!row.owned)));
+ if(filters.sort==='name')matches.sort((a,b)=>a.name.localeCompare(b.name,'ja')||a.index-b.index);
+ if(filters.sort==='growth')matches.sort((a,b)=>b.growth-a.growth||a.index-b.index);
+ if(filters.sort==='feeds')matches.sort((a,b)=>b.feeds-a.feeds||a.index-b.index);
+ const pages=Math.max(1,Math.ceil(matches.length/RESIDENT_PAGE_SIZE)),page=Math.max(0,Math.min(pages-1,Math.trunc(Number(filters.page)||0)));
+ return {total:rows.length,speciesCount:new Set(fish.map(f=>f.species)).size,adults:rows.filter(r=>r.stage==='おとな').length,owned:rows.filter(r=>r.owned).length,count:matches.length,pages,page,rows:matches.slice(page*RESIDENT_PAGE_SIZE,(page+1)*RESIDENT_PAGE_SIZE)};
+}
+// RESIDENT_ROSTER_END
+let rosterFilters=rosterDefaults(),rosterTank=null,rosterSignature='';
+const rosterFields={residentSearch:'query',residentStage:'stage',residentOwner:'owner',residentSort:'sort'};
+function syncRosterFields(){for(const [id,field] of Object.entries(rosterFields))$(id).value=rosterFilters[field]}
+function setupResidentRoster(){
+ for(const [id,field] of Object.entries(rosterFields)){
+  $(id)[field==='query'?'oninput':'onchange']=()=>{rosterFilters[field]=$(id).value;rosterFilters.page=0;renderPanel()};
+ }
+ $('residentReset').onclick=()=>{rosterFilters=rosterDefaults();syncRosterFields();renderPanel()};
+ $('residentPrev').onclick=()=>{rosterFilters.page--;renderPanel()};
+ $('residentNext').onclick=()=>{rosterFilters.page++;renderPanel()};
+}
+function followResident(id){
+ const f=tankFish().find(f=>f.id===id);if(!f)return;
+ lensFocus=f.id;if(lensZoom===1)lensZoom=1.8;refreshLens();
+ $('lensTarget').focus({preventScroll:true});$('water').scrollIntoView({behavior:reduced?'instant':'smooth',block:'center'});
+}
+function renderResidentRoster(){
+ const tankKey=JSON.stringify([mode,visit]);if(tankKey!==rosterTank){rosterTank=tankKey;rosterFilters=rosterDefaults();syncRosterFields();rosterSignature=''}
+ const roster=residentRoster(tankFish(),rosterFilters,{speciesName:f=>species(f.species).name,stage,growth,owned:f=>mode==='mine'||(mode==='shared'&&f.owner===state.player.id)});
+ rosterFilters.page=roster.page;
+ const values={residentTotal:roster.total+' 匹',residentSpeciesCount:roster.speciesCount+' 種',residentAdults:roster.adults+' 匹',residentOwned:roster.owned+' 匹',residentResults:roster.count+' / '+roster.total+' 匹'+(roster.count?' · '+(roster.page*RESIDENT_PAGE_SIZE+1)+'〜'+Math.min((roster.page+1)*RESIDENT_PAGE_SIZE,roster.count)+' 匹目':''),residentPage:(roster.page+1)+' / '+roster.pages};
+ for(const [id,value] of Object.entries(values))if($(id).textContent!==value)$(id).textContent=value;
+ $('residentPrev').disabled=roster.page===0;$('residentNext').disabled=roster.page+1===roster.pages;
+ const root=$('residents'),signature=JSON.stringify([tankKey,roster.rows.map(r=>[r.f.id,r.name,r.speciesName,r.stage,r.growth,r.owned,r.feeds,r.f.color,r.f.pattern,r.f.personality,r.f.author]),roster.total===0]);
+ if(signature===rosterSignature)return;
+ const active=document.activeElement,focusId=root.contains(active)?active.dataset.residentId:null,focusAction=focusId?active.dataset.residentAction:null;
+ const fragment=document.createDocumentFragment();
+ const el=(tag,cls,copy)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(copy!==undefined)node.textContent=copy;return node};
+ for(const row of roster.rows){
+  const f=row.f,card=el('article','resident-card'),detail=el('button','resident-detail'),thumb=el('canvas','resident-thumb'),copy=el('span','resident-copy'),title=el('strong','',row.name),meta=el('small','',row.speciesName+' · '+row.stage),extra=el('small','',(row.owned?'自分の魚 · ':'')+'ごはん '+row.feeds+' 回'),bar=el('progress','resident-growth'),follow=el('button','resident-follow','追跡');
+  detail.type=follow.type='button';detail.dataset.residentId=follow.dataset.residentId=String(f.id);detail.dataset.residentAction='detail';follow.dataset.residentAction='follow';
+  detail.setAttribute('aria-label',row.name+' の詳細');follow.setAttribute('aria-label',row.name+' を水中カメラで追跡');
+  thumb.setAttribute('aria-hidden','true');bar.max=100;bar.value=row.growth;bar.setAttribute('aria-label','成長度 '+row.growth+'%');
+  copy.append(title,meta,extra,bar);detail.append(thumb,copy);card.append(detail,follow);fragment.append(card);
+  detail.onclick=()=>{const current=tankFish().find(item=>item.id===f.id);if(current)openFish(current)};
+  follow.onclick=()=>followResident(f.id);paintCard(thumb,f);
+ }
+ if(!roster.rows.length)fragment.append(el('p','resident-empty',roster.total?'条件に合う魚がいません。検索条件を変えてみよう。':'まだ魚がいません。「つくる」から最初の仲間を迎えよう。'));
+ root.replaceChildren(fragment);rosterSignature=signature;
+ if(focusId){const buttons=Array.from(root.querySelectorAll('[data-resident-id]'));const next=buttons.find(b=>b.dataset.residentId===focusId&&b.dataset.residentAction===focusAction);(next||$('residentSearch')).focus({preventScroll:true})}
+}
+
 function renderPanel(){if(!state)return;const p=state.player;
  if(panel==='fish'){
-  const list=tankFish();$('residents').innerHTML=list.length?list.map(f=>`<button class="fish-card" data-fish="${esc(f.id)}"><canvas data-species="${f.species}" aria-hidden="true"></canvas><strong>${esc(f.name)}</strong><small>${esc(species(f.species).name)} · ${stage(f)}</small><div class="growth"><i style="width:${growth(f)*100}%"></i></div></button>`).join(''):'<p class="muted">まだ魚がいません。「つくる」から最初の仲間を迎えよう。</p>';
-  $('residents').querySelectorAll('[data-fish]').forEach((b,i)=>{b.onclick=()=>openFish(list[i]);b.querySelector('canvas')._fish=list[i]});cardCanvases($('residents'));
+  renderResidentRoster();
  }else if(panel==='create'){
   const value=$('speciesSelect').value;const signature=p.book.join(',');if($('speciesSelect').dataset.signature!==signature){$('speciesSelect').innerHTML=SPECIES.filter(s=>p.book.includes(s.id)).map(s=>`<option value="${s.id}">${s.name}</option>`).join('');$('speciesSelect').dataset.signature=signature;if(p.book.includes(value))$('speciesSelect').value=value}drawCreator();
  }else if(panel==='explore'){
@@ -138,4 +194,4 @@ $('bookFilters').querySelectorAll('button').forEach(b=>b.onclick=()=>{bookFilter
 ['positionX','positionY','positionSize'].forEach((id,i)=>$(id).oninput=()=>{if(draft?.[selectedItem]){draft[selectedItem][['x','y','size'][i]]=Number($(id).value)/100;dirty=true;$('layoutStatus').textContent='未保存のプレビュー'}});$('removeItem').onclick=()=>{draft.splice(selectedItem,1);selectedItem=-1;dirty=true;renderPlacement()};$('saveLayout').onclick=async()=>{if(await act('layout',{items:draft})){dirty=false;draft=structuredClone(state.player.decor);renderPlacement()}};
 $('profileForm').oninput=()=>profileDirty=true;$('profileForm').onsubmit=async e=>{e.preventDefault();if(await act('profile',{name:$('ownerName').value,title:$('aquariumName').value,public:$('publicTank').checked})){profileDirty=false;renderPanel()}};$('exportKey').onclick=()=>{$('recoveryKey').value=key;$('keyDialog').showModal()};$('copyKey').onclick=async()=>{try{await navigator.clipboard.writeText(key);tell('復元キーをコピーしました')}catch{$('recoveryKey').select();tell('キーを選択しました。コピーしてください')}};$('importKey').onclick=()=>{if(pending||busy||dirty){tell('保存中の操作・配置を先に完了してください');return}const value=prompt('復元キーを入力してください。現在の水槽に戻るには、先に現在のキーを控えてください。');if(value===null)return;if(!/^[a-f0-9-]{36,80}$/.test(value)){tell('キーの形式を確認してください');return}if(!confirm('このキーの水槽に切り替えますか？'))return;try{localStorage.setItem('sakana-ocean-key',value);location.reload()}catch{tell('ブラウザの保存設定を確認してください')}};
 window.addEventListener('beforeunload',e=>{if(dirty||pending||busy){e.preventDefault();e.returnValue=''}});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(audioCtx)audioCtx.suspend()}else{if(audioCtx&&audioOn)audioCtx.resume();sync()}});window.addEventListener('online',sync);setInterval(sync,8000);setInterval(updateControls,1000);
-setupLens();updateControls();await sync();if(pending)showRetry();if(!storageOK)tell('このブラウザでは鍵を保存できません。復元キーを控えてください。');
+setupLens();setupResidentRoster();updateControls();await sync();if(pending)showRetry();if(!storageOK)tell('このブラウザでは鍵を保存できません。復元キーを控えてください。');
