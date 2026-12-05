@@ -129,3 +129,64 @@ body.observation-view-only #siteHeader{display:none!important}
  .experience-switch{font-size:.75rem;padding-inline:8px}
  .observation-status{padding-inline:10px}
 }
+
+/* Adaptive cockpit workspace: keep the actual controls and canvas in the same DOM.
+   Normal portrait layout remains the fallback, including older browsers. */
+.desk-cockpit-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.desk-cockpit-layout{display:none}
+:is(#bayshoreApp,#trainApp,#flightApp) .experience-controls :is(button,input):focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+:is(#bayshoreApp,#trainApp,#flightApp) .experience-stage .experience-controls{padding:10px}
+@media(max-width:480px){
+ :is(#bayshoreApp,#trainApp,#flightApp) .experience-stage .experience-readouts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #flightApp .experience-stage .experience-readouts{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #flightApp .experience-readouts>div{grid-column:span 2}
+ #flightApp .experience-readouts>div:nth-last-child(-n+2){grid-column:span 3}
+ :is(#bayshoreApp,#trainApp,#flightApp) .experience-stage .experience-readouts>div{padding:7px 9px}
+ :is(#bayshoreApp,#trainApp,#flightApp) .experience-readouts :is(dt,div>span){font-size:.72rem}
+ :is(#bayshoreApp,#trainApp,#flightApp) .experience-readouts strong{font-size:1.35rem}
+ #bayshoreApp .deck{flex-wrap:wrap;justify-content:space-between}
+ #bayshoreApp .pedals{flex:1;justify-content:flex-end}
+ #bayshoreApp .pedals button{flex:1;min-height:54px}
+ #bayshoreApp .lanes button{width:44px;min-height:54px}
+ #bayshoreApp #cruise{flex:1 0 100%;min-height:44px}
+ #flightApp .stick button{min-height:44px}
+ #flightApp .control-deck{grid-template-columns:minmax(116px,auto) minmax(0,1fr)}
+}
+@supports selector(main:has(input:checked)){
+ @media(min-width:1000px), (min-width:760px) and (orientation:landscape) and (max-height:600px){
+  .desk-cockpit-layout{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--surface);font:700 .8rem/1.3 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+  .desk-cockpit-layout input{width:19px;height:19px;margin:0;accent-color:var(--lime);cursor:pointer}
+  .desk-cockpit-layout:focus-within{outline:2px solid var(--lime);outline-offset:3px}
+  :is(#bayshoreApp,#trainApp,#flightApp):has(.desk-cockpit-toggle:checked){--experience-width:1440px}
+  :is(#bayshoreApp,#trainApp,#flightApp):has(.desk-cockpit-toggle:checked)>.experience-stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(310px,1fr);align-items:stretch}
+  #bayshoreApp:has(.desk-cockpit-toggle:checked)>.experience-stage{grid-template-areas:"toolbar toolbar" "view local" "view readouts" "view controls" "progress progress";grid-template-rows:auto auto auto 1fr auto}
+  #trainApp:has(.desk-cockpit-toggle:checked)>.experience-stage{grid-template-areas:"toolbar toolbar" "mode service" "view readouts" "view profile" "view controls" "progress progress" "timetable timetable";grid-template-rows:auto auto auto auto 1fr auto auto}
+  #flightApp:has(.desk-cockpit-toggle:checked)>.experience-stage{grid-template-areas:"toolbar toolbar" "challenge challenge" "view readouts" "view controls";grid-template-rows:auto auto auto 1fr}
+  :is(#bayshoreApp,#trainApp,#flightApp):has(.desk-cockpit-toggle:checked)>.experience-stage>.experience-toolbar{grid-area:toolbar}
+  :is(#bayshoreApp,#trainApp,#flightApp):has(.desk-cockpit-toggle:checked)>.experience-stage>.experience-view{grid-area:view;position:relative;min-width:0;min-height:clamp(270px,34vw,540px);height:auto;max-height:none;aspect-ratio:auto;border-inline-end:1px solid var(--line)}
+  :is(#bayshoreApp,#trainApp,#flightApp):has(.desk-cockpit-toggle:checked)>.experience-stage>.experience-view>canvas{position:absolute;inset:0;width:100%;height:100%}
+  :is(#bayshoreApp,#trainApp,#flightApp):has(.desk-cockpit-toggle:checked)>.experience-stage>.experience-readouts{grid-area:readouts;grid-template-columns:repeat(2,minmax(0,1fr));border-block-start:0;min-width:0}
+  :is(#bayshoreApp,#trainApp,#flightApp):has(.desk-cockpit-toggle:checked)>.experience-stage>.experience-readouts>div{padding:10px;min-width:0}
+  :is(#bayshoreApp,#trainApp,#flightApp):has(.desk-cockpit-toggle:checked)>.experience-stage>.experience-controls{grid-area:controls;min-width:0;align-content:start;border-block-start:1px solid var(--line);background:color-mix(in srgb,var(--surface) 94%,var(--lime))}
+  #bayshoreApp:has(.desk-cockpit-toggle:checked) .drive-local-actions{grid-area:local;min-width:0}
+  #bayshoreApp:has(.desk-cockpit-toggle:checked) .deck{flex-wrap:wrap;align-items:flex-start;align-content:start;justify-content:space-between}
+  #bayshoreApp:has(.desk-cockpit-toggle:checked) .pedals{flex:1 1 100%}
+  #bayshoreApp:has(.desk-cockpit-toggle:checked) .pedals button{flex:1;min-height:60px}
+  #bayshoreApp:has(.desk-cockpit-toggle:checked) #cruise{flex:1 1 100%}
+  #bayshoreApp:has(.desk-cockpit-toggle:checked) #progress,#trainApp:has(.desk-cockpit-toggle:checked) #track-meter{grid-area:progress}
+  #trainApp:has(.desk-cockpit-toggle:checked) .cab-mode{grid-area:mode;min-width:0}
+  #trainApp:has(.desk-cockpit-toggle:checked) .service-select{grid-area:service;min-width:0;flex-wrap:wrap}
+  #trainApp:has(.desk-cockpit-toggle:checked) .service-choices{flex:1 1 100%;min-width:0}
+  #trainApp:has(.desk-cockpit-toggle:checked) .route-profile{grid-area:profile;min-width:0}
+  #trainApp:has(.desk-cockpit-toggle:checked) .drive-row{align-items:flex-start}
+  #trainApp:has(.desk-cockpit-toggle:checked) #pedal{flex:1 1 100%;min-width:0;min-height:64px}
+  #trainApp:has(.desk-cockpit-toggle:checked) #driveHint{flex:1 1 100%;min-width:0}
+  #trainApp:has(.desk-cockpit-toggle:checked) .notches{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #trainApp:has(.desk-cockpit-toggle:checked) .service-board{grid-area:timetable}
+  #flightApp:has(.desk-cockpit-toggle:checked) .route-console{grid-area:challenge}
+  #flightApp:has(.desk-cockpit-toggle:checked) .avionics>div:last-child{grid-column:span 2}
+  #flightApp:has(.desk-cockpit-toggle:checked) .control-deck{grid-template-columns:minmax(0,1fr);gap:12px}
+  #flightApp:has(.desk-cockpit-toggle:checked) .stick{grid-template-columns:repeat(3,48px);justify-content:center}
+  #flightApp:has(.desk-cockpit-toggle:checked) .switches button{flex:1 1 42%;min-width:0}
+ }
+}
