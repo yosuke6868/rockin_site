@@ -1,11 +1,41 @@
 <!doctype html>
 <html lang="ja" data-fixed-theme="stars" data-theme="stars"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#081528"><title>星空観測室 | Mentor Desk</title><style>
 html[data-theme=stars]{color-scheme:dark;background:#081528}body{margin:0;background:radial-gradient(ellipse at 70% 10%,#193450,#081528 48%);color:#e1ecfb;font:16px/1.65 system-ui,sans-serif}#stars-app{max-width:1100px;margin:auto;padding:clamp(14px,3vw,32px);box-sizing:border-box}#stars-app *{box-sizing:border-box}#stars-app h1{font-size:clamp(30px,5vw,50px);letter-spacing:.06em;line-height:1.2;margin:8px 0}#stars-app h2{font-size:20px;margin:0 0 12px}#stars-app p{margin:8px 0}#stars-app .kicker{font-size:12px;letter-spacing:.17em;color:#a8caff;font-weight:700}#stars-app .panel{border:1px solid #47627e;border-radius:18px;padding:16px;background:#10243a;margin:12px 0;min-width:0}#stars-app .layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}#stars-app .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}#stars-app label{display:block;color:#cadbef;font-size:14px}#stars-app button,#stars-app select,#stars-app input:not([type=checkbox]){font:inherit;color:#e1ecfb;background:#1b3652;border:1px solid #607d9a;border-radius:8px;padding:9px 12px;min-height:44px;max-width:100%}#stars-app select,#stars-app input:not([type=checkbox]){width:100%}#stars-app button{cursor:pointer}#stars-app button[aria-pressed=true]{background:#355c89;border-color:#b3d5ff}#stars-app button:disabled{opacity:.5;cursor:not-allowed}#stars-app :focus-visible{outline:3px solid #ffd497;outline-offset:3px}#stars-app .buttons{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}#stars-app .buttons button{flex:1}#stars-app .flags{display:flex;gap:18px;flex-wrap:wrap}#stars-app .flags label{padding:6px 0}#star-chart{width:100%;height:auto;display:block;max-height:580px;touch-action:manipulation}#star-chart [data-star]{cursor:pointer}#stars-app .readout{display:flex;justify-content:space-between;gap:8px;color:#b5d3fc;font-size:13px}#star-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:300px;overflow:auto;padding:4px}#star-choices button{text-align:left;font-size:13px;padding:8px}#star-detail{min-height:3em}#star-record{width:100%;background:#315779}#stars-app progress{width:100%;accent-color:#83c7ff}#stars-app li{padding:3px 0}#stars-app ul{padding-left:20px;margin:6px 0}#stars-app footer{font-size:13px;color:#b0c6df}#stars-app a{color:#b3d5ff}@media(max-width:720px){#stars-app .layout{grid-template-columns:1fr;gap:0}#stars-app .panel{padding:12px}#stars-app .controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#stars-app input[type=datetime-local]{font-size:13px;padding:8px 3px}}@media(max-width:350px){#stars-app .controls{grid-template-columns:1fr}}
+
+/* Observation desk: the chart and plan share a single selected star and clock. */
+#stars-app .sky-switch{display:flex;gap:6px;margin:12px 0}#stars-app .sky-switch button{flex:1}
+#stars-app .sky-frame{background:#081528;border:1px solid #395771;border-radius:12px;overflow:hidden}
+#stars-app .sky-frame svg{display:block;width:100%;height:auto}
+#stars-app [hidden]{display:none!important}
+#stars-app .plan{background:linear-gradient(145deg,#182e48,#10243a 60%);border-color:#607d9a}
+#stars-app .plan-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#stars-app .plan-heading h2{margin:0}#stars-app .plan-target{margin:12px 0}
+#stars-app .plan-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#stars-app .plan-summary>div{padding:10px;background:#081a2d;border:1px solid #395771;border-radius:8px;min-width:0}
+#stars-app .plan-summary small{display:block;color:#b5d3fc;font-size:12px}
+#stars-app .plan-summary strong{display:block;font-size:clamp(16px,3vw,22px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#stars-app .plan-axis{display:flex;justify-content:space-between;color:#b5d3fc;font-size:11px;margin:4px 0}
+#stars-app .plan-grid{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;min-width:0}
+#stars-app .plan-grid button{border-radius:3px;min-height:44px;padding:0;border:1px solid #47627e;position:relative;overflow:hidden;background:#142a41;font-size:0}
+#stars-app .plan-grid button::after{content:"";position:absolute;inset:auto 2px 2px;height:var(--height,0%);background:#6c8096;border-radius:2px}
+#stars-app .plan-grid button[data-state=night]{background:#244c70;border-color:#7db7e9}
+#stars-app .plan-grid button[data-state=night]::after{background:#a5d5ff}
+#stars-app .plan-grid button[data-state=day]{background:#39434a}
+#stars-app .plan-grid button[data-state=day]::after{background:#d1ae7b}
+#stars-app .plan-grid button[aria-current=true]{outline:2px solid #ffd497;outline-offset:1px;z-index:1}
+#stars-app .plan-grid button:focus-visible{z-index:2}
+#stars-app .plan-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#cadbef}
+#stars-app .plan-legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:4px;background:#a5d5ff;border-radius:2px}
+#stars-app .plan-legend span:nth-child(2)::before{background:#d1ae7b}#stars-app .plan-legend span:nth-child(3)::before{background:#6c8096}
+#stars-app .plan-jump{width:100%;margin-top:8px;background:#315779}
+#stars-app #star-horizon [data-star]{cursor:pointer}#stars-app .view-hint{font-size:13px;color:#b5d3fc}
+@media(max-width:720px){#stars-app .plan-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}#stars-app .plan-grid button{min-height:44px}#stars-app .plan-grid button::before{content:attr(data-hour);position:absolute;inset:2px 0 auto;font-size:9px;color:#fff;z-index:1;text-shadow:0 1px 2px #081528}#stars-app .plan-axis{display:none}}
+@media(max-width:350px){#stars-app .plan-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
 </style></head><body><!-- SHARED_HEADER -->
 <main id="stars-app"><header><p class="kicker">MENTOR DESK / CELESTIAL OBSERVATORY</p><h1>星空観測室</h1><p>地球の自転と季節で変わる夜空を旅し、明るい恒星を見つけよう。</p></header>
-<div class="layout"><section class="panel" aria-labelledby="sky-title"><h2 id="sky-title">全天星図</h2><div class="controls"><label>観測地点<select id="star-site"></select></label><label>日時（日本時間）<input id="star-time" type="datetime-local" min="2000-01-01T09:00" max="2100-01-01T08:59"></label></div><div class="buttons"><button id="star-back">−1時間</button><button id="star-now">現在</button><button id="star-forward">＋1時間</button><button id="star-play" aria-pressed="false">時間を進める</button></div><div class="flags"><label><input id="star-lines" type="checkbox" checked> 星座・星の並び</label><label><input id="star-labels" type="checkbox" checked> 星の名前</label></div><div class="readout"><span id="star-night"></span><span id="star-count"></span></div><svg id="star-chart" viewBox="0 0 400 400" role="img" aria-label="北が上、中心が天頂、外周が地平線の全天星図。星の選択は隣の一覧でもできます。"></svg><p>外周は高度0°、内側の円は30°・60°。地上から見上げる方向をコンパス表示しています。</p></section>
-<div><section class="panel"><h2>星を探す</h2><p id="star-detail"></p><button id="star-record" disabled>観測を記録</button><p id="star-status" role="status">夜間に地平線上の星を記録できます。</p><div id="star-choices" aria-label="地平線上の恒星"></div></section><section class="panel"><h2>星座ナビ</h2><p>地平線上にある構成星の数</p><ul id="star-patterns"></ul></section><section class="panel"><h2>観測ノート</h2><strong id="star-log-count"></strong><progress id="star-progress" aria-label="観測済み恒星"></progress><ul id="star-log"></ul><p>記録はこの端末に保存。南半球でしか見つけづらい星も探してみよう。</p></section></div></div>
-<footer><p>学習・鑑賞用の近似星図。J2000付近の恒星座標と概算の恒星時・太陽高度を使用。歳差、屈折、月、惑星、天気、光害は反映しません。薄明・昼間も位置を表示し、観測記録は太陽高度−6°以下に限定します。実際の観測・航法には使用しないでください。</p><a href="/">ホームへ戻る</a></footer><noscript>星図の表示にはJavaScriptが必要です。</noscript></main>
+<div class="layout"><section class="panel" aria-labelledby="sky-title"><h2 id="sky-title">全天星図</h2><div class="controls"><label>観測地点<select id="star-site"></select></label><label>日時（日本時間）<input id="star-time" type="datetime-local" min="2000-01-01T09:00" max="2100-01-01T08:59"></label></div><div class="buttons"><button id="star-back">−1時間</button><button id="star-now">現在</button><button id="star-forward">＋1時間</button><button id="star-play" aria-pressed="false">時間を進める</button></div><div class="flags"><label><input id="star-lines" type="checkbox" checked> 星座・星の並び</label><label><input id="star-labels" type="checkbox" checked> 星の名前</label></div><div class="readout"><span id="star-night"></span><span id="star-count"></span></div><div class="sky-switch" role="group" aria-label="星図の表示"><button type="button" id="star-view-polar" aria-pressed="true">全天星図</button><button type="button" id="star-view-horizon" aria-pressed="false">360° 地平線</button></div><div class="sky-frame"><svg id="star-chart" viewBox="0 0 400 400" role="img" aria-label="北が上、中心が天頂、外周が地平線の全天星図。星の選択は隣の一覧でもできます。"></svg><svg id="star-horizon" hidden viewBox="0 0 400 230" role="img" aria-label="北から東・南・西へ360度の地平線と星の高度。星は一覧からも選択できます。"></svg></div><p id="star-view-hint" class="view-hint">外周は高度0°、内側の円は30°・60°。</p></section>
+<div><section class="panel plan" aria-labelledby="plan-title"><div class="plan-heading"><div><p class="kicker">OBSERVATION PLANNER</p><h2 id="plan-title">これから24時間の観測計画</h2></div></div><label class="plan-target">観測する星（地平線下も選択可）<select id="star-target"></select></label><div class="plan-summary"><div><small>次の観測候補（日本時間）</small><strong id="plan-next">—</strong></div><div><small>夜間の最高高度（候補）</small><strong id="plan-best">—</strong></div></div><p id="plan-range" class="view-hint"></p><div class="plan-axis" aria-hidden="true"><span>開始</span><span>＋6h</span><span>＋12h</span><span>＋18h</span><span>＋24h</span></div><div id="plan-grid" class="plan-grid" role="group" aria-label="1時間ごとの観測候補。選ぶと時刻を移動"></div><p class="plan-legend"><span>夜・地平線上</span><span>昼／薄明・地平線上</span><span>地平線下</span></p><button type="button" class="plan-jump" id="plan-jump" disabled>最高高度の候補へ移動</button><p id="plan-note" class="view-hint">1時間刻みの概算です。天気や光害は考慮しません。</p></section><section class="panel"><h2>星を探す</h2><p id="star-detail"></p><button id="star-record" disabled>観測を記録</button><p id="star-status" role="status">夜間に地平線上の星を記録できます。</p><div id="star-choices" aria-label="地平線上の恒星"></div></section><section class="panel"><h2>星座ナビ</h2><p>地平線上にある構成星の数</p><ul id="star-patterns"></ul></section><section class="panel"><h2>観測ノート</h2><strong id="star-log-count"></strong><progress id="star-progress" aria-label="観測済み恒星"></progress><ul id="star-log"></ul><p>記録はこの端末に保存。南半球でしか見つけづらい星も探してみよう。</p></section></div></div>
+<footer><p>学習・鑑賞用の近似星図。J2000付近の恒星座標と概算の恒星時・太陽高度を使用。歳差、屈折、月、惑星、天気、光害は反映しません。薄明・昼間も位置を表示し、観測記録は太陽高度−6°以下に限定します。観測計画の最高高度は1時間刻みの候補内での最大値です。実際の観測・航法には使用しないでください。</p><a href="/">ホームへ戻る</a></footer><noscript>星図の表示にはJavaScriptが必要です。</noscript></main>
 <script>const catalog=[["pol","北極星",2.53,89.26,1.98,"こぐま座"],["dub","ドゥベ",11.06,61.75,1.79,"おおぐま座"],["mer","メラク",11.03,56.38,2.37,"おおぐま座"],["phe","フェクダ",11.9,53.69,2.44,"おおぐま座"],["meg","メグレズ",12.26,57.03,3.31,"おおぐま座"],["ali","アリオト",12.9,55.96,1.76,"おおぐま座"],["miz","ミザール",13.4,54.93,2.23,"おおぐま座"],["alk","アルカイド",13.79,49.31,1.86,"おおぐま座"],["bet","ベテルギウス",5.92,7.41,0.5,"オリオン座"],["rig","リゲル",5.24,-8.2,0.13,"オリオン座"],["bel","ベラトリックス",5.42,6.35,1.64,"オリオン座"],["sai","サイフ",5.8,-9.67,2.06,"オリオン座"],["min","ミンタカ",5.53,-0.3,2.23,"オリオン座"],["anl","アルニラム",5.6,-1.2,1.69,"オリオン座"],["ant","アルニタク",5.68,-1.94,1.74,"オリオン座"],["sir","シリウス",6.75,-16.72,-1.46,"おおいぬ座"],["pro","プロキオン",7.65,5.22,0.34,"こいぬ座"],["ald","アルデバラン",4.6,16.51,0.86,"おうし座"],["cap","カペラ",5.28,46,0.08,"ぎょしゃ座"],["cas","カストル",7.58,31.89,1.58,"ふたご座"],["polx","ポルックス",7.76,28.03,1.14,"ふたご座"],["veg","ベガ",18.62,38.78,0.03,"こと座"],["den","デネブ",20.69,45.28,1.25,"はくちょう座"],["alt","アルタイル",19.85,8.87,0.77,"わし座"],["sad","サドル",20.37,40.26,2.23,"はくちょう座"],["alb","アルビレオ",19.51,27.96,3.08,"はくちょう座"],["arc","アークトゥルス",14.26,19.18,-0.05,"うしかい座"],["spi","スピカ",13.42,-11.16,0.98,"おとめ座"],["reg","レグルス",10.14,11.97,1.35,"しし座"],["anta","アンタレス",16.49,-26.43,0.96,"さそり座"],["sha","シャウラ",17.56,-37.1,1.63,"さそり座"],["for","フォーマルハウト",22.96,-29.62,1.16,"みなみのうお座"],["she","シェダル",0.675,56.54,2.24,"カシオペヤ座"],["caph","カフ",0.153,59.15,2.27,"カシオペヤ座"],["nav","ナビ",0.945,60.72,2.47,"カシオペヤ座"],["ruc","ルクバー",1.43,60.24,2.68,"カシオペヤ座"],["seg","セギン",1.91,63.67,3.35,"カシオペヤ座"],["ach","アケルナル",1.63,-57.24,0.46,"エリダヌス座"],["can","カノープス",6.4,-52.7,-0.74,"りゅうこつ座"],["acr","リギル・ケンタウルス",14.66,-60.83,-0.27,"ケンタウルス座"],["had","ハダル",14.06,-60.37,0.61,"ケンタウルス座"]];
 const patterns=[["北斗七星",["dub","mer","phe","meg","dub"],["meg","ali","miz","alk"]],["オリオン座",["bet","bel","min","rig","sai","ant","bet"],["min","anl","ant"]],["冬の大三角",["bet","sir","pro","bet"]],["夏の大三角",["veg","den","alt","veg"]],["カシオペヤ座",["caph","she","nav","ruc","seg"]],["はくちょう座（主軸）",["den","sad","alb"]],["ふたご座（頭部）",["cas","polx"]]];
 const sites=[["東京",35.68,139.69],["札幌",43.06,141.35],["石垣島",24.34,124.16],["シドニー",-33.87,151.21]];
@@ -28,21 +58,53 @@ function model(catalog,patterns,sites){
  function formatTime(ms){return new Date(ms+9*3600000).toISOString().slice(0,16)}
  function restore(raw){try{const a=JSON.parse(raw);return Array.isArray(a)?[...new Set(a.filter(id=>catalog.some(s=>s[0]===id)))]:[]}catch{return []}}
  function add(ids,id){return catalog.some(s=>s[0]===id)&&!ids.includes(id)?[...ids,id]:ids}
- return {horizontal,sun,project,sky,available,recordable,parseTime,formatTime,restore,add,sidereal};
+ function horizon(alt,az){return {x:20+wrap(az)/360*360,y:198-Math.max(0,Math.min(90,alt))/90*174}}
+ function plan(id,ms,site){
+  const star=catalog.find(s=>s[0]===id),place=sites[site];
+  if(!star||!place||!Number.isFinite(ms))return {slots:[],next:null,best:null};
+  const end=Date.UTC(2100,0,1),start=ms,slots=[];
+  for(let i=0;i<24;i++){const t=start+i*3600000;if(t>=end)break;const a=horizontal(star[2],star[3],t,place[1],place[2]);const dark=available(t,site);slots.push({time:t,...a,state:a.alt<0?"below":dark?"night":"day"})}
+  const candidates=slots.filter(s=>s.state==="night");
+  return {slots,next:candidates[0]||null,best:candidates.reduce((best,s)=>!best||s.alt>best.alt?s:best,null)};
+ }
+ return {horizontal,sun,project,sky,available,recordable,parseTime,formatTime,restore,add,sidereal,horizon,plan};
 }
 function ui(catalog,patterns,sites,model,doc,store,clock,timers){
  const m=model(catalog,patterns,sites),$=id=>doc.getElementById(id),ns="http://www.w3.org/2000/svg",key="mentor-stars-v1";
- let ms=Math.floor(clock()/60000)*60000,site=0,selected=null,records=[],timer=null;
+ let ms=Math.floor(clock()/60000)*60000,site=0,selected="sir",records=[],timer=null,view="polar",planStart=ms,planBest=null,planKey="";
  try{records=m.restore(store.getItem(key))}catch{}
  const el=(tag,attrs={},label)=>{const n=doc.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(label!==undefined)n.textContent=label;return n};
  const html=(tag,label)=>{const n=doc.createElement(tag);n.textContent=label;return n};
  const time=$("star-time"),place=$("star-site"),chart=$("star-chart"),choices=$("star-choices");
  for(let i=0;i<sites.length;i++){const o=html("option",sites[i][0]);o.value=String(i);place.append(o)}
+ const target=$("star-target"),horizon=$("star-horizon"),planGrid=$("plan-grid");
+ for(const s of [...catalog].sort((a,b)=>a[4]-b[4])){const o=html("option",s[1]+" · "+s[5]);o.value=s[0];target.append(o)}
  time.value=m.formatTime(ms);
  function choose(id){selected=id;draw()}
+ function setView(next){view=next;draw()}
+ function drawHorizon(visible,dark){
+  horizon.replaceChildren(el("rect",{x:0,y:0,width:400,height:230,fill:dark?"#081528":"#294e70"}),el("path",{d:"M20 198H380V230H20Z",fill:"#162c32"}));
+  for(const alt of [0,30,60,90]){const y=m.horizon(alt,0).y;horizon.append(el("line",{x1:20,y1:y,x2:380,y2:y,stroke:"#829bb6","stroke-opacity":.4,"stroke-dasharray":alt?"3 4":"none"}),el("text",{x:17,y:y+3,"text-anchor":"end",fill:"#cadbef","font-size":8},alt+"°"))}
+  for(const [x,label] of [[20,"北"],[110,"東"],[200,"南"],[290,"西"],[380,"北"]])horizon.append(el("line",{x1:x,y1:24,x2:x,y2:198,stroke:"#829bb6","stroke-opacity":.25}),el("text",{x,y:216,"text-anchor":"middle",fill:"#d6e5fb","font-size":10},label));
+  for(const s of [...visible].sort((a,b)=>b.mag-a.mag)){const p=m.horizon(s.alt,s.az),g=el("g",{"data-star":s.id}),r=Math.max(1.6,3.7-s.mag*.55);if(s.id===selected)g.append(el("circle",{cx:p.x,cy:p.y,r:8,fill:"none",stroke:"#ffd497","stroke-width":1.5}));g.append(el("circle",{cx:p.x,cy:p.y,r,fill:s.mag<.2?"#fff0cb":"#d4e6ff"}),el("circle",{cx:p.x,cy:p.y,r:9,fill:"transparent"}));if($("star-labels").checked&&(s.mag<=1.5||s.id===selected))g.append(el("text",{x:p.x>330?p.x-5:p.x+5,y:p.y-5,"text-anchor":p.x>330?"end":"start",fill:"#e1ecfb","font-size":9,"paint-order":"stroke",stroke:"#081528","stroke-width":2},s.name));g.addEventListener("click",()=>choose(s.id));horizon.append(g)}
+ }
+ function fmt(t){return m.formatTime(t).slice(5).replace("T"," ")}
+ function drawPlan(){
+  target.value=selected;const key=[selected,site,planStart].join("/");
+  if(key!==planKey){planKey=key;const p=m.plan(selected,planStart,site);planBest=p.best;
+   $("plan-next").textContent=p.next?fmt(p.next.time):"候補なし";
+   $("plan-best").textContent=p.best?Math.round(p.best.alt)+"° · "+fmt(p.best.time):"候補なし";
+   $("plan-range").textContent=fmt(planStart)+" から1時間刻み（最大24点）";
+   $("plan-jump").disabled=!p.best;planGrid.replaceChildren();
+   for(const slot of p.slots){const b=html("button",fmt(slot.time));b.type="button";b.dataset.time=String(slot.time);b.dataset.state=slot.state;b.dataset.hour=m.formatTime(slot.time).slice(11,13);b.style.setProperty("--height",Math.max(0,Math.min(90,slot.alt))/90*90+"%");const status=slot.state==="night"?"夜・地平線上":slot.state==="day"?"昼／薄明・地平線上":"地平線下";b.setAttribute("aria-label",fmt(slot.time)+"、"+status+"、高度"+Math.round(slot.alt)+"度");b.title=fmt(slot.time)+" "+status+" "+Math.round(slot.alt)+"°";b.addEventListener("click",()=>{stop();setTime(slot.time,false)});planGrid.append(b)}
+  }
+  for(const b of planGrid.children)b.setAttribute("aria-current",String(Math.abs(Number(b.dataset.time)-ms)<60000));
+ }
  function draw(){
   const stars=m.sky(ms,site),visible=stars.filter(s=>s.alt>=0),map=new Map(visible.map(s=>[s.id,s])),dark=m.available(ms,site),current=stars.find(s=>s.id===selected);
   time.value=m.formatTime(ms);place.value=String(site);
+  chart.hidden=view!=="polar";horizon.hidden=view!=="horizon";$("star-view-polar").setAttribute("aria-pressed",String(view==="polar"));$("star-view-horizon").setAttribute("aria-pressed",String(view==="horizon"));$("star-view-hint").textContent=view==="polar"?"外周は高度0°、内側の円は30°・60°。":"左から北・東・南・西・北。縦軸は高度。星座線は全天星図で表示。";
+  if(view==="horizon")drawHorizon(visible,dark);drawPlan();
   $("star-night").textContent=dark?"夜間観測":"昼・薄明：星の位置だけを表示";
   $("star-count").textContent=visible.length+" / "+catalog.length+" 星";
   $("star-progress").value=records.length;$("star-progress").max=catalog.length;$("star-log-count").textContent=records.length+" / "+catalog.length+" 星を記録";
@@ -69,14 +131,17 @@ function ui(catalog,patterns,sites,model,doc,store,clock,timers){
   $("star-patterns").replaceChildren(...patterns.map(([name,...paths])=>{const ids=[...new Set(paths.flat())];return html("li",name+"　"+ids.filter(id=>map.has(id)).length+"/"+ids.length+" 星が地平線上")}));
   $("star-log").replaceChildren(...catalog.filter(s=>records.includes(s[0])).map(s=>html("li",s[1]+" · "+s[5])));
  }
- function setTime(next){if(Number.isFinite(next)&&next>=Date.UTC(2000,0,1)&&next<Date.UTC(2100,0,1)){ms=next;draw();return true}return false}
+ function setTime(next,rebase=true){if(Number.isFinite(next)&&next>=Date.UTC(2000,0,1)&&next<Date.UTC(2100,0,1)){ms=next;if(rebase)planStart=next;draw();return true}return false}
+ target.addEventListener("change",()=>choose(target.value));
+ $("star-view-polar").addEventListener("click",()=>setView("polar"));$("star-view-horizon").addEventListener("click",()=>setView("horizon"));
+ $("plan-jump").addEventListener("click",()=>{if(planBest){stop();setTime(planBest.time,false)}});
  function stop(){if(timer!==null){timers.clear(timer);timer=null}$("star-play").textContent="時間を進める";$("star-play").setAttribute("aria-pressed","false")}
  time.addEventListener("change",()=>{stop();if(!setTime(m.parseTime(time.value))){time.value=m.formatTime(ms);$("star-status").textContent="2000〜2099年の有効な日時を入力してください。"}});
  place.addEventListener("change",()=>{site=Number(place.value);draw()});
  $("star-back").addEventListener("click",()=>{stop();setTime(ms-3600000)});
  $("star-forward").addEventListener("click",()=>{stop();setTime(ms+3600000)});
  $("star-now").addEventListener("click",()=>{stop();setTime(Math.floor(clock()/60000)*60000)});
- $("star-play").addEventListener("click",()=>{if(timer!==null){stop();return}$("star-play").textContent="停止";$("star-play").setAttribute("aria-pressed","true");timer=timers.start(()=>{if(!setTime(ms+600000))stop()},400)});
+ $("star-play").addEventListener("click",()=>{if(timer!==null){stop();return}$("star-play").textContent="停止";$("star-play").setAttribute("aria-pressed","true");timer=timers.start(()=>{if(!setTime(ms+600000,ms+600000>=planStart+24*3600000))stop()},400)});
  $("star-lines").addEventListener("change",draw);$("star-labels").addEventListener("change",draw);
  $("star-record").addEventListener("click",()=>{const s=m.sky(ms,site).find(s=>s.id===selected);if(!m.recordable(s,ms,site)||records.includes(selected))return;records=m.add(records,selected);try{store.setItem(key,JSON.stringify(records));$("star-status").textContent=s.name+"を記録しました。"}catch{$("star-status").textContent=s.name+"を記録しました（端末保存不可）。"}draw()});
  doc.addEventListener("visibilitychange",()=>{if(doc.hidden)stop()});draw();
