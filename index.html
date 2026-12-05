@@ -381,9 +381,12 @@ body{isolation:isolate;--home-motif-size:240px 90px}
  for(const [href,title,words] of data)catalog.set(href,{title,words:normalize(words)});
  function list(el,paths){el.replaceChildren(...paths.map(path=>{const item=catalog.get(path),li=document.createElement('li'),a=document.createElement('a');a.href=path;a.textContent=item.title;li.append(a);return li}))}
  function find(){const words=normalize(query.value).split(/\s+/).filter(Boolean);if(!words.length){results.hidden=true;status.textContent='';results.replaceChildren();return}const hits=[...catalog].filter(([,item])=>words.every(w=>item.words.includes(w))).map(([path])=>path);list(results,hits);results.hidden=!hits.length;status.textContent=hits.length?hits.length+'件の体験が見つかりました。':'見つかりませんでした。別のキーワードで検索してください。'}
- let history=[];try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(data))history=[...new Set(data.filter(p=>catalog.has(p)))].slice(0,4)}catch{}
- function showRecent(){list(recentList,history);recent.hidden=!history.length}
- document.addEventListener('click',event=>{const link=event.target.closest('a[href]');if(!link)return;const href=link.getAttribute('href');if(!catalog.has(href))return;history=[href,...history.filter(p=>p!==href)].slice(0,4);try{localStorage.setItem(key,JSON.stringify(history))}catch{}showRecent()});
+ let history=[];
+ function showRecent(paths){if(Array.isArray(paths))history=[...new Set(paths.filter(p=>catalog.has(p)))].slice(0,4);list(recentList,history);recent.hidden=!history.length}
+ function readRecent(){try{showRecent(JSON.parse(localStorage.getItem(key)||'[]'))}catch{showRecent([])}}
+ document.addEventListener('desk-library-recent',event=>showRecent(event.detail));
+ addEventListener('pageshow',readRecent);
+ readRecent();
  query.addEventListener('input',find);document.getElementById('launchClear').onclick=()=>{query.value='';find();query.focus()};
  search.hidden=false;showRecent();
 })();

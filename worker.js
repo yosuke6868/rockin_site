@@ -223,6 +223,7 @@ function html(page, env) {
   const document = page.replace('<!-- SHARED_HEADER -->', () => sharedHeader).replace('<!-- VEHICLE_CARDS -->', () => vehicleCards)
     .replace('<!-- EXPERIENCE_HOME_LINKS -->', () => experienceHomeLinks)
     .replace('<!-- EXPERIENCE_SEARCH_DATA -->', () => experienceSearchData)
+    .replace('<!-- DESK_LIBRARY_DATA -->', () => experienceSearchData)
     .replace('<!-- EXPERIENCE_JUMPS -->', () => experienceJumpLinks)
     .replace('<!-- EXPERIENCE_SECTIONS -->', () => experienceSections);
   // Home has its own site footer. Do not change the existing in-page footers elsewhere.

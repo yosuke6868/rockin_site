@@ -227,6 +227,21 @@ html[data-theme]:not([data-fixed-theme]) #siteHeader .site-mark{background:var(-
 #deskThemeCancel,#deskThemeApply{padding:8px 14px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font-weight:700!important}
 #deskThemeApply{background:var(--lime);color:var(--button-ink);border-color:transparent}
 @media(max-width:520px){#deskThemeDialog .desk-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#deskThemeDialog .desk-theme-footer div{width:100%}#deskThemeCancel,#deskThemeApply{flex:1;padding-inline:7px}}
+
+/* Shared personal experience launcher. */
+#siteHeader .desk-nav-tools{grid-column:3;grid-row:1;justify-self:end;display:flex;align-items:center;gap:5px;min-width:0}
+#siteHeader #deskLibraryOpen{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 7px;white-space:nowrap;font-size:13px;font-weight:750}
+#siteHeader #deskLibraryOpen:hover{text-decoration:underline}
+@media(max-width:820px){#siteHeader .desk-nav-tools{grid-column:2;gap:3px}#siteHeader #deskLibraryOpen{padding-inline:3px}}
+@media(max-width:360px){#siteHeader #themeButton{padding-inline:7px}#siteHeader #deskLibraryOpen{font-size:12px}}
+#deskLibraryDialog{box-sizing:border-box;width:min(680px,calc(100% - 24px));max-width:none;height:min(660px,calc(100vh - 24px));height:min(660px,calc(100dvh - 24px));max-height:none;margin:auto;padding:0;border:1px solid var(--line,#899aab);border-radius:16px;background:var(--surface,#fff);color:var(--ink,#142e48);font:14px/1.5 system-ui,sans-serif;box-shadow:0 20px 60px #0005;overflow:hidden}
+#deskLibraryDialog:not([open]){display:none}#deskLibraryDialog[open]{display:flex;flex-direction:column}#deskLibraryDialog::backdrop{background:#091321bf}#deskLibraryDialog *{box-sizing:border-box}
+#deskLibraryDialog .dl-head{padding:14px 16px 10px;border-bottom:1px solid var(--line,#899aab);flex:none}#deskLibraryDialog .dl-title{display:flex;align-items:center;justify-content:space-between;gap:8px}#deskLibraryDialog .dl-kicker{margin:0;color:var(--muted,#486076);font-size:10px;font-weight:800;letter-spacing:.14em}#deskLibraryDialog h2{margin:0;font:800 clamp(20px,5vw,28px)/1.25 system-ui,sans-serif;color:var(--ink,#142e48)}
+#deskLibraryDialog button,#deskLibraryDialog input{font:inherit;min-height:44px;color:inherit}#deskLibraryDialog button{border:1px solid var(--line,#899aab);background:var(--card,#edf1f5);border-radius:8px;cursor:pointer;padding:5px 9px;box-shadow:none;transform:none}#deskLibraryDialog :is(button,input,a):focus-visible{outline:2px solid var(--lime,#b51f36);outline-offset:2px}#deskLibraryClose{width:44px;flex:none;font-size:24px!important}
+#deskLibraryQuery{display:block;width:100%;margin-top:9px;padding:8px 12px;border:1px solid var(--line,#899aab);border-radius:8px;background:var(--bg,#f4f7fa)}#deskLibraryDialog .dl-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}#deskLibraryDialog .dl-filters button{padding-inline:2px;font-weight:700}#deskLibraryDialog .dl-filters button[aria-pressed=true]{border:2px solid var(--lime,#b51f36);box-shadow:inset 0 -2px var(--lime,#b51f36)}#deskLibraryStatus{margin:8px 0 0;color:var(--muted,#486076);font-size:12px}
+#deskLibraryResults{list-style:none;margin:0;padding:8px 14px;overflow:auto;overscroll-behavior:contain;min-height:0;flex:1}#deskLibraryResults li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:8px;border-bottom:1px solid var(--line,#899aab);padding:5px 0}#deskLibraryResults li a{display:flex;flex-direction:column;justify-content:center;min-height:52px;padding:5px 2px;color:var(--ink,#142e48);text-decoration:none;overflow-wrap:anywhere}#deskLibraryResults li a:hover strong{text-decoration:underline}#deskLibraryResults li small{font-size:12px;color:var(--muted,#486076)}#deskLibraryResults button{align-self:center;white-space:nowrap;font-size:12px;min-width:66px}#deskLibraryResults button[aria-pressed=true]{border-color:var(--lime,#b51f36);font-weight:800}
+#deskLibraryDialog .dl-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--line,#899aab);flex:none}#deskLibraryDialog .dl-foot a{display:flex;align-items:center;min-height:44px;text-decoration:underline;color:var(--ink,#142e48)}#deskLibraryDialog .dl-foot small{color:var(--muted,#486076);font-size:11px}
+@media(max-width:540px){#deskLibraryDialog .dl-head{padding:10px 12px 8px}#deskLibraryResults{padding-inline:10px}#deskLibraryDialog .dl-foot{padding:5px 10px}}
 </style>
 <header id="siteHeader">
  <nav class="site-nav" aria-label="メインナビゲーション">
@@ -253,7 +268,7 @@ html[data-theme]:not([data-fixed-theme]) #siteHeader .site-mark{background:var(-
     </ul>
    </details>
   </div>
-  <button type="button" id="themeButton" hidden><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.25" stroke="currentColor"/><path d="M8 1.75a6.25 6.25 0 0 0 0 12.5Z" fill="currentColor"/></svg>テーマ変更</button>
+  <div class="desk-nav-tools"><a id="deskLibraryOpen" href="/catalog">探す</a><button type="button" id="themeButton" hidden><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.25" stroke="currentColor"/><path d="M8 1.75a6.25 6.25 0 0 0 0 12.5Z" fill="currentColor"/></svg>テーマ変更</button></div>
  </nav>
 <dialog id="deskThemeDialog" aria-labelledby="deskThemeTitle" aria-describedby="deskThemeHelp">
 <div class="desk-theme-body">
@@ -271,6 +286,14 @@ html[data-theme]:not([data-fixed-theme]) #siteHeader .site-mark{background:var(-
 </div>
 <div class="desk-theme-footer"><p id="deskThemeStatus" role="status" aria-live="polite"></p><div><button type="button" id="deskThemeCancel">キャンセル</button><button type="button" id="deskThemeApply">このテーマを適用</button></div></div>
 </dialog>
+
+<dialog id="deskLibraryDialog" aria-labelledby="deskLibraryTitle">
+<div class="dl-head"><div class="dl-title"><div><p class="dl-kicker">MENTOR DESK / QUICK LAUNCH</p><h2 id="deskLibraryTitle">マイ体験ライブラリ</h2></div><button type="button" id="deskLibraryClose" aria-label="ライブラリを閉じる">×</button></div>
+<input id="deskLibraryQuery" type="search" aria-label="ライブラリ内を検索" placeholder="車、夜景、パズル…" autocomplete="off">
+<div class="dl-filters" role="group" aria-label="表示範囲"><button type="button" data-library-scope="all" aria-pressed="true">すべて</button><button type="button" data-library-scope="favorites" aria-pressed="false">お気に入り</button><button type="button" data-library-scope="recent" aria-pressed="false">最近</button></div><p id="deskLibraryStatus" role="status"></p></div>
+<ul id="deskLibraryResults"></ul><div class="dl-foot"><a href="/catalog">体験一覧へ</a><small>記録はこの端末のみ</small></div>
+</dialog>
+<script id="deskLibraryData" type="application/json"><!-- DESK_LIBRARY_DATA --></script>
 </header>
 <script>
 (()=>{
@@ -344,5 +367,51 @@ document.addEventListener('keydown',event=>{
 document.addEventListener('click',event=>{
  for(const menu of menus){if(menu.open&&!menu.contains(event.target))menu.open=false;}
 });
+})();
+</script>
+
+<script id="deskLibraryClient">
+(()=>{
+ const $=id=>document.getElementById(id),trigger=$('deskLibraryOpen'),dialog=$('deskLibraryDialog'),query=$('deskLibraryQuery'),list=$('deskLibraryResults'),status=$('deskLibraryStatus');
+ const normalize=s=>s.normalize('NFKC').toLocaleLowerCase('ja').trim();
+ const cleanPath=s=>s.replace(/\/index\.html$/,'/').replace(/\.html$/,'').replace(/\/+$/,'')||'/';
+ const catalog=new Map(),aliases=new Map();
+ try{for(const [path,title,words] of JSON.parse($('deskLibraryData').textContent)){
+  if(typeof path!=='string'||!/^\/[a-z0-9/-]+$/.test(path)||path.startsWith('//')||typeof title!=='string'||typeof words!=='string')continue;
+  catalog.set(path,{title,words:normalize(words),description:words.startsWith(title+' ')?words.slice(title.length+1).split('。')[0]+'。':title});aliases.set(cleanPath(path),path);
+ }}catch{return}
+ if(!catalog.size)return;
+ const recentKey='mentor-desk-launch-recent-v1',favoriteKey='mentor-desk-library-favorites-v1',memory=new Map(),volatile=new Set();
+ const clean=(value,limit)=>Array.isArray(value)?[...new Set(value.filter(p=>catalog.has(p)))].slice(0,limit):[];
+ function read(key,limit){if(volatile.has(key))return memory.get(key)||[];try{let value=[];const raw=localStorage.getItem(key);try{value=JSON.parse(raw||'[]')}catch{}const result=clean(value,limit);memory.set(key,result);return result}catch{return memory.get(key)||[]}}
+ function save(key,value,limit){const result=clean(value,limit);memory.set(key,result);try{localStorage.setItem(key,JSON.stringify(result));volatile.delete(key)}catch{volatile.add(key)}return result}
+ function publish(paths){document.dispatchEvent(new CustomEvent('desk-library-recent',{detail:paths.slice(0,4)}))}
+ function visit(path){if(!catalog.has(path))return;const history=read(recentKey,12),next=[path,...history.filter(p=>p!==path)].slice(0,12);if(next.join('|')!==history.join('|'))save(recentKey,next,12);publish(next)}
+ function canonical(href){try{const url=new URL(href,location.href);return url.origin===location.origin?aliases.get(cleanPath(url.pathname)):undefined}catch{return undefined}}
+ const tabs=[...dialog.querySelectorAll('[data-library-scope]')];let scope='all';
+ function render(focusPath){
+  const favorites=read(favoriteKey,catalog.size),recent=read(recentKey,12),words=normalize(query.value).split(/\s+/).filter(Boolean);
+  const paths=(scope==='favorites'?favorites:scope==='recent'?recent:[...catalog.keys()]).filter(p=>words.every(word=>catalog.get(p).words.includes(word)));
+  for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.libraryScope===scope));
+  status.textContent=paths.length?paths.length+'件 / 全'+catalog.size+'体験':words.length?'該当する体験がありません。':scope==='favorites'?'☆ 保存を押すとここに並びます。':scope==='recent'?'体験を開くとここに並びます。':'該当する体験がありません。';
+  let restore;list.replaceChildren(...paths.map(path=>{
+   const item=catalog.get(path),row=document.createElement('li'),link=document.createElement('a'),title=document.createElement('strong'),desc=document.createElement('small'),pin=document.createElement('button');
+   link.href=path;title.textContent=item.title;desc.textContent=item.description;link.append(title,desc);
+   const pinned=favorites.includes(path);pin.type='button';pin.textContent=pinned?'★ 保存済':'☆ 保存';pin.setAttribute('aria-label',item.title+(pinned?'のお気に入りを解除':'をお気に入りに追加'));pin.setAttribute('aria-pressed',String(pinned));
+   pin.addEventListener('click',()=>{const current=read(favoriteKey,catalog.size);save(favoriteKey,current.includes(path)?current.filter(p=>p!==path):[path,...current],catalog.size);render(path)});
+   if(path===focusPath)restore=pin;row.append(link,pin);return row;
+  }));if(focusPath)(restore||query).focus();
+ }
+ document.addEventListener('click',event=>{if(event.defaultPrevented||event.button>0)return;const link=event.target.closest?.('a[href]');if(!link)return;const href=link.getAttribute('href');if(!href||href.startsWith('#'))return;const path=canonical(href);if(path)visit(path)});
+ const own=canonical(location.href);if(own)visit(own);
+ window.addEventListener('pageshow',event=>{if(event.persisted&&own)visit(own);else publish(read(recentKey,12));if(dialog.open)render()});
+ window.addEventListener('storage',event=>{if(event.key===recentKey||event.key===favoriteKey||event.key===null){publish(read(recentKey,12));if(dialog.open)render()}});
+ if(typeof dialog.showModal!=='function')return;
+ function open(){if(dialog.open||document.querySelector('dialog[open]'))return false;for(const menu of document.querySelectorAll('#siteHeader .site-menu'))menu.open=false;query.value='';scope=read(favoriteKey,catalog.size).length?'favorites':'all';render();dialog.showModal();query.focus();return true}
+ trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','deskLibraryDialog');
+ trigger.addEventListener('click',event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button>0)return;if(open())event.preventDefault()});
+ $('deskLibraryClose').addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>trigger.focus());query.addEventListener('input',()=>render());
+ for(const tab of tabs)tab.addEventListener('click',()=>{scope=tab.dataset.libraryScope;render()});
+ document.addEventListener('keydown',event=>{if(event.defaultPrevented||event.repeat||!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||event.key.toLowerCase()!=='k'||!trigger.getClientRects().length)return;if(open())event.preventDefault()});
 })();
 </script>
