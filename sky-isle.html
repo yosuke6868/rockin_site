@@ -17,9 +17,11 @@
       <div class="isle-time"><span>TIME</span> <strong id="isle-time">0:00</strong></div>
     </div>
     <div class="isle-toolbar" aria-label="ゲーム設定">
+      <button id="isle-map" type="button" aria-label="島の地図を開く" aria-expanded="false">地図</button>
       <button id="isle-sound" type="button" aria-pressed="false" aria-label="音を鳴らす" title="サウンド">音</button>
       <button id="isle-pause" type="button" aria-label="一時停止" title="一時停止">Ⅱ</button>
     </div>
+    <div id="isle-waypoint" class="isle-waypoint" hidden></div>
     <div id="isle-note" class="isle-note" role="status" aria-live="polite"></div>
     <div class="isle-touch">
       <div id="isle-stick" class="isle-stick" aria-label="移動スティック"><span></span></div>
@@ -28,6 +30,11 @@
         <button id="isle-jump" type="button" aria-label="ジャンプ">ジャンプ</button>
       </div>
     </div>
+    <section id="isle-atlas" class="isle-atlas" hidden aria-labelledby="isle-atlas-title">
+      <header class="isle-atlas-header"><div><p>ISLAND FIELD MAP</p><h2 id="isle-atlas-title">島の探検地図</h2></div><button id="isle-map-close" type="button">冒険に戻る</button></header>
+      <div class="isle-atlas-layout"><div class="isle-map-card"><svg id="isle-map-svg" viewBox="0 0 420 320" role="img" aria-label="島を上から見た地図。現在地、地形、かけら、灯台を表示。行き先は隣の一覧でも選べます。"></svg><p>上が北（−Z）。地形の色が明るいほど高い。数字はかけらの位置、点は現在地。</p><p id="isle-map-position"></p></div>
+      <div class="isle-atlas-missions"><h3>探検ルート</h3><p id="isle-map-progress"></p><div id="isle-map-targets" role="group" aria-label="行き先を選ぶ"></div><button id="isle-map-clear" type="button">行き先を解除</button><p id="isle-map-selection" role="status"></p><small>行き先を選ぶと、ゲーム画面に方角と水平距離を表示。自動移動はしません。地図を開いている間は時間も停止します。</small></div></div>
+    </section>
     <div id="isle-overlay" class="isle-overlay">
       <div class="isle-ticket">
         <p id="isle-kicker" class="isle-kicker">MENTOR DESK <span>✦</span> POCKET ADVENTURE</p>
