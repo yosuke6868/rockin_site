@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BEST_KEY, CURRENTS, DIRECTIONS, STAGES, neighbor, pointsNeeded, readBests, saveBest, shortestHome, startRun, step } from '../crab-maze.mjs';
+import { BEST_KEY, DIRECTIONS, STAGES, neighbor, pointsNeeded, readBests, saveBest, shortestHome, startRun, step } from '../crab-maze.mjs';
+import { search } from './helpers/crab-search.mjs';
 
 const play = (stage, moves, from = startRun(stage)) =>
   moves.reduce((run, direction) => step(stage, run, direction), from);
@@ -8,74 +9,66 @@ const abyss = STAGES.find(stage => stage.slug === 'abyss');
 const route = [...'lurrrrddllllulluurrrlrruullllllddllddddrrd']
   .map(key => ({ u: 'up', r: 'right', d: 'down', l: 'left' })[key]);
 
-function search(stage, initial = startRun(stage), {
-  canPush = true, canWarp = true, skipWarp = '', canUseCurrent = true, noReturnTo, excludeGoalMask,
-} = {}) {
-  const stateKey = run => [run.at, run.rock, run.mask].join('/');
-  const blockedKey = noReturnTo && stateKey(noReturnTo);
-  const start = { run: initial, ways: 1 };
-  const queue = [start];
-  const seen = new Map([[stateKey(initial), start]]);
-  let best = -1;
-  let distance = Infinity;
-  let shortestScore = -1;
-  let shortestRoutes = 0;
-  for (let i = 0; i < queue.length; i++) {
-    const { run: here, ways } = queue[i];
-    if (here.status === 'clear' && here.mask !== excludeGoalMask) {
-      best = Math.max(best, here.score);
-      const steps = initial.left - here.left;
-      if (steps < distance) {
-        distance = steps;
-        shortestScore = -1;
-        shortestRoutes = 0;
-      }
-      if (steps === distance) {
-        shortestScore = Math.max(shortestScore, here.score);
-        shortestRoutes += ways;
-      }
-    }
-    for (const direction of Object.keys(DIRECTIONS)) {
-      const next = step(stage, here, direction);
-      if (here === next || (!canPush && next.pushed) || (!canWarp && next.via >= 0)
-        || (next.via >= 0 && stage.tiles[next.via] === skipWarp)
-        || (!canUseCurrent && CURRENTS[stage.tiles[next.at]])) continue;
-      const key = stateKey(next);
-      if (key === blockedKey) continue;
-      const previous = seen.get(key);
-      if (previous) {
-        if (previous.run.left === next.left) previous.ways += ways;
-        continue;
-      }
-      const state = { run: next, ways };
-      seen.set(key, state);
-      queue.push(state);
-    }
-  }
-  return { best, distance, shortestScore, shortestRoutes };
-}
+// Legacy figures are from before PR #128. The last two rows cover its new maps.
+const stageCases = [
+  { id: 'sunny-inlet', target: 10, budget: 28, best: 18, warpPairs: 0, expert: false, minMoves: 22, shortestRoutes: 4 },
+  { id: 'coral-channel', target: 17, budget: 28, best: 21, warpPairs: 1, expert: false, minMoves: 24, shortestRoutes: 8 },
+  { id: 'moon-reef', target: 23, budget: 22, best: 24, warpPairs: 2, expert: false, minMoves: 20, shortestRoutes: 1 },
+  { id: 'abyss-crossroads', target: 49, budget: 42, best: 49, warpPairs: 3, expert: true, minMoves: 42, shortestRoutes: 2 },
+  { id: 'tidal-switchback', target: 39, budget: 36, best: 39, warpPairs: 3, expert: true, minMoves: 36, shortestRoutes: 16 },
+  { id: 'rock-vault', target: 42, budget: 36, best: 42, warpPairs: 3, expert: true, minMoves: 36, shortestRoutes: 6 },
+];
 
-test('all maps have paired warps, a reachable goal and a real energy tradeoff; regular stages keep their budgets', () => {
-  assert.deepEqual(STAGES.map(stage => stage.warps.filter(to => to >= 0).length), [0, 2, 4, 6]);
-  assert.deepEqual(STAGES.map(stage => stage.maximum), [18, 21, 24, 49]);
-  assert.deepEqual(STAGES.map(stage => stage.target), [10, 17, 23, 49]);
-  assert.deepEqual(STAGES.map(stage => stage.budget), [28, 28, 22, 42]);
-  for (const stage of STAGES) {
+test('the expedition contains the six expected maps in order', () => {
+  assert.deepEqual(STAGES.map(stage => stage.id), stageCases.map(expected => expected.id));
+});
+
+for (const expected of stageCases) {
+  test(`${expected.id}: board, score gate, budget and difficulty`, () => {
+    const stage = STAGES.find(entry => entry.id === expected.id);
+    assert.ok(stage, 'stage exists');
+    assert.equal(stage.target, expected.target);
+    assert.equal(stage.budget, expected.budget);
+    assert.equal(Boolean(stage.expert), expected.expert);
+    assert.equal(stage.maximum, expected.best);
     assert.ok(stage.rows.every(row => row.length === stage.width));
     assert.equal(stage.tiles.filter(tile => tile === 'S').length, 1);
     assert.equal(stage.tiles.filter(tile => tile === 'G').length, 1);
-    stage.warps.forEach((to, from) => {
-      if (to >= 0) assert.equal(stage.warps[to], from);
-    });
+
+    const warpTiles = stage.tiles.flatMap((tile, at) => /^[abc]$/.test(tile) ? [at] : []);
+    assert.equal(warpTiles.length, 2 * expected.warpPairs);
+    assert.equal(stage.warps.filter(to => to >= 0).length, warpTiles.length);
+    for (const from of warpTiles) {
+      const to = stage.warps[from];
+      assert.notEqual(to, from);
+      assert.equal(stage.tiles[to], stage.tiles[from]);
+      assert.equal(stage.warps[to], from);
+    }
+
     const result = search(stage);
+    assert.equal(result.best, expected.best);
+    assert.equal(result.distance, expected.minMoves);
+    assert.equal(result.shortestRoutes, expected.shortestRoutes);
+
     const withoutGate = search({ ...stage, target: 0 });
     assert.equal(shortestHome(stage, startRun(stage)), withoutGate.distance);
     assert.ok(withoutGate.shortestScore < stage.target);
     assert.ok(result.distance > withoutGate.distance);
-    if (!stage.expert) assert.ok(result.distance < stage.budget);
-    assert.equal(stage.maximum, result.best);
-    assert.ok(result.best < stage.shells.reduce((sum, shell) => sum + shell.value, 0));
+
+    const totalEnergy = stage.shells.reduce((sum, shell) => sum + shell.value, 0);
+    // The vault is the exception: reaching its target takes every shell.
+    if (stage.id === 'rock-vault') assert.equal(result.best, totalEnergy);
+    else assert.ok(result.best < totalEnergy);
+  });
+}
+
+test('both new expert stages need warps, and the rock vault also needs a push', () => {
+  const switchback = STAGES.find(stage => stage.id === 'tidal-switchback');
+  const vault = STAGES.find(stage => stage.id === 'rock-vault');
+  for (const stage of [switchback, vault]) {
+    assert.equal(search(stage, startRun(stage), { canWarp: false }).best, -1);
   }
+  assert.equal(search(vault, startRun(vault), { canPush: false }).best, -1);
 });
 
 test('rocks and edges do not use moves, a picked up shell cannot score again', () => {
