@@ -65,7 +65,7 @@ export function createDraw(random = Math.random) {
 
 const formatNumber = number => String(number).padStart(2, '0');
 
-export function mountRoulette(doc, { draw = createDraw(), reducedMotion = () => false } = {}) {
+export function mountRoulette(doc, { draw = createDraw(), reducedMotion = () => false, canDraw = () => true, onResult = () => {} } = {}) {
   const get = id => doc.getElementById('chaos-' + id);
   const button = get('spin');
   const wheel = get('wheel');
@@ -75,7 +75,7 @@ export function mountRoulette(doc, { draw = createDraw(), reducedMotion = () => 
   let count = 0;
 
   button.addEventListener('click', async () => {
-    if (drawing) return;
+    if (drawing || !canDraw()) return;
     drawing = true;
     button.setAttribute('aria-disabled', 'true');
     button.textContent = '抽選中…';
@@ -107,10 +107,132 @@ export function mountRoulette(doc, { draw = createDraw(), reducedMotion = () => 
     button.textContent = 'もう一度回す';
     button.removeAttribute('aria-disabled');
     drawing = false;
+    onResult(entry);
   });
   button.disabled = false;
 }
 
+
+export function newParty(names, rounds, seconds) {
+  const players = names.map(name => name.trim()).filter(Boolean);
+  if (players.length < 2 || players.length > 6 || players.some(name => name.length > 20) || new Set(players).size !== players.length) throw new Error('異なる名前を2〜6人分、各20文字以内で入力してください。');
+  if (![1,2,3,4].includes(rounds) || ![15,30,60].includes(seconds)) throw new Error('回数と回答時間を選び直してください。');
+  return { players, rounds, seconds, scores:players.map(() => 0), log:[], phase:'ready', deadline:0, entry:null };
+}
+export function partyPlayer(match) { return match.log.length % match.players.length; }
+export function partyDraw(match, entry, now) {
+  if (match.phase !== 'ready') return match;
+  return {...match, phase:'answer', entry, deadline:now + match.seconds * 1000};
+}
+export function partyJudge(match) {
+  return match.phase === 'answer' ? {...match, phase:'judge'} : match;
+}
+export function partyRemaining(match, now) {
+  return Math.max(0, Math.min(match.seconds, Math.ceil((match.deadline - now) / 1000)));
+}
+export function partyScore(match, points) {
+  if (match.phase !== 'judge' || ![0,1,2,3].includes(points)) return match;
+  const player = partyPlayer(match), scores = [...match.scores];
+  scores[player] += points;
+  const log = [...match.log, {player, points, title:match.entry.title}];
+  return {...match, scores, log, entry:null, deadline:0, phase:log.length === match.players.length * match.rounds ? 'finished' : 'ready'};
+}
+export function partyWinners(match) {
+  const top = Math.max(...match.scores);
+  return match.players.filter((_,i) => match.scores[i] === top);
+}
+export function mountParty(doc, {now=Date.now, every=setInterval, cancel=clearInterval, storage=null}={}) {
+  const get = id => doc.getElementById('party-' + id);
+  const spin = doc.getElementById('chaos-spin');
+  let match = null, timer = null;
+  const stopTimer = () => { if (timer !== null) cancel(timer); timer = null; };
+  const spinning = () => spin.getAttribute('aria-disabled') === 'true';
+  const set = (id, value) => { get(id).textContent = value; };
+  function lastResult() {
+    try {
+      const value = storage?.getItem('chaos-party-last-v1');
+      get('last').hidden = !value;
+      if (value) set('last', '前回の対戦：' + value.slice(0,160));
+    } catch { get('last').hidden = true; }
+  }
+  function render() {
+    get('setup').hidden = !!match;
+    get('match').hidden = !match;
+    get('answer').hidden = !match || match.phase === 'ready';
+    if (!match) { spin.disabled = false; return; }
+    const {players,log,scores,rounds,phase} = match;
+    const total = players.length * rounds, current = partyPlayer(match);
+    const player = players[current], finished = phase === 'finished';
+    spin.disabled = phase !== 'ready';
+    const summary = finished ? '優勝：' + partyWinners(match).join('・') + ' ／ ' + Math.max(...scores) + '点' :
+      'ROUND ' + (Math.floor(log.length / players.length) + 1) + ' / ' + rounds + ' ｜ ' + player + 'の番';
+    set('status', summary + ' ｜ ' + log.length + '/' + total + ' 採点済み');
+    get('progress').max = total; get('progress').value = log.length;
+    get('board').replaceChildren(...players.map((name,i) => {
+      const li=doc.createElement('li'), title=doc.createElement('span'), score=doc.createElement('strong'), detail=doc.createElement('small');
+      title.textContent=name; score.textContent=String(scores[i]); detail.textContent=log.filter(turn=>turn.player===i).length+'/'+rounds+' 回';
+      if (!finished && i===current) li.setAttribute('aria-current','true');
+      li.append(title,score,detail); return li;
+    }));
+    get('log').replaceChildren(...log.slice().reverse().map(turn => {
+      const li=doc.createElement('li'); li.textContent=players[turn.player]+'：'+turn.title+' ／ '+turn.points+'点'; return li;
+    }));
+    set('answer-title', finished ? '対戦終了' : phase==='judge' ? '審査タイム' : '回答タイム');
+    set('answer-status', finished ? summary : player+'の回答を'+(phase==='judge'?'採点してください。':'考えよう！'));
+    get('clock').hidden=phase!=='answer'; get('finish').hidden=phase!=='answer';
+    get('judge').hidden=phase!=='judge'; get('replay').hidden=!finished;
+  }
+  function tick() {
+    if (!match || match.phase !== 'answer') return;
+    const left=partyRemaining(match,now());
+    set('time',String(left)); get('timebar').max=match.seconds; get('timebar').value=left;
+    if (left===0) { stopTimer(); match=partyJudge(match); render(); }
+  }
+  function start(next) {
+    stopTimer(); match=next; set('error',''); render();
+    spin.focus();
+  }
+  get('setup').addEventListener('submit', event => {
+    event.preventDefault();
+    if (spinning()) { set('error','抽選が終わってから開始してください。'); return; }
+    try { start(newParty(get('names').value.split(/\r?\n/),Number(get('rounds').value),Number(get('seconds').value))); }
+    catch(error) { set('error',error.message); }
+  });
+  get('stop').addEventListener('click', () => {
+    if (spinning()) return;
+    stopTimer(); match=null; render(); lastResult(); get('start').focus();
+  });
+  get('finish').addEventListener('click', () => {
+    if (match?.phase !== 'answer') return;
+    stopTimer(); match=partyJudge(match); render(); doc.querySelector('[data-party-score="0"]').focus();
+  });
+  for (const button of doc.querySelectorAll('[data-party-score]')) button.addEventListener('click', () => {
+    if (match?.phase !== 'judge') return;
+    const next=partyScore(match,Number(button.dataset.partyScore));
+    if (next===match) return;
+    match=next; render();
+    if (match.phase==='finished') {
+      try { storage?.setItem('chaos-party-last-v1',partyWinners(match).join('・')+' ／ '+Math.max(...match.scores)+'点'); } catch {}
+      get('replay').focus();
+    } else spin.focus();
+  });
+  get('replay').addEventListener('click', () => {
+    if (match?.phase==='finished') start(newParty(match.players,match.rounds,match.seconds));
+  });
+  lastResult();
+  return {
+    canDraw: () => !match || match.phase==='ready',
+    onResult: entry => {
+      if (match?.phase!=='ready') return;
+      match=partyDraw(match,entry,now()); render(); tick();
+      if (match.phase==='answer') timer=every(tick,200);
+    },
+  };
+}
+
 if (typeof document !== 'undefined') {
-  mountRoulette(document, { reducedMotion: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
+  let storage=null;
+  try { storage=window.localStorage; } catch {}
+  const party=mountParty(document,{storage});
+  mountRoulette(document, { ...party, reducedMotion: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
 }
