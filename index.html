@@ -248,6 +248,42 @@ body{isolation:isolate;--home-motif-size:240px 90px}
  .mission .artwork{float:none;margin:0 auto 14px;max-width:150px}
 }
 @media(max-width:340px){.projects .project-shelf .projects-grid,.projects #animals .projects-grid,.projects #annex .projects-grid{grid-template-columns:1fr}}
+
+/* The home is a short launchpad, not a second full catalog. */
+.home-mast{padding-block:clamp(15px,3vw,33px) 9px}
+.home-mast .eyebrow{color:var(--lime);font-weight:750;margin-bottom:4px}
+.home-mast h1{font-size:clamp(1.5rem,4.4vw,3rem);white-space:normal;line-height:1.25;text-wrap:balance}
+.home-mast p:last-child{margin-top:5px;color:var(--muted);font-size:.9rem}
+.vehicle-section{padding-block:10px 14px}
+.home-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.home-section-head h2,.home-directory .home-section-head h2{margin:0;font-size:clamp(1.25rem,3.2vw,1.9rem);line-height:1.25}
+.home-section-head a{min-height:44px;display:inline-flex;align-items:center;color:var(--lime);font-size:.87rem;font-weight:700;text-underline-offset:4px}
+.vehicle-section .vehicle-cards{margin-block:8px 0}
+.home-city{padding-block:4px 15px}
+.home-city .shibuya-feature{margin-top:0;max-width:none;min-height:120px;grid-template-columns:minmax(84px,18%) 1fr;box-shadow:none}
+.home-city .shibuya-feature img{max-height:120px;width:100%;object-fit:contain}
+.home-city .shibuya-feature-title{font-size:clamp(23px,5vw,38px)}
+.home-directory{padding-block:3px 14px}
+.home-directory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:5px}
+.home-directory-link{display:grid;align-content:center;min-height:64px;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;text-decoration:none}
+.home-directory-link strong::after{content:" →";color:var(--lime)}
+.home-directory-link span{font-size:.81rem;color:var(--muted)}
+.home-directory-link:hover{border-color:var(--lime)}
+.home-about{margin-block:14px 24px;border-block:1px solid var(--line)}
+.home-about summary{padding:12px 2px;min-height:44px;cursor:pointer;font-weight:700}
+.home-about .home-motion{display:flex;justify-content:flex-end;padding-bottom:8px}
+.home-about .mission,.home-about .values{padding-block:clamp(16px,3vw,32px)}
+.home-about .mission .shell,.home-about .values{width:100%;padding-inline:clamp(6px,2vw,24px)}
+@media(max-width:600px){
+ .home-mast{padding-block:15px 6px}
+ .home-mast p:last-child{font-size:.8rem}
+ .vehicle-section .vehicle-card{min-height:67px}
+ .vehicle-section .vehicle-card-art svg{max-height:69px}
+ .home-city .shibuya-feature{min-height:98px}
+ .home-city .shibuya-feature img{max-height:92px}
+ .home-directory-grid{grid-template-columns:1fr}
+ .home-directory-link{min-height:56px}
+}
 </style>
 </head>
 <body>
@@ -256,113 +292,34 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <!-- SHARED_HEADER -->
 <div class="progress" aria-hidden="true"></div>
 <main id="main" tabindex="-1">
-<section class="intro" aria-labelledby="introTitle">
-<div class="shell intro-grid">
-<div class="intro-copy">
-<p class="eyebrow">A SMALL LAB FOR BIG CURIOSITY</p>
-<h1 id="introTitle"><span>遊び心から、</span><span>次の<em>可能性</em>を。</span></h1>
-
-<p class="intro-text">走る、飛ぶ、眺める、考える。<br>今日はどの世界に入ってみよう？</p>
-<div class="hero-actions"><a class="cta" href="#vehicles">体験を選ぶ</a><a class="text-link" href="#philosophy">ラボについて</a></div>
-</div>
-<div class="launch-feature"><div class="launch-feature-top"><span>FEATURED EXPERIENCE</span><span>01 / CITY</span></div><a class="shibuya-feature" href="/shibuya/walk" aria-labelledby="shibuyaFeatureTitle shibuyaFeatureLabel shibuyaFeatureAction">
+<section class="home-mast shell" aria-labelledby="introTitle">
+<p class="eyebrow">MENTOR DESK / PLAY LAB</p>
+<h1 id="introTitle">遊び心から、次の可能性を。</h1>
+<p>運転する、街を歩く。その先に、小さな実験がある。</p>
+</section>
+<section class="vehicle-section shell" id="vehicles" aria-labelledby="vehicles-title">
+<div class="home-section-head"><h2 id="vehicles-title">車・電車・飛行機</h2><a href="/simulators">運転席一覧 →</a></div>
+<!-- VEHICLE_CARDS -->
+</section>
+<section class="home-city shell" aria-label="渋谷さんぽ">
+<a class="shibuya-feature" href="/shibuya/walk" aria-labelledby="shibuyaFeatureTitle shibuyaFeatureLabel shibuyaFeatureAction">
  <img src="/shibuya/walk-icon.png" alt="" width="192" height="192">
  <span class="shibuya-feature-copy">
   <span class="shibuya-feature-label" id="shibuyaFeatureLabel">一人称モード</span>
   <strong class="shibuya-feature-title" id="shibuyaFeatureTitle">渋谷さんぽ</strong>
   <span class="shibuya-feature-action" id="shibuyaFeatureAction">渋谷を歩く</span>
  </span>
-</a><p class="launch-feature-note">交差点から裏路地まで。東京の街を、自分の視点で歩いてみる。</p></div>
-</div>
-<div class="shell hero-bottom"><nav class="launch-jumps" aria-label="体験ジャンル"><a href="#vehicles"><span>01</span>乗り物</a><a href="#animals"><span>02</span>観察</a><a href="#small-plays"><span>03</span>暇つぶし</a><a href="#annex"><span>04</span>別館</a></nav><button class="motion-toggle" id="motionToggle" type="button" aria-pressed="false">動きを止める</button></div>
+</a>
+</section>
+<section class="home-directory shell" id="projects" aria-labelledby="projectsTitle">
+<div class="home-section-head" id="experiences"><h2 id="projectsTitle">体験を探す</h2><a href="/catalog">すべての体験 →</a></div>
+<div class="home-directory-grid"><!-- EXPERIENCE_HOME_LINKS --></div>
 </section>
 <section class="launch-tools shell" aria-label="体験を探す"><div class="launch-search" id="launchSearch" hidden><label for="launchQuery">体験を検索</label><div class="launch-search-row"><input id="launchQuery" type="search" placeholder="渋谷、車、パズル…" autocomplete="off"><button type="button" id="launchClear">クリア</button></div><p id="launchSearchStatus" role="status"></p><ul id="launchResults" hidden></ul></div><div class="launch-recent" id="launchRecent" hidden><h2>最近開いた体験</h2><ul id="launchRecentList"></ul></div></section>
-<section class="vehicle-section shell" id="vehicles" aria-labelledby="vehicles-title">
-<p class="vehicle-kicker">SIMULATORS</p>
-<h2 id="vehicles-title">車・電車・飛行機</h2>
-<!-- VEHICLE_CARDS -->
-<a class="vehicle-secondary" href="/simulators/others">その他のシミュレータ</a>
-<a class="vehicle-secondary" href="/aobane/">青羽電鉄 — 路線案内・運行指令</a>
-</section>
-<section class="projects" id="projects" tabindex="-1" aria-labelledby="projectsTitle"><div class="shell"><div class="section-kicker"><span class="eyebrow">EXPLORE THE LAB</span><span>体験カタログ</span></div><div class="section-top"><h2 id="projectsTitle">次の世界を見つける。</h2><p>観察、ゲーム、別館。好きな体験を選んで、すぐに遊べる。</p></div>
-<div class="project-shelf" id="experiences" tabindex="-1" role="group" aria-label="体験">
-<section class="project-shelf" id="animals" aria-labelledby="animals-title">
-<div class="shelf-heading"><h3 id="animals-title">観察</h3><p>魚、動物、人間、星空。世界を眺める。</p></div>
-<div class="projects-grid">
-<a class="project reveal" href="/aquarium"><div class="project-heading"><span class="project-tag">育てる</span><h4>さかなの海</h4></div><div class="project-visual project-visual--preview"><img src="/home-media/aquarium.webp" width="480" height="300" loading="lazy" decoding="async" alt="色とりどりの魚が泳ぐ水槽の実プレイ画面。"></div><div class="project-info"><p>魚をつくり、未知の海を探索。みんなの大水槽と、自分だけの小さな海を育てよう。</p><span class="project-action">水族館に入る</span></div></a>
-<a class="project reveal" href="/nereid/"><div class="project-heading"><span class="project-tag">深海探索</span><h4>深海観測所 NEREID</h4></div><div class="project-visual project-visual--landscape"><svg viewBox="0 0 480 280" aria-hidden="true"><rect width="480" height="280" rx="12" fill="#082537"/><path d="M0 245Q120 170 240 245T480 245V280H0" fill="#153c50"/><path d="M260 130L460 70V210Z" fill="#85e5dd" opacity=".18"/><rect x="90" y="100" width="180" height="80" rx="40" fill="#b5d2da"/><circle cx="210" cy="140" r="30" fill="#17465d" stroke="#7de4db" stroke-width="6"/><path d="M115 180v20h130v-20" fill="none" stroke="#8aafb9" stroke-width="8"/><g fill="#7de4db"><circle cx="350" cy="45" r="3"/><circle cx="410" cy="220" r="4"/><circle cx="50" cy="70" r="2"/></g></svg></div><div class="project-info"><p>探査艇を操り、6つの深度帯から架空の生物を観測。図鑑と航海日誌を育てよう。</p><span class="project-action">研究所へ入る</span></div></a>
-<a class="project reveal" href="/savanna"><div class="project-heading"><span class="project-tag">動物</span><h4>サバンナ</h4></div><div class="project-visual project-visual--landscape"><svg viewBox="0 0 480 280" aria-hidden="true"><rect width="480" height="280" fill="#e1b86e"/><circle cx="367" cy="72" r="42" fill="#fff0b3"/><path d="M0 178Q90 133 220 190T480 158V280H0" fill="#aa8051"/><path d="M0 224Q180 195 350 232T480 202V280H0" fill="#6c7441"/><path d="M110 210V112m0 18L70 95m40 35 50-39" stroke="#483a2e" stroke-width="10"/><path d="M36 96Q52 54 110 66Q155 41 190 97Z" fill="#475a39"/><g fill="#735537"><ellipse cx="288" cy="190" rx="32" ry="15"/><path d="M305 186l7-59 12-4 1 67m-58 8-3 39m19-39v39m19-39 3 39m10-39 7 39" stroke="#735537" stroke-width="6" stroke-linecap="round"/><ellipse cx="321" cy="126" rx="14" ry="8"/></g><path d="M390 218l22-12 16 4 13 12-15 5h-30Z" fill="#4a4237"/></svg></div><div class="project-info"><p>草原で動物たちが行き交う様子を眺める。</p><span class="project-action">サバンナへ</span></div></a>
-<a class="project reveal" href="/stars"><div class="project-heading"><span class="project-tag">天体</span><h4>星空観測室</h4></div><div class="project-visual project-visual--landscape"><svg viewBox="0 0 480 280" aria-hidden="true"><rect width="480" height="280" fill="#081528"/><circle cx="240" cy="140" r="115" fill="#152a43" stroke="#7398bc"/><circle cx="240" cy="140" r="76" fill="none" stroke="#45627d"/><path d="M145 88L220 78L292 184Z" stroke="#82b6ff" fill="none" stroke-width="2"/><g fill="#ffebbe"><circle cx="145" cy="88" r="5"/><circle cx="220" cy="78" r="4"/><circle cx="292" cy="184" r="5"/><circle cx="310" cy="90" r="3"/><circle cx="182" cy="198" r="3"/><circle cx="247" cy="134" r="3"/></g></svg></div><div class="project-info"><p>季節と時刻を変え、全天星図で恒星を探して観測ノートを育てよう。</p><span class="project-action">夜空を観測する</span></div></a>
-<a class="project reveal" href="/shibuya"><div class="project-heading"><span class="project-tag">人間</span><h4>渋谷スクランブル</h4></div><div class="project-visual project-visual--landscape"><svg viewBox="0 0 480 280" aria-hidden="true"><rect width="480" height="280" fill="#182936"/><g fill="#364f61"><rect x="10" y="0" width="155" height="79"/><rect x="310" y="0" width="170" height="79"/><rect x="0" y="198" width="165" height="82"/><rect x="315" y="198" width="165" height="82"/></g><g fill="#a5c0c5"><path d="M178 0h11v79h-11zm24 0h11v79h-11zm24 0h11v79h-11zm24 0h11v79h-11zm24 0h11v79h-11zm24 0h11v79h-11zM178 200h11v80h-11zm24 0h11v80h-11zm24 0h11v80h-11zm24 0h11v80h-11zm24 0h11v80h-11zm24 0h11v80h-11zM0 100h165v10H0zm0 24h165v10H0zm0 24h165v10H0zm0 24h165v10H0zm315-72h165v10H315zm0 24h165v10H315zm0 24h165v10H315zm0 24h165v10H315z"/><path d="M179 91l118 97m-5-97L180 188" stroke="#a5c0c5" stroke-width="9" stroke-dasharray="12 8"/></g><g fill="#eeae70"><circle cx="195" cy="119" r="5"/><circle cx="229" cy="155" r="5"/><circle cx="280" cy="108" r="5"/><circle cx="297" cy="176" r="5"/><circle cx="114" cy="136" r="5"/><circle cx="352" cy="170" r="5"/></g></svg></div><div class="project-info"><p>街を俯瞰し、車や人の流れを観察する。</p><span class="project-action">交差点を見る</span></div></a>
-</div>
-</section>
-</div>
-<section class="project-shelf" id="small-plays" tabindex="-1" aria-labelledby="small-plays-title">
-<div class="shelf-heading"><h3 id="small-plays-title">暇つぶしコーナー</h3><p>ちょっとした空き時間に。</p></div>
-<div class="projects-grid projects-grid--leisure">
-<a class="project reveal" href="/sky-isle"><div class="project-heading"><span class="project-tag">3Dアクション</span><h4>星のしずく島</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true">
-<defs><linearGradient id="skyIsleCard" x2="0" y2="100%"><stop stop-color="#7bccf0"/><stop offset="1" stop-color="#c4f1eb"/></linearGradient></defs>
-<rect x="28" y="32" width="424" height="216" rx="18" fill="url(#skyIsleCard)"/>
-<path d="M38 176l115-19 171 9 117 25v45H38z" fill="#67cbd6"/>
-<path d="M69 185l91-22m110 45l104-17m-291 38l51-10m269-2l17-3" stroke="#a4e4e5" stroke-width="3" stroke-linecap="round"/>
-<path d="M99 174l35-28 101-17 93 21 48 30-34 21-128 29-58-17z" fill="#a97459"/>
-<path d="M99 170l35-28 101-17 93 21 48 30-34 17-128 21-58-17z" fill="#9bd167"/>
-<path d="M145 172l33-28 76-10 47 12-5 16-91 16z" fill="#79ac5b"/>
-<path d="M247 130l12-32h27l7 41-28 8z" fill="#fae8b3"/>
-<path d="M249 101l20-26 22 27-24 8z" fill="#bd6762"/>
-<path d="M271 107l13-36 9 4-16 35 35 12-3 10-35-16-13 36-9-5 14-34-36-13 4-9z" fill="#fff4c8"/>
-<path d="M125 163l20-47 20 47-18 10zm173 11l17-40 18 38-17 9z" fill="#498f67"/>
-<path d="M206 188l18-13 36 7 10 12-33 10z" fill="#e8d28b"/>
-<path d="M222 133l6 14 13 5-13 5-6 16-6-16-13-5 13-5zM352 100l5 13 12 4-12 5-5 12-5-12-12-5 12-4z" fill="#fff3a2" stroke="#cf9946" stroke-width="2"/>
-<g fill="#f0fff8"><ellipse cx="108" cy="94" rx="27" ry="8"/><ellipse cx="111" cy="86" rx="15" ry="10"/><ellipse cx="373" cy="82" rx="26" ry="8"/><ellipse cx="366" cy="75" rx="14" ry="10"/></g>
-</svg></div><div class="project-info"><p>風車の丘も、海の向こうも。走って跳んで、星を集める箱庭3Dアクション。</p><span class="project-action">島を冒険する</span></div></a>
-<a class="project reveal" href="/chaos-roulette"><div class="project-heading"><span class="project-tag">無茶ぶり</span><h4>きちがいルーレット</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true">
-<rect x="28" y="32" width="424" height="216" rx="18" fill="#211731"/>
-<circle cx="240" cy="142" r="88" fill="#ffcc64" stroke="#eadcf9" stroke-width="7"/>
-<path d="M240 142v-84a84 84 0 0 1 84 84Z" fill="#f5919f"/>
-<path d="M240 142h84a84 84 0 0 1-84 84Z" fill="#c6acff"/>
-<path d="M240 142v84a84 84 0 0 1-84-84Z" fill="#75ded0"/>
-<circle cx="240" cy="142" r="31" fill="#211731" stroke="#eadcf9" stroke-width="3"/>
-<path d="M226 41h28l-14 24Z" fill="#fff2d2"/>
-<text x="240" y="151" text-anchor="middle" fill="#ffcc64" font-size="26" font-weight="900" font-family="monospace">!?</text>
-<path d="M107 120v34m-17-17h34m240-24v34m-17-17h34" stroke="#f5919f" stroke-width="3"/>
-</svg></div><div class="project-info"><p>炊飯器の辞任会見から無茶ぶり大喜利まで。全24本、回してからのお楽しみ。</p><span class="project-action">ルーレットを回す</span></div></a>
-<a class="project reveal" href="/phase-lock"><div class="project-heading"><span class="project-tag">極悪パズル</span><h4>位相封鎖</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true">
-<rect x="28" y="32" width="424" height="216" rx="18" fill="#11181e"/>
-<defs><pattern id="phaseCardGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0h24" fill="none" stroke="#415563" stroke-width="2"/></pattern></defs>
-<g fill="#202e38"><rect x="49" y="55" width="168" height="168" rx="4"/><rect x="263" y="55" width="168" height="168" rx="4"/></g>
-<g fill="url(#phaseCardGrid)"><rect x="49" y="55" width="168" height="168"/><rect x="263" y="55" width="168" height="168"/></g>
-<path d="M61 187h48v-48h48v-48h24m238 96h-48v-48h-48v-48h-24" fill="none" stroke="#8dadba" stroke-dasharray="4 7" stroke-width="3"/>
-<circle cx="109" cy="163" r="18" fill="#77ebde"/><path d="m371 142 21 21-21 21-21-21z" fill="#ffcb83"/>
-<g fill="none" stroke-width="2"><rect x="169" y="79" width="24" height="24" stroke="#77ebde"/><rect x="287" y="79" width="24" height="24" stroke="#ffcb83"/></g>
-<g fill="#fff" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700"><text x="181" y="97">4</text><text x="299" y="97">4</text></g>
-<path d="M232 139h16m-8-8v16" stroke="#e9f2f5" stroke-width="2"/>
-</svg></div><div class="project-info"><p>左右反転で動く2機を、順番にペアのマスへ。最終区画は79手制限。最短ルートからの余裕はわずか2手。</p><span class="project-action">封鎖に挑む</span></div></a>
-<a class="project reveal" href="/game"><div class="project-heading"><span class="project-tag">遊ぶ</span><h4>探索ドローン</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true"><defs><pattern id="mapGrid" width="40" height="40" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="34" height="34" rx="3" fill="none" stroke="var(--line)"/></pattern></defs><rect x="80" y="20" width="320" height="240" fill="url(#mapGrid)"/><path d="M140 200h80v-80h80V80h40" fill="none" stroke="var(--lime)" stroke-width="2" stroke-dasharray="5 7"/><path d="m339 63 11 16-11 16-11-16z" fill="var(--accent)"/><rect x="120" y="180" width="40" height="40" rx="5" fill="#082c50" stroke="#fff" stroke-width="2"/><g fill="none" stroke="#fff" stroke-width="2"><circle cx="133" cy="193" r="4"/><circle cx="147" cy="193" r="4"/><circle cx="133" cy="207" r="4"/><circle cx="147" cy="207" r="4"/><path d="m133 193 14 14m0-14-14 14"/></g><path d="m219 65 11 15h-22zM299 185l11 15h-22z" fill="var(--accent)" opacity=".6"/></svg></div><div class="project-info"><p>未知の区画で、鍵とデータを集めて帰還。限られたバッテリーで挑む、5区画の探索ゲーム。</p><span class="project-action">探索をはじめる</span></div></a>
-<a class="project reveal" href="/crab"><div class="project-heading"><span class="project-tag">遊ぶ</span><h4>カニさんの潮だまり迷路</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true">
-<rect x="37" y="28" width="406" height="224" rx="20" fill="#174b5d"/>
-<path d="M72 165h62V84h98v95h109v-65h64" fill="none" stroke="#eacb94" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M75 165h59V84h98v95h109v-65h63" fill="none" stroke="#fff1be" stroke-width="2" stroke-dasharray="5 8"/>
-<path d="m174 185 13-28 32-4 13 17-10 25-34 9zm83-61 12-33 38-8 18 16-8 24-35 12zm107 91 15-39 28-2 21 24-12 20-30 8z" fill="#477e84" stroke="#7aada9" stroke-width="2"/>
-<circle cx="341" cy="145" r="17" fill="#764e8e" stroke="#f9d9ff" stroke-width="2"/><path d="m335 151 6-13 6 13m-10-4h8" fill="none" stroke="#fff7e2" stroke-width="2" stroke-linejoin="round"/>
-<path d="M209 92c-10-9 0-20 8-17 4-8 14-8 18 0 8-3 18 8 8 17l-12 7h-10Z" fill="#ffad77" stroke="#93463a" stroke-width="2"/><path d="m221 79 4 15m8-18-4 18" stroke="#fff1cf" stroke-width="2" stroke-linecap="round"/>
-<g transform="translate(98 108) scale(1.65)"><ellipse cx="24" cy="43" rx="19" ry="5" fill="#744e39" opacity=".3"/><path d="m15 30-7 7m9-4-4 7m20-10 7 7m-9-4 4 7" stroke="#9f322a" stroke-width="3" stroke-linecap="round"/><path d="M9 24C0 22 1 14 6 11l2 5 5-3c5 3 3 10-4 11Zm30 0c9-2 8-10 3-13l-2 5-5-3c-5 3-3 10 4 11Z" fill="#ff8968" stroke="#94352a" stroke-width="1.5"/><ellipse cx="24" cy="29" rx="15" ry="10" fill="#ef6754" stroke="#94352a" stroke-width="1.5"/><path d="m17 23 1-7m13 7-1-7" stroke="#94352a" stroke-width="3"/><circle cx="18" cy="15" r="4" fill="#fff1d4"/><circle cx="30" cy="15" r="4" fill="#fff1d4"/><circle cx="19" cy="15" r="1.6" fill="#492e2d"/><circle cx="31" cy="15" r="1.6" fill="#492e2d"/><path d="M21 30q3 4 6 0" fill="none" stroke="#672627" stroke-width="1.5" stroke-linecap="round"/></g>
-</svg></div><div class="project-info"><p>全部見えている迷路で、貝を集めて巣穴へ。ワープと押せる岩を使って、潮が満ちる前に自己ベストを狙おう。</p><span class="project-action">潮だまりで遊ぶ</span></div></a>
-<a class="project reveal" href="/lab"><div class="project-heading"><span class="project-tag">試す</span><h4>反射神経ラボ</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true"><circle cx="225" cy="150" r="88" fill="var(--surface)" stroke="var(--line)" stroke-width="8"/><path d="M225 62a88 88 0 0 1 88 88" fill="none" stroke="var(--lime)" stroke-width="8" stroke-linecap="round"/><path d="M207 32h36m-18 0v25m67 21 17-17" fill="none" stroke="var(--muted)" stroke-width="8" stroke-linecap="round"/><path d="M225 91v59l39 24" fill="none" stroke="var(--lime)" stroke-width="6" stroke-linecap="round"/><circle cx="225" cy="150" r="7" fill="var(--lime)"/><path d="m350 105-25 39h24l-12 38 41-51h-27l18-26z" fill="var(--accent)"/><circle cx="225" cy="214" r="3" fill="var(--muted)"/><circle cx="161" cy="150" r="3" fill="var(--muted)"/></svg></div><div class="project-info"><p>早押し・色判別・記憶力・視覚探索。4種目の測定と履歴で、自分の記録を更新しよう。</p><span class="project-action">ラボで試す</span></div></a>
-<a class="project reveal" href="/travel"><div class="project-heading"><span class="project-tag">出かける</span><h4>旅先ルーレット</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true"><path d="m80 70 105-27 110 26 105-26v170l-105 27-110-26-105 26z" fill="var(--surface)" stroke="var(--line)" stroke-width="3"/><path d="M185 43v171M295 69v171" stroke="var(--line)" stroke-width="3"/><path d="M122 195q38-104 102-55t127-46" fill="none" stroke="var(--lime)" stroke-width="4" stroke-dasharray="6 8"/><circle cx="122" cy="195" r="8" fill="var(--lime)"/><path d="M351 64a29 29 0 0 1 29 29c0 21-29 49-29 49s-29-28-29-49a29 29 0 0 1 29-29z" fill="var(--lime)"/><circle cx="351" cy="93" r="10" fill="var(--surface)"/><path d="m220 93 16-24 7 27 29 13-5 8-28-5-19 20-8-4 11-23-24-9 2-7z" fill="var(--accent)"/></svg></div><div class="project-info"><p>47都道府県から次の旅先を抽選。地域指定や訪問済みの除外も。</p><span class="project-action">旅先を決める</span></div></a>
-<a class="project reveal" href="/fortune"><div class="project-heading"><span class="project-tag">占う</span><h4>天佑紳助</h4></div><div class="project-visual"><svg viewBox="0 0 480 280" aria-hidden="true"><circle cx="240" cy="140" r="100" fill="none" stroke="var(--line)" stroke-width="2"/><path d="M214 85V35m26 50V20m26 65V42" stroke="var(--accent)" stroke-width="10"/><path d="m180 90 60-20 60 20v124l-60 24-60-24z" fill="var(--surface)" stroke="var(--lime)" stroke-width="3"/><path d="m180 90 60 20 60-20m-60 20v128" fill="none" stroke="var(--line)" stroke-width="3"/><text x="192" y="174" fill="var(--lime)" font-size="32" font-family="serif">運</text><path d="m343 74 6-15 6 15 15 6-15 6-6 15-6-15-15-6zm-219 99 5-12 5 12 12 5-12 5-5 12-5-12-12-5z" fill="var(--accent)"/></svg></div><div class="project-info"><p>今日の運勢と、ちょっと前向きになれるひと言。ラッキーカラーも日替わりで。</p><span class="project-action">今日の運勢を見る</span></div></a>
-</div>
-</section>
-<section class="project-shelf" id="annex" tabindex="-1" aria-labelledby="annex-title">
-<div class="shelf-heading"><h3 id="annex-title">別館</h3></div>
-<div class="projects-grid">
-<a class="project reveal" href="/cutie"><div class="project-heading"><span class="project-tag">推す</span><h4>きゅーすとファンルーム</h4></div><div class="project-visual project-visual--photo"><span class="photo-fallback" aria-hidden="true">CUTIE STREET</span><img src="https://asobisystem.com/wp-content/uploads/2026/02/1YY7554_s-1024x683.jpg" width="1024" height="683" alt="カラフルな衣装でステージに並ぶCUTIE STREETのメンバー" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div><div class="project-info"><p>メンバー紹介とお気に入りの曲。ピンクのファンルームで、きゅーすとをもっと好きになる。</p><span class="photo-credit">写真：ASOBISYSTEM 公式ニュース</span><span class="project-action">ファンルームを開く</span></div></a>
-<a class="project reveal" href="/religion/"><div class="project-heading"><span class="project-tag">創作</span><h4>月白の祈り舎</h4></div><div class="project-visual project-visual--photo"><span class="photo-fallback" aria-hidden="true">月影堂</span><img src="/religion/images/hall-800.webp" width="800" height="450" alt="月明かりに照らされた月影堂" loading="lazy" decoding="async"></div><div class="project-info"><p>架空の宗教団体の公報、境内図、行事暦、祭祀の写真集をめぐる。</p><span class="project-action">祈り舎を開く</span></div></a>
-</div>
-</section>
-</div></section>
-<div class="marquee" aria-hidden="true"><div class="marquee-track"><span>STAY CURIOUS <b>✳</b> MAKE SOMETHING <b>✳</b> ENJOY THE PROCESS <b>✳</b> KEEP GROWING <b>✳</b></span><span>STAY CURIOUS <b>✳</b> MAKE SOMETHING <b>✳</b> ENJOY THE PROCESS <b>✳</b> KEEP GROWING <b>✳</b></span></div></div>
-<section class="mission" id="philosophy" aria-labelledby="missionTitle"><div class="shell">
+<details class="home-about shell" id="philosophy">
+<summary>Mentor Deskについて</summary>
+<div class="home-motion"><button class="motion-toggle" id="motionToggle" type="button" aria-pressed="false">動きを止める</button></div>
+<section class="mission" aria-labelledby="missionTitle"><div class="shell">
 <div class="section-kicker reveal"><span class="eyebrow">OUR PHILOSOPHY</span><span>私たちの理念</span></div>
 <div class="mission-grid"><h2 class="reveal" id="missionTitle">大きな正解より、<br><span class="underline">小さな「やってみた」。</span></h2><div class="mission-copy reveal"><figure class="artwork" aria-label="小さなアイデアが広がっていく様子を表した、テーマで変わる立体イラスト">
 <svg viewBox="0 0 600 600" role="img" aria-labelledby="artTitle"><title id="artTitle">好奇心のかたち</title>
@@ -390,6 +347,7 @@ body{isolation:isolate;--home-motif-size:240px 90px}
 <article class="value-row reveal"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M30 5 52 18v25L30 55 8 43V18Z M8 18l22 13 22-13M30 31v24"/><path d="M30 5v26" stroke-dasharray="3 4"/></g></svg><h3>小さく作って、育てる。</h3><p>最初から完璧でなくていい。<br>使って気づいたことを、次の改善につなげよう。</p></article>
 <article class="value-row reveal"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="22" cy="30" r="17"/><circle cx="38" cy="30" r="17"/><path d="M24 30h12m-6-6v12"/></g></svg><h3>成果も、失敗も共有する。</h3><p>できたことだけでなく、迷った道も残す。<br>ひとつの発見を、誰かの次の一歩にしよう。</p></article>
 </section>
+</details>
 </main>
 <footer class="footer"><div class="shell"><span>Mentor Desk — 個人の実験ラボ</span><span>つくる。試す。育てる。</span><a href="#main">ページの先頭へ</a><!-- SITE_VERSION --></div></footer>
 <script>
@@ -405,21 +363,22 @@ body{isolation:isolate;--home-motif-size:240px 90px}
  function update(){frame=0;const distance=document.documentElement.scrollHeight-innerHeight;root.style.setProperty('--read',distance>0?Math.min(1,Math.max(0,scrollY/distance)):0);if(!paused&&!reduced.matches)art.style.setProperty('--drift',Math.min(scrollY*.08,40)+'px')}
  function motion(){const off=paused||reduced.matches;root.dataset.motion=off?'off':'on';button.textContent=off?'動きを再開':'動きを止める';button.setAttribute('aria-pressed',String(off));if(off){targets.forEach(t=>t.classList.remove('waiting'));art.style.removeProperty('--drift')}update()}
  if(observer&&!paused&&!reduced.matches){root.classList.add('motion-on');targets.forEach(t=>{t.classList.add('waiting');observer.observe(t)})}
+ const about=document.getElementById('philosophy');
+ function openAbout(){if(location.hash==='#values')about.open=true}
+ addEventListener('hashchange',openAbout);openAbout();
  button.onclick=()=>{paused=!paused;try{localStorage.setItem('mentor-desk-motion',paused?'off':'on')}catch{}motion()};
  reduced.addEventListener('change',motion);
  addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(update)},{passive:true});addEventListener('resize',update);motion();
 })();
 </script>
 
+<script id="experienceIndex" type="application/json"><!-- EXPERIENCE_SEARCH_DATA --></script>
 <script>
 (()=>{
  const search=document.getElementById('launchSearch'),query=document.getElementById('launchQuery'),results=document.getElementById('launchResults'),status=document.getElementById('launchSearchStatus'),recent=document.getElementById('launchRecent'),recentList=document.getElementById('launchRecentList');
  const key='mentor-desk-launch-recent-v1',normalize=s=>s.normalize('NFKC').toLocaleLowerCase('ja').trim(),catalog=new Map();
- const aliases={'/bayshore':'車 ドライブ 首都高 湾岸線','/train':'電車 鉄道','/flight':'飛行機 航空 夜景','/shibuya/walk':'一人称 散歩 渋谷','/aquarium':'魚 水槽 水族館 観察','/savanna':'動物 観察 草原','/stars':'星座 天体 星空 プラネタリウム 観察','/shibuya':'交差点 人間 観察','/sky-isle':'3D 箱庭 アクション ジャンプ 星 ゲーム','/chaos-roulette':'ルーレット きちがい キチガイ 大喜利 無茶ぶり お題','/phase-lock':'難しい パズル ゲーム','/game':'ドローン ゲーム','/crab':'カニ 迷路 パズル ゲーム','/lab':'反射神経 ゲーム 視覚探索 トレーニング 早押し 記憶力','/travel':'旅行 都道府県','/fortune':'占い 運勢','/cutie':'アイドル きゅーすと','/nereid/':'深海 探索 潜水','/aobane/':'鉄道 電車 架空','/religion/':'架空 宗教','/simulators/others':'その他 シミュレータ'};
- for(const link of document.querySelectorAll('.shibuya-feature,.vehicle-card,.vehicle-secondary,.projects .project')){
-  const href=link.getAttribute('href'),title=(link.querySelector('h4,.vehicle-card-copy strong,.shibuya-feature-title')||link).textContent.trim();
-  if(href&&title&&!catalog.has(href))catalog.set(href,{title,words:normalize(title+' '+link.textContent+' '+(aliases[href]||''))});
- }
+ const data=JSON.parse(document.getElementById('experienceIndex').textContent);
+ for(const [href,title,words] of data)catalog.set(href,{title,words:normalize(words)});
  function list(el,paths){el.replaceChildren(...paths.map(path=>{const item=catalog.get(path),li=document.createElement('li'),a=document.createElement('a');a.href=path;a.textContent=item.title;li.append(a);return li}))}
  function find(){const words=normalize(query.value).split(/\s+/).filter(Boolean);if(!words.length){results.hidden=true;status.textContent='';results.replaceChildren();return}const hits=[...catalog].filter(([,item])=>words.every(w=>item.words.includes(w))).map(([path])=>path);list(results,hits);results.hidden=!hits.length;status.textContent=hits.length?hits.length+'件の体験が見つかりました。':'見つかりませんでした。別のキーワードで検索してください。'}
  let history=[];try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(data))history=[...new Set(data.filter(p=>catalog.has(p)))].slice(0,4)}catch{}
