@@ -37,7 +37,7 @@
       </div>
       <label class="pl-swipe"><input type="checkbox" id="phase-swipe" aria-describedby="phase-swipe-help"> 盤面スワイプ操作</label>
       <p class="pl-swipe-help" id="phase-swipe-help">ONで上下左右に1手ずつ移動。ONの間、盤面上ではページをスクロールできません。</p>
-      <div class="pl-plan-row"><label><input type="checkbox" id="phase-plan"> 作戦モード（確定前に確認）</label><button type="button" id="phase-commit" hidden>この手を確定</button></div>
+      <div class="pl-plan-row"><label><input type="checkbox" id="phase-plan" aria-describedby="phase-plan-help"> 作戦モード（最大12手の試走）</label><span id="phase-plan-count" hidden></span></div>
       <p class="pl-preview" id="phase-preview" hidden role="status"></p>
       <div class="pl-boards" id="phase-boards" tabindex="0" role="region" aria-label="双子の盤面。矢印キーで操作できます">
         <section class="pl-bay" aria-labelledby="phase-a">
@@ -63,6 +63,13 @@
         </div>
         <button type="button" class="pl-pulse" id="phase-pulse" data-action="4"><span aria-hidden="true">±</span> パルス<small id="phase-pulse-stock" hidden></small></button>
       </div>
+      <section class="pl-planner" id="phase-planner" aria-labelledby="phase-planner-title" hidden>
+        <header><div><p class="pl-kicker">TACTICAL SIMULATION</p><h3 id="phase-planner-title">作戦シミュレーション</h3></div><strong id="phase-plan-result"></strong></header>
+        <p id="phase-plan-help">方向ボタン・キー・スワイプで試走を追加。点線は最終到達位置です。未確定の作戦は手数を消費せず、解除や区画変更で破棄されます。</p>
+        <div class="pl-plan-metrics"><div><span>予定リンク</span><strong id="phase-plan-links"></strong></div><div><span>予定残り手数</span><strong id="phase-plan-left"></strong></div><div><span>予定位相</span><strong id="phase-plan-phase"></strong></div></div>
+        <ol class="pl-plan-steps" id="phase-plan-steps" aria-label="試走の手順"></ol>
+        <div class="pl-plan-actions"><button type="button" id="phase-plan-drop">末尾1手を削除</button><button type="button" id="phase-plan-clear">試走を破棄</button><button type="button" id="phase-commit">まとめて確定</button></div>
+      </section>
       <div class="pl-tools">
         <button type="button" id="phase-undo">1手戻す</button>
         <button type="button" id="phase-reset">やり直す</button>
@@ -93,7 +100,7 @@
           <li>ゲートは表示が合う位相のときだけ入れる。1手ごとに <strong>＋ と −</strong> が反転。パルスなら移動せずに反転できる。特異点封鎖区では全区画で1回だけ。</li>
         </ol>
         <p><kbd>矢印</kbd> / <kbd>WASD</kbd> 移動　<kbd>Space</kbd> パルス　<kbd>Z</kbd> 戻す</p>
-        <p>途中の手順と自己ベストはこの端末に保存。時間制限はなし。</p>
+        <p>確定済みの手順と自己ベストはこの端末に保存。試走は保存されません。時間制限はなし。</p>
       </details>
     </aside>
   </div>

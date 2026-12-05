@@ -1,4 +1,4 @@
-import {STAGES, STORAGE_KEY, move, outcome, restore, bindBoardSwipe} from './phase-lock.mjs';
+import {STAGES, STORAGE_KEY, move, outcome, restore, bindBoardSwipe, PLAN_LIMIT, projectPlan} from './phase-lock.mjs';
 
 const byId = suffix => document.getElementById('phase-' + suffix);
 const picker = byId('stages');
@@ -26,7 +26,7 @@ let moves;
 let history;
 let cells;
 let linkLights;
-let review=null, proposed=null;
+let review=null, queue=[];
 const arrows=['↑','→','↓','←','±'], names=['上','右','下','左','パルス'];
 const clearSwipe=bindBoardSwipe(byId('boards'),byId('swipe'),requestAction);
 
@@ -71,7 +71,11 @@ function drawBoards() {
 function render(note) {
   const reviewing=review!==null;
   const run=reviewing?history[review]:state();
-  const projected=!reviewing&&proposed!==null?move(stage,run,proposed):null;
+  const planning=!reviewing&&byId('plan').checked&&outcome(stage,run)==='playing';
+  const forecast=planning?projectPlan(stage,run,queue):null;
+  const projected=forecast&&queue.length?forecast.end:null;
+  const inputRun=projected??run;
+  play.toggleAttribute('data-planning',planning);
   const result=outcome(stage,run);
   const left = stage.budget - run.turns;
   const gate = run.phase === 0 ? '+' : '-';
@@ -118,21 +122,42 @@ function render(note) {
   const pulse = byId('pulse');
   const pulseStock = byId('pulse-stock');
   pulse.hidden = !stage.phased;
-  pulseStock.hidden = run.pulsesLeft === undefined;
-  pulseStock.textContent = pulseStock.hidden ? '' : '残り ' + run.pulsesLeft + ' 回';
-  pulse.toggleAttribute('data-exhausted', run.pulsesLeft === 0);
-  for(const button of controlButtons){button.disabled=reviewing||result!=='playing';button.toggleAttribute('data-proposed',!reviewing&&Number(button.dataset.action)===proposed);}
-  pulse.disabled ||= run.pulsesLeft === 0;
-  byId('undo').disabled=reviewing||!run.turns;
-  byId('reset').disabled=reviewing||!run.turns;
+
+  pulseStock.hidden = inputRun.pulsesLeft === undefined;
+  pulseStock.textContent = pulseStock.hidden ? '' : (planning?'予定残り ':'残り ') + inputRun.pulsesLeft + ' 回';
+  pulse.toggleAttribute('data-exhausted', inputRun.pulsesLeft === 0);
+  for(const button of controlButtons){
+    button.disabled=reviewing||outcome(stage,inputRun)!=='playing'||(planning&&queue.length>=PLAN_LIMIT);
+    button.toggleAttribute('data-proposed',planning&&queue.length>0&&Number(button.dataset.action)===queue.at(-1));
+  }
+  pulse.disabled ||= inputRun.pulsesLeft === 0;
+  byId('undo').disabled=reviewing||!run.turns||queue.length>0;
+  byId('reset').disabled=reviewing||!run.turns||queue.length>0;
   byId('next').hidden=reviewing||result!=='clear'||stage===STAGES.at(-1);
   byId('plan').disabled=reviewing||result!=='playing';
-  byId('commit').hidden=reviewing||!byId('plan').checked;
-  byId('commit').disabled=!projected||projected===run;
+  byId('planner').hidden=!planning;
+  byId('plan-count').hidden=!planning;
+  byId('plan-count').textContent=queue.length+'/'+PLAN_LIMIT+' 手';
+  byId('commit').disabled=!projected;
+  byId('commit').textContent=queue.length?queue.length+'手をまとめて確定':'まとめて確定';
+  byId('plan-drop').disabled=byId('plan-clear').disabled=!projected;
   const preview=byId('preview');
-  preview.hidden=reviewing||!byId('plan').checked;
-  preview.textContent=!projected?'方向を選ぶと移動先を点線で表示します。':projected===run?names[proposed]+'：進めません（手数消費なし）':names[proposed]+'：A '+(run.a===projected.a?'停止':'移動')+' / B '+(run.b===projected.b?'停止':'移動')+' · '+(stage.phased?'次の位相 '+(projected.phase?'−':'＋')+' · ':'')+(projected.link>run.link?'リンク成立！':'リンク '+projected.link+'/'+stage.links)+' · 残り '+(stage.budget-projected.turns)+'手';
-  const slider=byId('history');slider.max=state().turns;slider.value=run.turns;slider.disabled=!state().turns;
+  preview.hidden=!planning;
+  preview.textContent=projected?'点線：'+queue.length+'手先の位置。実線・ゲート・残り手数は現在の状態です。':'方向を選ぶと最大12手先まで試走できます。';
+  byId('plan-links').textContent=inputRun.link+'/'+stage.links;
+  byId('plan-left').textContent=stage.budget-inputRun.turns;
+  byId('plan-phase').textContent=stage.phased?(inputRun.phase?'−':'＋'):'—';
+  const plannedOutcome=outcome(stage,inputRun);
+  byId('plan-result').textContent=plannedOutcome==='clear'?'解除予定':plannedOutcome==='out'?'手数切れ予定':queue.length>=PLAN_LIMIT?'上限に到達':'未確定';
+  const position=p=> (Math.floor(p/stage.width)+1)+','+(p%stage.width+1);
+  byId('plan-steps').replaceChildren(...(forecast?.snapshots??[]).map((s,i)=>{
+    const li=document.createElement('li'), mark=document.createElement('strong'), detail=document.createElement('span');
+    const previous=i?forecast.snapshots[i-1]:run;
+    mark.textContent=(i+1)+' '+arrows[queue[i]];
+    detail.textContent=names[queue[i]]+' · A '+position(s.a)+' / B '+position(s.b)+(stage.phased?' · '+(s.phase?'−':'＋'):'')+(s.link>previous.link?' · L'+s.link+'成立':'');
+    li.toggleAttribute('data-link',s.link>previous.link);li.append(mark,detail);return li;
+  }));
+  const slider=byId('history');slider.max=state().turns;slider.value=run.turns;slider.disabled=!state().turns||queue.length>0;
   byId('review-label').textContent=reviewing?'回想 '+run.turns+'/'+state().turns+'手':'現在 '+run.turns+'手';
   byId('history-end').textContent=state().turns+'手';
   byId('live').hidden=byId('branch').hidden=!reviewing;
@@ -152,7 +177,7 @@ function render(note) {
 }
 
 function selectStage(spec) {
-  clearSwipe();review=null;proposed=null;
+  clearSwipe();review=null;queue=[];
   stage = spec;
   ({history, moves} = restore(stage, archive.stages[stage.id].moves));
   const url = new URL(location.href);
@@ -169,12 +194,17 @@ function selectStage(spec) {
 
 function requestAction(dir){
   if(review!==null||outcome(stage,state())!=='playing')return;
-  if(byId('plan').checked){proposed=dir;render();return}
+  if(byId('plan').checked){
+    if(queue.length>=PLAN_LIMIT){render('試走は最大'+PLAN_LIMIT+'手です。');return}
+    const candidate=[...queue,dir];
+    if(!projectPlan(stage,state(),candidate)){render('この手は試走に追加できません。現在の作戦は保持しました。');return}
+    queue=candidate;render();return;
+  }
   playAction(dir);
 }
 function playAction(dir){
   if(review!==null)return;
-  proposed=null;clearSwipe();
+  queue=[];clearSwipe();
   const previous = state();
   if (outcome(stage, previous) !== 'playing') return;
   const next = move(stage, previous, dir);
@@ -198,7 +228,7 @@ function playAction(dir){
 function undo() {
   clearSwipe();
   if(review!==null||history.length<=1)return;
-  proposed=null;
+  if(queue.length)return;
   history.pop();
   moves = moves.slice(0, -1);
   persist();
@@ -212,24 +242,41 @@ for (const spec of STAGES) {
   const name = document.createElement('strong');
   name.textContent = spec.name;
   button.append(name, document.createElement('small'));
-  button.addEventListener('click', () => selectStage(spec));
+  button.addEventListener('click', () => {if(spec===stage)return;if(queue.length&&!window.confirm('未確定の試走を破棄して区画を変更しますか？'))return;selectStage(spec)});
   stageButtons.push(button);
   picker.append(button);
 }
 for(const button of controlButtons)button.addEventListener('click',()=>requestAction(Number(button.dataset.action)));
-byId('plan').addEventListener('change',()=>{proposed=null;render()});
-byId('commit').addEventListener('click',()=>{if(proposed!==null&&move(stage,state(),proposed)!==state())playAction(proposed)});
+byId('plan').addEventListener('change',()=>{queue=[];clearSwipe();render()});
+byId('plan-drop').addEventListener('click',()=>{queue=queue.slice(0,-1);render('試走の末尾を削除しました。')});
+byId('plan-clear').addEventListener('click',()=>{queue=[];render('試走を破棄しました。')});
+byId('commit').addEventListener('click',()=>{
+  if(review!==null||!byId('plan').checked||!queue.length)return;
+  const forecast=projectPlan(stage,state(),queue);
+  if(!forecast)return;
+  clearSwipe();
+  const count=queue.length;
+  history.push(...forecast.snapshots);
+  moves+=queue.join('');
+  queue=[];
+  if(outcome(stage,state())==='clear'){
+    const record=archive.stages[stage.id];
+    record.best=Math.min(record.best??Infinity,state().turns);
+  }
+  persist();render(count+'手を確定しました。');
+});
 byId('history').addEventListener('input',()=>{
- const i=Number(byId('history').value);if(!Number.isInteger(i)||i<0||i>state().turns)return;
- clearSwipe();proposed=null;review=i===state().turns?null:i;render();
+ const i=Number(byId('history').value);if(queue.length||!Number.isInteger(i)||i<0||i>state().turns)return;
+ clearSwipe();review=i===state().turns?null:i;render();
 });
 byId('live').addEventListener('click',()=>{review=null;render();byId('history').focus()});
 byId('branch').addEventListener('click',()=>{
  if(review===null||!window.confirm('この手から分岐しますか？ 以降の操作記録は消えます。自己ベストは残ります。'))return;
- history=history.slice(0,review+1);moves=moves.slice(0,review);review=null;proposed=null;persist();render('分岐しました。');byId('boards').focus();
+ history=history.slice(0,review+1);moves=moves.slice(0,review);review=null;queue=[];persist();render('分岐しました。');byId('boards').focus();
 });
 byId('undo').addEventListener('click', undo);
 byId('reset').addEventListener('click', () => {
+  if(queue.length)return;
   if (state().turns && !window.confirm('この区画を最初からやり直しますか？ 自己ベストは残ります。')) return;
   archive.stages[stage.id].moves = '';
   selectStage(stage);

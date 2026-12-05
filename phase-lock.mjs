@@ -145,3 +145,18 @@ export function bindBoardSwipe(board, toggle, onMove, root = window) {
   sync();
   return clear;
 }
+
+// Draft moves are simulated without changing the live run or its saved history.
+export const PLAN_LIMIT = 12;
+export function projectPlan(stage, run, actions) {
+  if (!Array.isArray(actions) || actions.length > PLAN_LIMIT) return null;
+  const snapshots = [];
+  let current = run;
+  for (const action of actions) {
+    const next = move(stage, current, action);
+    if (next === current) return null;
+    snapshots.push(next);
+    current = next;
+  }
+  return {snapshots, end:current};
+}
