@@ -37,3 +37,34 @@ html[data-sea=dusk]{--bg:#211e36;--surface:#342b49}html[data-sea=deep]{--bg:#060
 #aquariumApp .lens-note{margin:0;font-size:11px;line-height:1.5;color:#aac9cd}
 #aquariumApp.observation-watching .lens-deck{display:none!important}
 @media(max-width:700px){#aquariumApp .lens-deck{padding:12px;gap:9px}#aquariumApp .lens-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#aquariumApp .lens-magnification{grid-column:1/-1}#aquariumApp .lens-tools{flex-wrap:wrap}#aquariumApp .lens-tools button{padding:6px;font-size:11px}#aquariumApp .lens-readout>div{padding:8px}#aquariumApp .lens-readout strong{font-size:14px}#aquariumApp .lens-intro h2{font-size:18px}}
+
+/* Resident management desk: bounded cards, local filters, direct camera handoff. */
+#aquariumApp .resident-console{display:grid;gap:12px;min-width:0}
+#aquariumApp .resident-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#aquariumApp .resident-metrics>div{display:grid;gap:4px;padding:13px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(140deg,#153f4c,#0a2835);min-width:0}
+#aquariumApp .resident-metrics small{color:#b1d4d7;font-size:12px}
+#aquariumApp .resident-metrics strong{font-size:clamp(17px,3vw,26px);font-weight:700;color:#e4fff5;overflow-wrap:anywhere}
+#aquariumApp .resident-filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:9px;padding:12px;background:#0b2937;border:1px solid var(--line);border-radius:12px}
+#aquariumApp .resident-filters label{min-width:0;font-size:12px;gap:5px}
+#aquariumApp .resident-filters input,#aquariumApp .resident-filters select{font-size:16px;min-height:44px;padding:8px}
+#aquariumApp .resident-filter-status,#aquariumApp .resident-pages{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+#aquariumApp .resident-filter-status button,#aquariumApp .resident-pages button{min-height:44px;font-size:12px}
+#aquariumApp .resident-console .residents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+#aquariumApp .resident-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,#143a49,#0d2835);min-width:0}
+#aquariumApp .resident-detail{display:grid;grid-template-columns:clamp(56px,9vw,94px) minmax(0,1fr);align-items:center;gap:8px;text-align:left;background:transparent;border:0;padding:5px;min-width:0;min-height:70px}
+#aquariumApp .resident-thumb{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:8px;background:#092b3a}
+#aquariumApp .resident-copy{display:grid;gap:3px;min-width:0}
+#aquariumApp .resident-copy strong{font-size:15px;overflow-wrap:anywhere}
+#aquariumApp .resident-copy small{font-size:11px;color:#b5d6dc;overflow-wrap:anywhere}
+#aquariumApp .resident-growth{width:100%;height:5px;accent-color:#a9eedc}
+#aquariumApp .resident-follow{min-height:44px;padding:6px 9px;background:#174c50;border-color:#84c7b966;font-size:12px;color:#e3fff5}
+#aquariumApp .resident-empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:18px;border:1px dashed var(--line);border-radius:12px;margin:0}
+#aquariumApp .resident-pages{justify-content:center;gap:16px}
+@media(max-width:700px){
+ #aquariumApp .resident-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #aquariumApp .resident-metrics>div{padding:9px}
+ #aquariumApp .resident-filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px}
+ #aquariumApp .resident-search{grid-column:1/-1}
+ #aquariumApp .resident-filters label:last-child{grid-column:1/-1}
+ #aquariumApp .resident-console .residents{grid-template-columns:minmax(0,1fr)}
+}
