@@ -7,44 +7,50 @@
 <meta name="description" content="運転、観察、ゲーム、別館。Mentor Deskの体験を目的別に探す。">
 <style>
 *{box-sizing:border-box}body{margin:0;background:var(--bg,#e5eef1);color:var(--ink,#142e48);font:16px/1.6 system-ui,"Yu Gothic UI",sans-serif}a{color:inherit}
-.catalog{width:min(calc(100% - 2 * var(--desk-gutter,16px)),980px);margin:auto;padding:clamp(18px,4vw,44px) 0 18px}
+.catalog{width:min(calc(100% - 2 * var(--desk-gutter,16px)),1080px);margin:auto;padding:clamp(18px,4vw,44px) 0 40px}
 .catalog h1{margin:0;font-size:clamp(2rem,6vw,3.4rem);line-height:1.15}.catalog p{margin:4px 0 0;color:var(--muted,#486076)}.catalog [hidden]{display:none!important}
 .catalog-kicker{font-size:.75rem;font-weight:800;letter-spacing:.14em;color:var(--lime,#b51f36)!important}
-.catalog-search{margin-block:14px 8px}.catalog-search label{display:block;font-weight:700}.catalog-search input{width:min(100%,480px);min-height:44px;padding:8px 11px;font:inherit;color:var(--ink,#142e48);background:var(--surface,#fff);border:1px solid var(--line,#899aab);border-radius:8px}.catalog-search input:focus-visible,.catalog a:focus-visible{outline:2px solid var(--lime,#b51f36);outline-offset:2px}
-.catalog-jumps{display:flex;flex-wrap:wrap;gap:6px 12px;padding:4px 0 10px}.catalog-jumps a{display:grid;place-items:center;min-height:44px;padding-inline:12px;border:1px solid var(--line,#899aab);border-radius:20px;text-decoration:none;background:var(--surface,#fff);font-weight:650}.catalog-jumps a:hover{border-color:var(--lime,#b51f36)}
-.catalog-section{padding:20px 0 5px;border-top:1px solid var(--line,#899aab)}.catalog-section h2{margin:0;font-size:1.35rem}.catalog-section:target h2{color:var(--lime,#b51f36)}
-.catalog-section ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:12px 0 14px}
-.catalog-section li a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 8px;padding:9px 12px;min-height:62px;height:100%;background:var(--surface,#fff);border:1px solid var(--line,#899aab);border-radius:8px;text-decoration:none}.catalog-section li a:hover{border-color:var(--lime,#b51f36)}.catalog-section li a::after{content:"→";grid-area:1/2/3/3;color:var(--lime,#b51f36)}.catalog-section li span{font-size:.82rem;color:var(--muted,#486076);grid-column:1}
+.catalog-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch;margin-bottom:18px}.catalog-intro,.catalog-pick{padding:clamp(14px,3vw,24px);border:1px solid var(--line,#899aab);border-radius:16px;background:var(--surface,#fff)}.catalog-intro{display:grid;align-content:center;gap:5px}.catalog-pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card,#edf1f5)}.catalog-pick .catalog-kicker,.catalog-pick p{grid-column:1/-1}.catalog-pick a{font-size:1.15rem;font-weight:800;overflow-wrap:anywhere}.catalog-pick button{min-height:44px;white-space:nowrap}
+.catalog-search{margin-block:0 10px;padding:12px;border:1px solid var(--line,#899aab);border-radius:12px;background:var(--surface,#fff)}.catalog-search label{display:block;font-weight:700}.catalog-search input{width:100%;min-height:44px;padding:8px 11px;font:inherit;color:var(--ink,#142e48);background:var(--bg,#e5eef1);border:1px solid var(--line,#899aab);border-radius:8px}.catalog :is(a,button,input):focus-visible{outline:2px solid var(--lime,#b51f36);outline-offset:2px}.catalog button{font:inherit;color:var(--ink,#142e48);background:var(--surface,#fff);border:1px solid var(--line,#899aab);border-radius:8px;cursor:pointer;min-height:44px;padding:5px 10px}.catalog-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.catalog-filters button{font-size:.85rem;font-weight:750;padding-inline:3px}.catalog button[aria-pressed=true]{border:2px solid var(--lime,#b51f36);box-shadow:inset 0 -2px var(--lime,#b51f36)}
+.catalog-jumps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:4px 0 14px}.catalog-jumps a{display:grid;gap:4px;align-content:center;min-height:72px;padding:8px 12px;border:1px solid var(--line,#899aab);border-radius:10px;text-decoration:none;background:var(--surface,#fff);font-weight:750}.catalog-jumps a::before{content:attr(data-index);font-size:.7rem;letter-spacing:.12em;color:var(--muted,#486076)}.catalog-jumps a:hover{border-color:var(--lime,#b51f36)}
+.catalog-section{padding:18px 0 7px;border-top:1px solid var(--line,#899aab);scroll-margin-top:110px}.catalog-section>header{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center}.catalog-section>header::before{grid-row:1/3;display:grid;place-items:center;width:46px;height:46px;border-radius:12px;font-size:1.45rem;color:#fff;background:var(--cat-color,#365e7b);content:var(--cat-symbol,'•')}.catalog-section h2{margin:0;font-size:1.35rem}.catalog-section>header p{margin:0;grid-column:2;font-size:.85rem}.catalog-section:target h2{color:var(--lime,#b51f36)}
+#vehicles{--cat-color:#365e7b;--cat-symbol:'↗'}#animals{--cat-color:#346b60;--cat-symbol:'◎'}#small-plays{--cat-color:#714b83;--cat-symbol:'◇'}#annex{--cat-color:#8a5434;--cat-symbol:'✦'}
+.catalog-section ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:12px 0 14px}.catalog-section li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;min-width:0;background:var(--surface,#fff);border:1px solid var(--line,#899aab);border-inline-start:4px solid var(--cat-color,#365e7b);border-radius:10px}.catalog-section li a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:2px 6px;padding:10px;min-height:70px;height:100%;text-decoration:none;overflow-wrap:anywhere}.catalog-section li:hover{border-color:var(--lime,#b51f36)}.catalog-section li a::after{content:"→";grid-area:1/2/3/3;color:var(--lime,#b51f36)}.catalog-section li span{font-size:.82rem;color:var(--muted,#486076);grid-column:1}.catalog-section li button{align-self:center;margin:6px 6px 6px 0;width:44px;font-size:1.2rem;padding:0}
 .skip{position:absolute;z-index:99;inset:8px auto auto 8px;transform:translateY(-200%);padding:9px;background:var(--surface,#fff)}.skip:focus{transform:none}
-@media(max-width:540px){.catalog-section ul{grid-template-columns:1fr}.catalog-section li a{min-height:54px}.catalog-jumps{gap:6px}}
+@media(max-width:540px){.catalog-hero{grid-template-columns:1fr;gap:8px}.catalog-section ul{grid-template-columns:1fr}.catalog-section li a{min-height:62px}.catalog-jumps{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.catalog-jumps a{min-height:54px;grid-template-columns:auto 1fr;align-items:center;gap:8px;padding:6px 8px}}
 </style>
 </head>
 <body>
 <a class="skip" href="#catalog-main">本文へ移動</a>
 <!-- SHARED_HEADER -->
 <main class="catalog" id="catalog-main" tabindex="-1">
-<p class="catalog-kicker">MENTOR DESK / INDEX</p>
-<h1>体験一覧</h1>
-<p>やりたいことから、次の体験を探す。</p>
-<div class="catalog-search" id="catalog-search" hidden><label for="catalog-query">体験を検索</label><input id="catalog-query" type="search" placeholder="夜景、パズル、星空…" autocomplete="off"><p id="catalog-status" role="status"></p></div>
+<div class="catalog-hero"><div class="catalog-intro"><p class="catalog-kicker">MENTOR DESK / INDEX</p><h1>体験一覧</h1><p>やりたいことから、次の体験を探す。</p></div><aside class="catalog-pick" id="catalog-pick" aria-label="体験のおすすめ" hidden><p class="catalog-kicker">DISCOVER / おすすめ</p><a id="catalog-pick-link"></a><button type="button" id="catalog-pick-next">別の体験</button><p id="catalog-pick-description" aria-live="polite"></p></aside></div>
+<div class="catalog-search" id="catalog-search" hidden><label for="catalog-query">体験を検索</label><input id="catalog-query" type="search" placeholder="夜景、パズル、星空…" autocomplete="off"><div class="catalog-filters" role="group" aria-label="体験の表示範囲"><button type="button" data-scope="all" aria-pressed="true">すべて</button><button type="button" data-scope="favorites" aria-pressed="false">お気に入り</button><button type="button" data-scope="recent" aria-pressed="false">最近開いた</button></div><p id="catalog-status" role="status"></p><p id="catalog-storage-status" role="status" hidden>端末に保存できません。変更はこの画面内のみ有効です。</p></div>
 <nav class="catalog-jumps" id="catalog-jumps" aria-label="体験の分類"><!-- EXPERIENCE_JUMPS --></nav>
 <!-- EXPERIENCE_SECTIONS -->
 </main>
 <script>
 (()=>{
- const form=document.getElementById('catalog-search'),input=document.getElementById('catalog-query'),status=document.getElementById('catalog-status'),jumps=document.getElementById('catalog-jumps');
- const groups=[...document.querySelectorAll('.catalog-section')].map(el=>[el,[...el.querySelectorAll('[data-search]')].map(row=>[row,normalize(row.dataset.search)])]);
+ const $=id=>document.getElementById(id),form=$('catalog-search'),input=$('catalog-query'),status=$('catalog-status'),jumps=$('catalog-jumps');
+ const groups=[...document.querySelectorAll('.catalog-section')].map(el=>[el,[...el.querySelectorAll('[data-search]')].map(row=>({row,haystack:normalize(row.dataset.search),path:row.querySelector('a').getAttribute('href'),title:row.querySelector('strong').textContent,description:row.querySelector('span').textContent}))]);
+ const entries=groups.flatMap(([,rows])=>rows),paths=new Set(entries.map(item=>item.path)),favoriteKey='mentor-desk-library-favorites-v1',recentKey='mentor-desk-launch-recent-v1',tabs=[...form.querySelectorAll('[data-scope]')];
+ let scope='all',favorites=[],recent=[],volatile=false;
  function normalize(value){return value.normalize('NFKC').toLocaleLowerCase('ja').trim()}
+ function read(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?[...new Set(value.filter(p=>paths.has(p)))]:[]}catch{return []}}
+ function sync(){if(!volatile)favorites=read(favoriteKey);recent=read(recentKey);update()}
+ function toggle(item){if(!volatile)favorites=read(favoriteKey);favorites=favorites.includes(item.path)?favorites.filter(p=>p!==item.path):[item.path,...favorites];try{localStorage.setItem(favoriteKey,JSON.stringify(favorites));volatile=false;$('catalog-storage-status').hidden=true}catch{volatile=true;$('catalog-storage-status').hidden=false}update();if(item.row.hidden)tabs.find(tab=>tab.dataset.scope===scope).focus()}
+ for(const item of entries){const button=document.createElement('button');button.type='button';button.addEventListener('click',()=>toggle(item));item.row.append(button);item.button=button}
+ for(const [i,link] of [...jumps.querySelectorAll('a')].entries())link.dataset.index=String(i+1).padStart(2,'0');
  function update(){
   const words=normalize(input.value).split(/\s+/).filter(Boolean);let hits=0;
-  for(const [section,rows] of groups){
-   let visible=0;
-   for(const [row,haystack] of rows){const match=words.every(word=>haystack.includes(word));row.hidden=!match;if(match)visible++}
-   section.hidden=!visible;hits+=visible;
-  }
-  jumps.hidden=Boolean(words.length);status.textContent=words.length?(hits?hits+'件':'該当する体験がありません。'):'';
+  for(const [section,rows] of groups){let visible=0;for(const item of rows){const pinned=favorites.includes(item.path),match=(scope==='all'||(scope==='favorites'?pinned:recent.includes(item.path)))&&words.every(word=>item.haystack.includes(word));item.row.hidden=!match;if(match)visible++;item.button.textContent=pinned?'★':'☆';item.button.setAttribute('aria-pressed',String(pinned));item.button.setAttribute('aria-label',item.title+(pinned?'のお気に入りを解除':'をお気に入りに追加'))}section.hidden=!visible;hits+=visible}
+  for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.scope===scope));
+  jumps.hidden=Boolean(words.length)||scope!=='all';status.textContent=words.length||scope!=='all'?(hits?hits+'件':words.length?'該当する体験がありません。':scope==='favorites'?'☆を押すとお気に入りに追加できます。':'体験を開くとここに並びます。'):'';
  }
- input.addEventListener('input',update);form.hidden=false;update();
+ const pick=$('catalog-pick'),pickLink=$('catalog-pick-link'),pickDesc=$('catalog-pick-description');
+ if(entries.length){let index=Math.floor(Math.random()*entries.length);function showPick(){const item=entries[index];pickLink.href=item.path;pickLink.textContent=item.title;pickDesc.textContent=item.description}showPick();pick.hidden=false;$('catalog-pick-next').addEventListener('click',()=>{index=(index+1+Math.floor(Math.random()*Math.max(1,entries.length-1)))%entries.length;showPick()})}
+ for(const tab of tabs)tab.addEventListener('click',()=>{scope=tab.dataset.scope;sync()});
+ input.addEventListener('input',update);window.addEventListener('pageshow',sync);window.addEventListener('storage',event=>{if(event.key===favoriteKey||event.key===recentKey||event.key===null)sync()});document.addEventListener('desk-library-recent',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});form.hidden=false;sync();
 })();
 </script>
 </body>
