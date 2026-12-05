@@ -65,3 +65,25 @@
 }
 
 .isle-frame[data-mode="error"] #isle-title { font-size: 1.65rem; }
+
+/* Expedition atlas */
+.isle-atlas{position:absolute;inset:0;z-index:5;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:#102f39;color:#f6f4df;padding:clamp(12px,2.5vw,28px);box-sizing:border-box;font:600 14px/1.5 system-ui,sans-serif}
+.isle-atlas-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.isle-atlas-header p{font-size:11px;letter-spacing:.14em;color:#a0dfd3;margin:0}
+.isle-atlas-header h2{font-size:clamp(20px,4vw,32px);margin:0;color:#fff4d1}
+.isle-atlas button{min-height:44px;border:1px solid #77b3aa;background:#1d4951;color:#f5f5df;border-radius:9px;padding:7px 10px}
+.isle-atlas button[aria-pressed=true]{background:#ffda85;color:#312819;border-color:#ffda85}
+.isle-atlas button:disabled{opacity:.65}
+.isle-atlas-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
+.isle-map-card,.isle-atlas-missions{border:1px solid #567e7f;border-radius:14px;background:#173e47;padding:12px;min-width:0}
+#isle-map-svg{display:block;width:100%;height:auto;background:#0c2635;border-radius:9px}
+.isle-map-card p,.isle-atlas-missions p{margin:8px 0}
+.isle-atlas-missions h3{margin:0;color:#ffe1a1}
+#isle-map-targets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+#isle-map-targets button{text-align:left;min-width:0;overflow-wrap:anywhere;font-size:13px}
+#isle-map-selection{min-height:1.5em;color:#ffdf99}
+.isle-waypoint{position:absolute;top:118px;left:50%;transform:translateX(-50%);max-width:95%;width:max-content;background:#143e48ef;color:#fff4d1;border:1px solid #a0dfd3;border-radius:9px;padding:5px 9px;font-size:12px;pointer-events:none;text-align:center}
+.isle-frame:not([data-mode=play]) .isle-waypoint{visibility:hidden}
+@media(max-width:680px){.isle-atlas-layout{grid-template-columns:1fr}.isle-map-card{padding:8px}#isle-map-svg{max-height:245px}.isle-atlas-header{align-items:start}.isle-atlas-header button{font-size:12px}.isle-hud,.isle-toolbar{gap:4px}.isle-count,.isle-time{padding-inline:6px}.isle-toolbar button{padding-inline:3px}.isle-atlas-missions{padding:10px}}
+@media(max-width:350px){.isle-hud{left:5px}.isle-toolbar{right:5px}.isle-time span{display:none}}
+@media(max-height:520px) and (orientation:landscape){.isle-waypoint{top:106px}.isle-atlas-layout{grid-template-columns:1fr 1fr}}

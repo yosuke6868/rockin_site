@@ -1,4 +1,4 @@
-import { ALL_STARS, GOAL, STEP, STARS, angleDelta, clamp, createRun, tick } from './sky-isle-model.mjs';
+import { ALL_STARS, GOAL, LAND, SPRING, STEP, STARS, angleDelta, clamp, createRun, tick } from './sky-isle-model.mjs';
 import { bindIslePointers, dragLook, turnLook } from './sky-isle-input.mjs';
 import { createRenderer, followCamera } from './sky-isle-render.mjs';
 
@@ -18,6 +18,38 @@ const formatTime = seconds => {
 };
 const formatFinish = seconds => formatTime(seconds) + '.' + String(Math.floor(seconds*100)%100).padStart(2,'0');
 const timeDisplay = get('time'), countDisplay = get('count');
+const atlas=get('atlas'), mapButton=get('map'), mapClose=get('map-close'), mapSvg=get('map-svg'), mapTargets=get('map-targets'), waypoint=get('waypoint');
+let targetId=null;
+const destinationList=[...STARS.map((star,i)=>({...star,id:'star-'+i,label:(i+1)+' '+star.name,index:i})),{...SPRING,id:'spring',label:'大ジャンプのキノコ'},{...GOAL,id:'goal',label:'灯台'}];
+function atlasPoint(x,z){return [24+(x+14)*9,22+(z+18)*9];}
+function destinationDone(d,s){return d.index!==undefined&&!!(s.stars&(1<<d.index));}
+function compass(dx,dz){if(Math.hypot(dx,dz)<.5)return '近く';const a=Math.atan2(dx,-dz);return ['北','北東','東','南東','南','南西','西','北西'][(Math.round(a/(Math.PI/4))+8)%8];}
+function guidance(s,d){const dx=d.x-s.x,dz=d.z-s.z;return d.label+' · '+compass(dx,dz)+' / 水平 '+Math.round(Math.hypot(dx,dz))+' m';}
+function mapMarkup(s,selected){
+ const dot=(x,z,markup)=>{const [a,b]=atlasPoint(x,z);return '<g transform="translate('+a+' '+b+')">'+markup+'</g>';};
+ const land=[...LAND].sort((a,b)=>a.top-b.top).map(p=>{const hw=p.w/2,hd=p.d/2,c=p.cut;const points=[[-hw+c,-hd],[hw-c,-hd],[hw,-hd+c],[hw,hd-c],[hw-c,hd],[-hw+c,hd],[-hw,hd-c],[-hw,-hd+c]].map(([x,z])=>atlasPoint(p.x+x,p.z+z).join(',')).join(' ');return '<polygon points="'+points+'" fill="'+(p.top>4?'#b4ce85':p.top>2?'#83ae70':p.top>0?'#578e65':'#326d59')+'" stroke="#d0e5ae" stroke-width="1"/>';}).join('');
+ const markers=destinationList.map(d=>{const done=destinationDone(d,s),picked=selected===d.id;return dot(d.x,d.z,(picked?'<circle r="12" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 2"/>':'')+'<circle r="8" fill="'+(done?'#174a43':d.id==='goal'?'#b3d6ff':d.id==='spring'?'#ffc0a0':'#ffda85')+'" stroke="#0c2635" stroke-width="1.4"/><text text-anchor="middle" y="3.5" font-size="9" font-weight="bold" fill="'+(done?'#fff':'#18303b')+'">'+(done?'✓':d.index!==undefined?d.index+1:d.id==='goal'?'灯':'跳')+'</text>');}).join('');
+ const [px,pz]=atlasPoint(s.x,s.z);
+ return '<rect width="420" height="320" rx="8" fill="#0c2635"/><path d="M14 40h392M14 100h392M14 160h392M14 220h392M14 280h392" stroke="#244754" stroke-dasharray="2 5"/>'+land+markers+'<g transform="translate('+Math.max(8,Math.min(412,px))+' '+Math.max(8,Math.min(312,pz))+')"><circle r="9" fill="#fff" stroke="#0c2635" stroke-width="2"/><circle r="4" fill="#ee6949"/></g><text x="393" y="21" fill="#fff" font-size="12">N ↑</text>';
+}
+function updateWaypoint(){
+ const d=destinationList.find(v=>v.id===targetId);
+ if(!d||destinationDone(d,state)){targetId=null;waypoint.hidden=true;return;}
+ waypoint.hidden=false;const label=guidance(state,d);if(waypoint.textContent!==label)waypoint.textContent=label;
+}
+function renderAtlas(){
+ mapSvg.innerHTML=mapMarkup(state,targetId);
+ get('map-progress').textContent=state.stars.toString(2).replace(/0/g,'').length+' / '+STARS.length+' 個発見 · 落水 '+state.falls+' 回';
+ get('map-position').textContent='現在地 X '+state.x.toFixed(1)+' / Z '+state.z.toFixed(1)+' · 高さ '+state.y.toFixed(1)+' m';
+ mapTargets.querySelectorAll('button').forEach((b,i)=>{const d=destinationList[i],done=destinationDone(d,state);b.disabled=done;b.textContent=(done?'✓ ':'')+d.label;b.setAttribute('aria-pressed',String(targetId===d.id));});
+ get('map-selection').textContent=targetId?guidance(state,destinationList.find(d=>d.id===targetId)):'行き先未設定';
+ get('map-clear').disabled=!targetId;
+}
+for(const d of destinationList){const b=document.createElement('button');b.type='button';b.textContent=d.label;b.addEventListener('click',()=>{targetId=d.id;renderAtlas();updateWaypoint();});mapTargets.appendChild(b);}
+get('map-clear').addEventListener('click',()=>{targetId=null;renderAtlas();updateWaypoint();});
+function openAtlas(){if(mode!=='play')return;changeMode('map');renderAtlas();}
+function closeAtlas(){if(mode==='map')changeMode('play');}
+mapButton.addEventListener('click',openAtlas);mapClose.addEventListener('click',closeAtlas);
 let painted=-Infinity;
 let mode='title', state=createRun(), yaw=0, pitch=.59, last=0, acc=0, raf=0, sceneTime=0, noteUntil=0, second=-1;
 let focus={ ...state };
@@ -80,15 +112,18 @@ function changeMode(next, moveFocus=true) {
   clearInput();
   mode=next;
   game.dataset.mode=next;
-  overlay.hidden=next==='play';
+  overlay.hidden=next==='play'||next==='map';
+  atlas.hidden=next!=='map';
+  mapButton.setAttribute('aria-expanded',String(next==='map'));
   canvas.tabIndex=next==='play'?0:-1;
   restart.hidden=next!=='pause';
   painted=-Infinity;
-  if (moveFocus) (next==='play'?canvas:start).focus({preventScroll:true});
+  if (moveFocus) (next==='map'?mapClose:next==='play'?canvas:start).focus({preventScroll:true});
   ensureFrame();
 }
 function newRun() {
   state=createRun();
+  targetId=null;updateWaypoint();
   focus={...state};
   yaw=0;
   pitch=.59;
@@ -130,6 +165,7 @@ const recenter = () => { followHeading=true; };
 center.addEventListener('click',recenter);
 document.addEventListener('keydown',e=>{
   if (!accepted.has(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (mode==='map' && e.code==='Escape' && !e.repeat) { e.preventDefault(); closeAtlas(); return; }
   if (mode==='pause' && e.code==='Escape' && !e.repeat) {
     e.preventDefault();
     changeMode('play');
@@ -150,7 +186,7 @@ game.addEventListener('focusout',e=>{
   if (e.relatedTarget && !game.contains(e.relatedTarget)) clearInput();
 });
 document.addEventListener('visibilitychange',()=>{
-  if (document.hidden) openPause();
+  if (document.hidden) { if(mode==='map') closeAtlas(); openPause(); }
   else ensureFrame();
 });
 const pointers=bindIslePointers({
@@ -232,6 +268,7 @@ function frame(now) {
       second=currentSecond;
       timeDisplay.textContent=formatTime(state.seconds);
     }
+    updateWaypoint();
     if(note.textContent && state.seconds>noteUntil) note.textContent='';
     const damping=Math.min(1,elapsed*11);
     focus.x+=(state.x-focus.x)*damping;
@@ -263,6 +300,8 @@ function unavailable() {
   mode='error';
   game.dataset.mode='error';
   overlay.hidden=false;
+  atlas.hidden=true;
+  mapButton.setAttribute('aria-expanded','false');
   get('kicker').textContent='3D GRAPHICS';
   get('title').textContent='3D表示を起動できません';
   get('desc').textContent='別のブラウザで開き直してみてください。';
@@ -282,6 +321,7 @@ else {
     e.preventDefault();
     if(raf) cancelAnimationFrame(raf);
     raf=0;
+    if(mode==='map') closeAtlas();
     if(mode==='play') openPause();
     if(raf) cancelAnimationFrame(raf);
     raf=0;
