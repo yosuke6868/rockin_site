@@ -15,6 +15,25 @@
     <h1>きちがい<wbr>ルーレット</h1>
     <p>回せば、何の役にも立たないお題が出ます。</p>
   </header>
+
+  <section class="party-console" aria-labelledby="party-heading">
+    <div class="party-top"><div><p class="party-kicker">CHAOS / PARTY MODE</p><h2 id="party-heading">大喜利バトル</h2><p>友達と1台で遊ぶ、持ち回りの採点ゲーム。</p></div><span class="party-tag">2–6人</span></div>
+    <form id="party-setup" class="party-setup">
+      <label class="party-names">参加者（1行に1人）<textarea id="party-names" rows="3" maxlength="150" required>プレイヤー1
+プレイヤー2</textarea></label>
+      <label>1人あたりの回数<select id="party-rounds"><option value="1">1回</option><option value="2" selected>2回</option><option value="3">3回</option><option value="4">4回</option></select></label>
+      <label>回答時間<select id="party-seconds"><option value="15">15秒</option><option value="30" selected>30秒</option><option value="60">60秒</option></select></label>
+      <button type="submit" class="party-primary" id="party-start">対戦スタート</button>
+      <p id="party-error" class="party-error" role="alert"></p>
+      <p id="party-last" class="party-last" hidden></p>
+    </form>
+    <div id="party-match" hidden>
+      <div class="party-match-top"><p id="party-status" role="status"></p><button type="button" id="party-stop">一人モードに戻る</button></div>
+      <progress id="party-progress" value="0" max="1" aria-label="採点済みのターン数"></progress>
+      <ol class="party-board" id="party-board" aria-label="参加者の得点"></ol>
+      <details class="party-log"><summary>対戦の記録</summary><ol id="party-log"></ol></details>
+    </div>
+  </section>
   <div class="chaos-machine">
     <section class="chaos-console" aria-label="ルーレット操作">
       <div class="chaos-stage" aria-hidden="true">
@@ -36,9 +55,26 @@
         <div class="chaos-ticket-top"><span>抽選結果</span><span id="chaos-draw"># —</span></div>
         <div class="chaos-result" role="status" aria-atomic="true">
           <p id="chaos-category">STANDBY</p>
-          <h2 id="chaos-title">まだ平和です。</h2>
+          <h2 id="chaos-title" tabindex="-1">まだ平和です。</h2>
           <p id="chaos-prompt">ボタンを押して、今日のお題を引こう。</p>
         </div>
+      </section>
+
+      <section id="party-answer" class="party-answer" aria-labelledby="party-answer-title" hidden>
+        <h2 id="party-answer-title">回答タイム</h2>
+        <p id="party-answer-status" role="status"></p>
+        <div id="party-clock" class="party-clock" hidden><strong id="party-time">30</strong><span>秒</span><progress id="party-timebar" max="30" value="30" aria-label="残り回答時間"></progress></div>
+        <button type="button" id="party-finish" class="party-primary" hidden>回答終了・採点へ</button>
+        <div id="party-judge" hidden>
+          <p>回答者以外で相談し、点数を選んでください。</p>
+          <div class="party-scores">
+            <button type="button" data-party-score="0">0<span>不発</span></button>
+            <button type="button" data-party-score="1">1<span>じわる</span></button>
+            <button type="button" data-party-score="2">2<span>爆笑</span></button>
+            <button type="button" data-party-score="3">3<span>伝説</span></button>
+          </div>
+        </div>
+        <button type="button" class="party-primary" id="party-replay" hidden>同じ設定でもう一戦</button>
       </section>
       <section class="chaos-history" aria-labelledby="chaos-history-label">
         <h2 id="chaos-history-label">直近のお題</h2>

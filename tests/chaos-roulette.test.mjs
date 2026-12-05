@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { categories, deck, createDraw, mountRoulette, nextTurn, restingAngle } from '../chaos-roulette.mjs';
+import { categories, deck, createDraw, mountRoulette, nextTurn, restingAngle, newParty, partyPlayer, partyDraw, partyJudge, partyRemaining, partyScore, partyWinners, mountParty } from '../chaos-roulette.mjs';
 
 test('eight sectors contribute three unique prompts each, without repeat within a cycle or across its boundary', () => {
   assert.equal(categories.length, 8);
@@ -87,4 +87,74 @@ test('reduced motion skips spin animation and history keeps the latest five draw
   assert.equal(get('draw').textContent, '#07');
   assert.deepEqual(get('history').children.map(item => item.textContent),
     deck.slice(2, 7).reverse().map(entry => entry.title));
+});
+
+test('party mode rotates each player equally, scores once per turn, and handles ties', () => {
+  for (let n=2;n<=6;n++) for(let rounds=1;rounds<=4;rounds++) for(const seconds of [15,30,60]) {
+    const players=Array.from({length:n},(_,i)=>'Player '+i);
+    let match=newParty(players,rounds,seconds);
+    assert.equal(partyScore(match,3),match);
+    for(let i=0;i<n*rounds;i++) {
+      assert.equal(partyPlayer(match),i%n);
+      match=partyDraw(match,deck[i%deck.length],1000);
+      assert.equal(partyRemaining(match,1000),seconds);
+      assert.equal(partyRemaining(match,1000+seconds*1000),0);
+      assert.equal(partyDraw(match,deck[0],2000),match);
+      assert.equal(partyScore(match,3),match);
+      match=partyJudge(match);
+      assert.equal(partyScore(match,4),match);
+      match=partyScore(match,2);
+      assert.equal(partyScore(match,2),match);
+    }
+    assert.equal(match.phase,'finished');
+    assert.deepEqual(match.scores,players.map(()=>rounds*2));
+    assert.deepEqual(partyWinners(match),players);
+    assert.equal(partyDraw(match,deck[0],0),match);
+  }
+});
+test('party setup rejects invalid or duplicate names and invalid settings', () => {
+  for(const names of [[],['A'],['A',' A '],['A','B'.repeat(21)],Array.from({length:7},(_,i)=>String(i))]) assert.throws(()=>newParty(names,2,30));
+  assert.throws(()=>newParty(['A','B'],0,30));
+  assert.throws(()=>newParty(['A','B'],2,10));
+  assert.deepEqual(newParty([' A ','','B'],1,15).players,['A','B']);
+});
+test('party controller connects the original draw, countdown, scoring, replay and solo mode', async () => {
+  const nodes=new Map();
+  function node(id) {
+    if (!nodes.has(id)) {
+      const attrs=new Map();
+      const el={style:{},children:[],dataset:{},hidden:false,disabled:false,value:'',focus(){},setAttribute(k,v){attrs.set(k,v)},getAttribute(k){return attrs.get(k)},removeAttribute(k){attrs.delete(k)},addEventListener(k,fn){this[k]=fn},append(...items){this.children.push(...items)},prepend(item){this.children.unshift(item)},replaceChildren(...items){this.children=items}};
+      Object.defineProperty(el,'lastElementChild',{get:()=>el.children.at(-1)});
+      nodes.set(id,el);
+    }
+    return nodes.get(id);
+  }
+  let time=1000, callback=null, last='', serial=0;
+  const scores=[0,1,2,3].map(i=>{const el=node('score'+i);el.dataset.partyScore=String(i);return el});
+  const doc={getElementById:node,createElement:()=>{const el=node('new'+serial++);el.remove=()=>node('chaos-history').children.pop();return el},querySelectorAll:()=>scores,querySelector:()=>scores[0]};
+  const controller=mountParty(doc,{now:()=>time,every:fn=>{callback=fn;return 1},cancel:()=>{callback=null},storage:{getItem:()=>last,setItem:(_,v)=>{last=v}}});
+  let cursor=0;
+  mountRoulette(doc,{...controller,draw:()=>deck[cursor++],reducedMotion:()=>true});
+  const get=id=>node('party-'+id), spin=node('chaos-spin');
+  await spin.click();
+  assert.equal(cursor,1);
+  get('names').value='A\nB';get('rounds').value='1';get('seconds').value='15';get('setup').submit({preventDefault(){}});
+  let resultFocused=false; node('chaos-title').focus=()=>{resultFocused=true};
+  await spin.click();
+  assert.equal(resultFocused,true);
+  assert.equal(spin.disabled,true);
+  assert.equal(get('time').textContent,'15');
+  await spin.click();assert.equal(cursor,2);
+  time+=15000;callback();
+  assert.equal(get('judge').hidden,false);assert.equal(callback,null);
+  scores[3].click();scores[3].click();
+  assert.equal(get('progress').value,1);assert.equal(spin.disabled,false);
+  await spin.click();get('finish').click();scores[1].click();
+  assert.equal(get('progress').value,2);assert.equal(spin.disabled,true);
+  assert.match(get('answer-status').textContent,/優勝：A/);
+  assert.match(last,/A/);
+  get('replay').click();assert.equal(get('progress').value,0);
+  await spin.click();get('stop').click();assert.equal(callback,null);
+  assert.equal(get('setup').hidden,false);assert.equal(get('answer').hidden,true);
+  assert.equal(get('last').hidden,false);await spin.click();assert.equal(cursor,5);
 });
