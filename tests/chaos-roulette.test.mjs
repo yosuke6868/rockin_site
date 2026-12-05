@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { categories, deck, createDraw, mountRoulette, nextTurn, restingAngle, newParty, partyPlayer, partyDraw, partyJudge, partyRemaining, partyScore, partyWinners, mountParty } from '../chaos-roulette.mjs';
+import { categories, deck, createDraw, mountRoulette, nextTurn, restingAngle, newParty, partyPlayer, partyDraw, partyJudge, partyRemaining, partyScore, partyWinners, mountParty, cleanCollection, mountSolo, COLLECTION_KEY } from '../chaos-roulette.mjs';
 
 test('eight sectors contribute three unique prompts each, without repeat within a cycle or across its boundary', () => {
   assert.equal(categories.length, 8);
@@ -157,4 +157,51 @@ test('party controller connects the original draw, countdown, scoring, replay an
   await spin.click();get('stop').click();assert.equal(callback,null);
   assert.equal(get('setup').hidden,false);assert.equal(get('answer').hidden,true);
   assert.equal(get('last').hidden,false);await spin.click();assert.equal(cursor,5);
+});
+
+test('filtered deck cycles independently and handles one-entry pools',()=>{
+ for(let i=0;i<8;i++){
+  const pool=deck.filter(e=>e.sector===i), draw=createDraw(()=>0,pool);
+  const one=Array.from({length:3},draw), two=Array.from({length:3},draw);
+  assert.deepEqual(new Set(one),new Set(pool));
+  assert.deepEqual(new Set(two),new Set(pool));
+  assert.notEqual(one.at(-1),two[0]);
+ }
+ const single=createDraw(()=>0,[deck[0]]);
+ assert.equal(single(),deck[0]);assert.equal(single(),deck[0]);
+ assert.throws(()=>createDraw(()=>0,[]));
+});
+test('solo collection restores validated progress, locks filters while drawing, preserves party isolation and reveals only discovered prompts',()=>{
+ const make=()=>({children:[],attrs:{},hidden:false,disabled:false,open:false,
+  append(...x){this.children.push(...x)},replaceChildren(...x){this.children=x},
+  setAttribute(k,v){this.attrs[k]=v},addEventListener(k,v){this[k]=v}});
+ const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)};
+ const doc={getElementById:node,createElement:make};
+ let stored='[0,0,23,99,-1,"1",null]',writes=0;
+ const storage={getItem:key=>{assert.equal(key,COLLECTION_KEY);return stored},setItem:(key,v)=>{assert.equal(key,COLLECTION_KEY);stored=v;writes++}};
+ const solo=mountSolo(doc,{storage,random:()=>0});
+ const get=id=>node('solo-'+id),filters=get('filters').children;
+ assert.deepEqual(cleanCollection(JSON.parse(stored)),[0,23]);
+ assert.equal(get('progress').value,2);
+ assert.equal(filters.length,9);
+ const group=get('archive-list').children[0];
+ assert.equal(group.children[1].children[0].children[0].textContent,deck[0].title);
+ assert.equal(group.children[1].children[1].textContent,'未発見のお題');
+ group.open=true;
+ filters[3].click();
+ assert.equal(solo.draw().sector,2);
+ solo.setBusy(true);assert.ok(filters.every(b=>b.disabled));
+ filters[1].click();assert.equal(solo.draw().sector,2);
+ solo.setBusy(false);assert.ok(filters.every(b=>!b.disabled));
+ solo.onResult(deck[6]);assert.equal(writes,1);assert.deepEqual(JSON.parse(stored),[0,6,23]);
+ assert.equal(get('archive-list').children[0].open,true);
+ solo.onResult(deck[6]);assert.equal(writes,1);
+ solo.setPartyActive(true);assert.equal(get('deck').hidden,true);assert.equal(get('archive').hidden,true);
+ solo.onResult(deck[7]);assert.equal(writes,1);
+ solo.setPartyActive(false);assert.equal(get('archive').hidden,false);
+ const restored=mountSolo({getElementById:(()=>{const map=new Map();return id=>{if(!map.has(id))map.set(id,make());return map.get(id)}})(),createElement:make},{storage});
+ assert.equal(typeof restored.draw,'function');
+ const isolated=mountSolo({getElementById:(()=>{const map=new Map();return id=>{if(!map.has(id))map.set(id,make());return map.get(id)}})(),createElement:make},{storage:{getItem:()=>'{bad',setItem(){throw Error('quota')}}});
+ isolated.onResult(deck[1]);
+ assert.equal(typeof isolated.draw,'function');
 });
