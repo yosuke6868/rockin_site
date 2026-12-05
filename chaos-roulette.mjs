@@ -51,12 +51,13 @@ export function nextTurn(currentAngle, sector) {
   return currentAngle + 5 * fullTurn + modTurn(restingAngle(sector) - currentAngle);
 }
 
-export function createDraw(random = Math.random) {
+export function createDraw(random = Math.random, pool = deck) {
+  if (!Array.isArray(pool) || pool.length === 0) throw new Error("Empty draw pool");
   let remaining = [];
   let last;
   return () => {
-    if (!remaining.length) remaining = [...deck];
-    const eligible = remaining.filter(entry => entry !== last);
+    if (!remaining.length) remaining = [...pool];
+    const eligible = remaining.length === 1 ? remaining : remaining.filter(entry => entry !== last);
     last = eligible[Math.floor(random() * eligible.length)];
     remaining.splice(remaining.indexOf(last), 1);
     return last;
@@ -65,7 +66,7 @@ export function createDraw(random = Math.random) {
 
 const formatNumber = number => String(number).padStart(2, '0');
 
-export function mountRoulette(doc, { draw = createDraw(), reducedMotion = () => false, canDraw = () => true, onResult = () => {} } = {}) {
+export function mountRoulette(doc, { draw = createDraw(), reducedMotion = () => false, canDraw = () => true, onResult = () => {}, onBusy = () => {} } = {}) {
   const get = id => doc.getElementById('chaos-' + id);
   const button = get('spin');
   const wheel = get('wheel');
@@ -79,6 +80,7 @@ export function mountRoulette(doc, { draw = createDraw(), reducedMotion = () => 
     drawing = true;
     button.setAttribute('aria-disabled', 'true');
     button.textContent = '抽選中…';
+    onBusy(true);
     const entry = draw();
     const target = nextTurn(angle, entry.sector);
     try {
@@ -107,7 +109,7 @@ export function mountRoulette(doc, { draw = createDraw(), reducedMotion = () => 
     button.textContent = 'もう一度回す';
     button.removeAttribute('aria-disabled');
     drawing = false;
-    onResult(entry);
+    try { onResult(entry); } finally { onBusy(false); }
   });
   button.disabled = false;
 }
@@ -141,7 +143,7 @@ export function partyWinners(match) {
   const top = Math.max(...match.scores);
   return match.players.filter((_,i) => match.scores[i] === top);
 }
-export function mountParty(doc, {now=Date.now, every=setInterval, cancel=clearInterval, storage=null}={}) {
+export function mountParty(doc, {now=Date.now, every=setInterval, cancel=clearInterval, storage=null,onModeChange=()=>{}}={}) {
   const get = id => doc.getElementById('party-' + id);
   const spin = doc.getElementById('chaos-spin');
   let match = null, timer = null;
@@ -156,6 +158,7 @@ export function mountParty(doc, {now=Date.now, every=setInterval, cancel=clearIn
     } catch { get('last').hidden = true; }
   }
   function render() {
+    onModeChange(!!match);
     get('setup').hidden = !!match;
     get('match').hidden = !match;
     get('answer').hidden = !match || match.phase === 'ready';
@@ -221,6 +224,7 @@ export function mountParty(doc, {now=Date.now, every=setInterval, cancel=clearIn
   });
   lastResult();
   return {
+    isActive: () => !!match,
     canDraw: () => !match || match.phase==='ready',
     onResult: entry => {
       if (match?.phase!=='ready') return;
@@ -231,9 +235,87 @@ export function mountParty(doc, {now=Date.now, every=setInterval, cancel=clearIn
   };
 }
 
+
+export const COLLECTION_KEY = 'chaos-collection-v1';
+export function cleanCollection(raw) {
+  return Array.isArray(raw) ? [...new Set(raw.filter(i => Number.isInteger(i) && i >= 0 && i < deck.length))].sort((a,b)=>a-b) : [];
+}
+export function mountSolo(doc, {storage=null,random=Math.random}={}) {
+  const get=id=>doc.getElementById('solo-'+id);
+  let seen=[], active=false, busy=false, sector=-1, saved=!!storage;
+  try { seen=cleanCollection(JSON.parse(storage?.getItem(COLLECTION_KEY)||'[]')); } catch { saved=false; }
+  const make=(tag,content)=>{const node=doc.createElement(tag);if(content!==undefined)node.textContent=content;return node};
+  const pools=[deck,...categories.map((_,i)=>deck.filter(entry=>entry.sector===i))];
+  const draws=pools.map(pool=>createDraw(random,pool));
+  const buttons=[];
+  for(let i=-1;i<categories.length;i++){
+    const button=make('button',i===-1?'全ジャンル':categories[i].name);
+    button.type='button'; const metric=make('span');button.append(metric);
+    buttons.push({button,metric,i});
+    button.addEventListener('click',()=>{if(active||busy)return;sector=i;renderControls()});
+    get('filters').append(button);
+  }
+  function renderControls(){
+    const found=new Set(seen);
+    for(const {button,metric,i} of buttons){
+      const pool=pools[i+1];
+      metric.textContent=pool.filter(entry=>found.has(deck.indexOf(entry))).length+' / '+pool.length;
+      button.disabled=active||busy;
+      button.setAttribute('aria-pressed',String(i===sector));
+    }
+    get('filter-text').textContent=(sector===-1?'全ジャンル':categories[sector].name)+'・'+pools[sector+1].length+'題';
+    get('progress').value=seen.length;
+    get('progress-text').textContent=seen.length+' / '+deck.length;
+    get('complete').textContent=categories.filter((_,i)=>pools[i+1].every(entry=>found.has(deck.indexOf(entry)))).length+' / '+categories.length;
+    get('storage').textContent=saved?'このブラウザに保存中':'保存できないため、この画面内だけに記録します。';
+  }
+  function renderArchive(){
+    const found=new Set(seen);
+    const previous=Array.from(get('archive-list').children).map(node=>node.open);
+    get('archive-list').replaceChildren(...categories.map(({name},i)=>{
+      const group=make('details'), list=make('ol'), pool=pools[i+1];
+      group.open=previous[i]??false;
+      const summary=make('summary',name);
+      summary.append(make('span',pool.filter(entry=>found.has(deck.indexOf(entry))).length+' / '+pool.length));
+      for(const entry of pool){
+        const li=make('li');
+        if(found.has(deck.indexOf(entry))){
+          li.append(make('strong',entry.title),make('p',entry.prompt));
+        }else{
+          li.textContent='未発見のお題';
+          li.setAttribute('data-locked','');
+        }
+        list.append(li);
+      }
+      group.append(summary,list);
+      return group;
+    }));
+  }
+  function setPartyActive(value){active=!!value;get('deck').hidden=active;get('archive').hidden=active;renderControls()}
+  function setBusy(value){busy=!!value;renderControls()}
+  function onResult(entry){
+    if(active)return;
+    const index=deck.indexOf(entry);
+    if(index<0||seen.includes(index))return;
+    seen=cleanCollection([...seen,index]);
+    try { if(storage){storage.setItem(COLLECTION_KEY,JSON.stringify(seen));saved=true} } catch {saved=false}
+    renderControls();renderArchive();
+  }
+  renderControls();renderArchive();
+  return {draw:()=>draws[sector+1](),onResult,setPartyActive,setBusy};
+}
+
 if (typeof document !== 'undefined') {
   let storage=null;
   try { storage=window.localStorage; } catch {}
-  const party=document.getElementById('party-setup') ? mountParty(document,{storage}) : {};
-  mountRoulette(document, { ...party, reducedMotion: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
+  const solo=mountSolo(document,{storage});
+  const party=mountParty(document,{storage,onModeChange:active=>solo.setPartyActive(active)});
+  const partyDeck=createDraw();
+  mountRoulette(document, {
+    canDraw:party.canDraw,
+    draw:()=>party.isActive()?partyDeck():solo.draw(),
+    onResult:entry=>party.isActive()?party.onResult(entry):solo.onResult(entry),
+    onBusy:solo.setBusy,
+    reducedMotion: () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion==='off'
+  });
 }

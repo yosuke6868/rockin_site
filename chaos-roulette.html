@@ -16,6 +16,7 @@
     <p>回せば、何の役にも立たないお題が出ます。</p>
   </header>
 
+  <details class="party-entry" id="party-entry"><summary><span>多人で遊ぶ・大喜利バトル</span><small>2〜6人 / 設定を開く</small></summary>
   <section class="party-console" aria-labelledby="party-heading">
     <div class="party-top"><div><p class="party-kicker">CHAOS / PARTY MODE</p><h2 id="party-heading">大喜利バトル</h2><p>友達と1台で遊ぶ、持ち回りの採点ゲーム。</p></div><span class="party-tag">2–6人</span></div>
     <form id="party-setup" class="party-setup">
@@ -33,9 +34,16 @@
       <ol class="party-board" id="party-board" aria-label="参加者の得点"></ol>
       <details class="party-log"><summary>対戦の記録</summary><ol id="party-log"></ol></details>
     </div>
-  </section>
+  </section></details>
   <div class="chaos-machine">
     <section class="chaos-console" aria-label="ルーレット操作">
+      <section class="solo-deck" id="solo-deck" aria-labelledby="solo-heading">
+        <p class="party-kicker">SOLO / COLLECTION</p>
+        <h2 id="solo-heading">お題を集めよう</h2>
+        <div class="solo-progress"><strong id="solo-progress-text">0 / 24</strong><progress id="solo-progress" max="24" value="0" aria-label="集めたお題"></progress></div>
+        <p id="solo-filter-text" class="solo-caption">全ジャンル・24題</p>
+        <details class="solo-filter"><summary>ジャンルを選ぶ</summary><div id="solo-filters" class="solo-filters" role="group" aria-label="抽選ジャンル"></div></details>
+      </section>
       <div class="chaos-stage" aria-hidden="true">
         <div class="chaos-pointer"></div>
         <div class="chaos-wheel" id="chaos-wheel">
@@ -47,7 +55,7 @@
         </div>
       </div>
       <button class="chaos-spin" id="chaos-spin" type="button" disabled>ルーレットを回す</button>
-      <p class="chaos-hint">8ジャンル・24種類 / 同じお題は一巡するまで出ません</p>
+      <p class="chaos-hint">8ジャンル・24種類 / 同じ抽選条件では一巡まで重複しません</p>
       <noscript>遊ぶにはJavaScriptを有効にしてください。</noscript>
     </section>
     <div class="chaos-output">
@@ -75,6 +83,12 @@
           </div>
         </div>
         <button type="button" class="party-primary" id="party-replay" hidden>同じ設定でもう一戦</button>
+      </section>
+      <section id="solo-archive" class="solo-archive" aria-labelledby="solo-archive-title">
+        <header><div><p class="party-kicker">FIELD NOTES</p><h2 id="solo-archive-title">お題コレクション</h2></div><strong id="solo-complete">0 / 8</strong></header>
+        <p>一人モードで引いたお題はここに集まります。未発見のお題は伏せられています。</p>
+        <div id="solo-archive-list" class="solo-archive-list"></div>
+        <p id="solo-storage" role="status"></p>
       </section>
       <section class="chaos-history" aria-labelledby="chaos-history-label">
         <h2 id="chaos-history-label">直近のお題</h2>
