@@ -74,7 +74,56 @@ label{display:block}.settings{display:flex;align-items:end;gap:12px;flex-wrap:wr
 .atlas-draw-tools{display:grid;grid-template-columns:1fr;gap:4px}
 @media(min-width:650px){.atlas-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.atlas-detail{grid-template-columns:1fr 1.4fr;align-items:center}.atlas-detail #atlasMap{grid-column:2}.atlas-draw-tools{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.atlas-meter span{transition:none}}
-</style></head><body><!-- SHARED_HEADER --><main class="desk-page travel-page"><div class="desk-masthead"><p class="desk-label">NEXT STOP / SOMEWHERE NEW</p><h1>旅先ルーレット</h1><p class="lead">47都道府県から、次の行き先を決める。全国制覇済みでも、もう一度。</p></div><section class="panel travel-draw" aria-label="旅先の抽選"><div class="travel-filters"><div class="settings"><label>抽選する地域<select id="region"><option value="all">全国</option></select></label><label>直近の行き先<select id="repeat"><option value="avoid">直前の旅先を除く</option><option value="allow">同じ旅先も含める</option></select></label></div><label class="check"><input type="checkbox" id="unvisited">訪問済みの都道府県を除く</label><label class="check"><input type="checkbox" id="shortlistOnly">旅の候補リストからだけ抽選</label><p class="note" id="poolCount"></p></div><div class="travel-ticket"><div class="destination"><span class="travel-symbol" aria-hidden="true">✈</span><div class="stamp">YOUR NEXT DESTINATION</div><div id="destination" aria-hidden="true">どこへ行こう？</div><div id="regionName">条件を選んで、出発。</div></div><button id="spin" class="primary">旅先を決める</button><p id="result" class="status" role="status" aria-live="polite">抽選結果は旅のアイデアとして楽しんでね。</p><a id="mapLink" hidden target="_blank" rel="noopener noreferrer">地図で見る（別タブ）</a><button id="saveDraw" hidden>この旅先を候補に追加</button></div><p id="saveNote" class="note">訪問済みチェック・旅の候補・直近10件の抽選履歴は、この端末に保存されます。</p></section><section class="panel travel-atlas" aria-labelledby="atlasTitle">
+
+/* Offline itinerary board */
+.trip-board{margin:16px 0 0;display:grid;gap:14px;padding:clamp(12px,2.8vw,22px)}
+.trip-board h2,.trip-board h3,.trip-board p{margin:0}
+.trip-board .kicker{margin-bottom:5px}
+.trip-hero{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.trip-total{font-size:clamp(22px,4vw,34px);font-weight:850;font-variant-numeric:tabular-nums;line-height:1.15;text-align:right}
+.trip-total small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.trip-settings,.trip-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,110px);gap:8px;align-items:end}
+.trip-board label{font-size:13px;font-weight:650;min-width:0}
+.trip-board :is(input,textarea,select){display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:8px;font:inherit}
+.trip-board textarea{resize:vertical}
+.trip-add .primary{grid-column:1/-1}
+.trip-add{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.trip-quick{display:flex;flex-wrap:wrap;gap:8px}
+.trip-quick button{flex:1 1 140px;font-size:13px}
+.trip-days{display:grid;gap:10px}
+.trip-day{border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+.trip-day-head{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);padding:10px 12px}
+.trip-day-head h3{font-size:16px}.trip-day-head span{font-size:12px;color:var(--muted)}
+.trip-stop-list{list-style:none;padding:0 10px;margin:0}
+.trip-stop{display:grid;gap:8px;position:relative;padding:12px 0 12px 32px;margin:0;border-bottom:1px solid var(--line)}
+.trip-stop:last-child{border:0}
+.trip-stop::before{content:'';position:absolute;left:12px;top:24px;bottom:-24px;border-left:1px dashed var(--lime)}
+.trip-stop:last-child::before{display:none}
+.trip-pin{position:absolute;top:12px;left:0;width:25px;height:25px;display:grid;place-items:center;border:1px solid var(--lime);border-radius:50%;background:var(--surface);font-size:12px;font-weight:800}
+.trip-stop-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;line-height:1.4}
+.trip-stop-name small{font-size:12px;color:var(--muted)}
+.trip-stop-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.25fr);gap:4px;align-items:end}
+.trip-stop-controls button{padding:5px 2px;font-size:12px;min-width:0}
+.trip-stop-controls label{font-size:11px}
+.trip-stop-controls select{font-size:13px;padding:4px;margin-top:0}
+.trip-empty{padding:14px;color:var(--muted);font-size:13px}
+.trip-export{border-top:1px solid var(--line);padding-top:10px;margin:0}
+.trip-export summary{font-weight:700}
+.trip-export textarea{font-size:13px;line-height:1.6}
+.trip-board :is(button,input,select,textarea):focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media(min-width:650px){.trip-days{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.trip-add{grid-template-columns:minmax(0,1fr) 110px auto}.trip-add .primary{grid-column:auto}.trip-stop-controls{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr)}}
+@media(max-width:380px){.trip-stop-controls{grid-template-columns:repeat(3,minmax(0,1fr))}.trip-stop-controls label{grid-column:1/-1}}
+</style></head><body><!-- SHARED_HEADER --><main class="desk-page travel-page"><div class="desk-masthead"><p class="desk-label">NEXT STOP / SOMEWHERE NEW</p><h1>旅先ルーレット</h1><p class="lead">47都道府県から、次の行き先を決める。全国制覇済みでも、もう一度。</p></div><section class="panel travel-draw" aria-label="旅先の抽選"><div class="travel-filters"><div class="settings"><label>抽選する地域<select id="region"><option value="all">全国</option></select></label><label>直近の行き先<select id="repeat"><option value="avoid">直前の旅先を除く</option><option value="allow">同じ旅先も含める</option></select></label></div><label class="check"><input type="checkbox" id="unvisited">訪問済みの都道府県を除く</label><label class="check"><input type="checkbox" id="shortlistOnly">旅の候補リストからだけ抽選</label><p class="note" id="poolCount"></p></div><div class="travel-ticket"><div class="destination"><span class="travel-symbol" aria-hidden="true">✈</span><div class="stamp">YOUR NEXT DESTINATION</div><div id="destination" aria-hidden="true">どこへ行こう？</div><div id="regionName">条件を選んで、出発。</div></div><button id="spin" class="primary">旅先を決める</button><p id="result" class="status" role="status" aria-live="polite">抽選結果は旅のアイデアとして楽しんでね。</p><a id="mapLink" hidden target="_blank" rel="noopener noreferrer">地図で見る（別タブ）</a><button id="saveDraw" hidden>この旅先を候補に追加</button></div><p id="saveNote" class="note">訪問済みチェック・旅の候補・直近10件の抽選履歴は、この端末に保存されます。</p></section>
+<section class="panel trip-board" aria-labelledby="tripTitle">
+<div class="trip-hero"><div><p class="kicker">JOURNEY BOARD / 01–07 DAYS</p><h2 id="tripTitle">旅のしおり</h2><p class="note">抽選した行き先から、日ごとの旅を組み立てよう。</p></div><div class="trip-total"><span id="tripCount">0</span><small>都道府県</small></div></div>
+<div class="trip-settings"><label>旅の名前<input id="tripName" maxlength="60" placeholder="例：初冬のドライブ"></label><label>日数<select id="tripLength"></select></label></div>
+<div class="trip-add"><label>行き先<select id="tripPref"></select></label><label>追加する日<select id="tripDay"></select></label><button type="button" id="tripAdd" class="primary">しおりに追加</button></div>
+<div class="trip-quick"><button type="button" id="tripAtlas">パスポートから追加</button><button type="button" id="tripDraw" disabled>抽選結果から追加</button></div>
+<p class="note" id="tripSummary"></p><p id="tripStatus" class="note" role="status" aria-live="polite"></p>
+<div id="tripDays" class="trip-days"></div>
+<details class="trip-export"><summary>しおりをテキストで持ち出す</summary><label>旅程（選択してコピーできます）<textarea id="tripExport" readonly rows="6"></textarea></label><p class="note">並び順は自由に決める旅のメモです。移動時間・経路・営業情報は計算しません。</p></details>
+<p id="tripStorage" class="note">しおりはこの端末のみに保存されます。</p>
+</section><section class="panel travel-atlas" aria-labelledby="atlasTitle">
 <div class="atlas-head"><div><p class="kicker">TRAVEL PASSPORT / 47</p><h2 id="atlasTitle">旅のパスポート</h2></div><div class="atlas-count"><span id="atlasCount">0</span><small> / 47 訪問</small></div></div>
 <div class="atlas-meter" id="atlasMeter" role="progressbar" aria-label="全国の訪問率" aria-valuemin="0" aria-valuemax="47" aria-valuenow="0"><span id="atlasFill" style="width:0%"></span></div>
 <p class="atlas-legend"><span>✓ 訪問済み</span><span>☆ 次の旅の候補</span><span>都道府県を選んで記録・候補を編集</span></p>
@@ -98,7 +147,7 @@ for(const key of Object.keys(regions)){const o=document.createElement('option');
  group.append(legend,bulkLabel,items);$('visits').append(group);visitGroups.set(key,{bulk,count,items:inputs});
 }
 for(const id of ['region','repeat','unvisited','shortlistOnly'])$(id).onchange=update;
-function controls(disabled){for(const e of document.querySelectorAll('.travel-page select,.travel-page input'))e.disabled=disabled;for(const e of $('history').querySelectorAll('button'))e.disabled=disabled}
+function controls(disabled){for(const e of document.querySelectorAll('.travel-filters select,.travel-filters input,#visits input'))e.disabled=disabled;for(const e of $('history').querySelectorAll('button'))e.disabled=disabled}
 const atlasTiles=new Map(),atlasRegions=new Map();
 function mapFor(name){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name)}
 function selectAtlas(name){if(!all.includes(name)||busy)return;selected=name;syncAtlas()}
@@ -118,8 +167,97 @@ function syncAtlas(){
  $('atlasMap').href=mapFor(selected);$('atlasWishCount').textContent=wishes.size+'件';
  $('atlasWishList').replaceChildren();if(!wishes.size){const p=document.createElement('span');p.textContent='候補はまだありません。';$('atlasWishList').append(p)}
  for(const name of all.filter(n=>wishes.has(n))){const b=document.createElement('button');b.type='button';b.textContent=name;b.disabled=busy;b.onclick=()=>{selectAtlas(name);$('atlasWish').focus()};$('atlasWishList').append(b)}
- $('saveDraw').hidden=!lastDraw||busy;$('saveDraw').disabled=busy;$('saveDraw').textContent=lastDraw&&wishes.has(lastDraw)?'この旅先を候補から外す':'この旅先を候補に追加';$('saveDraw').setAttribute('aria-pressed',String(!!lastDraw&&wishes.has(lastDraw)));
+ $('saveDraw').hidden=!lastDraw||busy;$('saveDraw').disabled=busy;$('saveDraw').textContent=lastDraw&&wishes.has(lastDraw)?'この旅先を候補から外す':'この旅先を候補に追加';$('saveDraw').setAttribute('aria-pressed',String(!!lastDraw&&wishes.has(lastDraw)));syncPlannerLinks();
 }
 $('atlasVisit').onclick=()=>toggleAtlas(visited,selected);$('atlasWish').onclick=()=>toggleAtlas(wishes,selected);$('saveDraw').onclick=()=>toggleAtlas(wishes,lastDraw);
-$('spin').onclick=()=>{const candidates=pool();if(busy||!candidates.length)return;busy=true;controls(true);update();$('mapLink').hidden=true;$('result').textContent='旅先を抽選中…';const chosen=candidates[Math.floor(Math.random()*candidates.length)];let step=0;const finish=()=>{busy=false;controls(false);$('destination').textContent=chosen;$('regionName').textContent=regionOf(chosen);lastDraw=chosen;selected=chosen;history.unshift({name:chosen,date:Date.now()});history=history.slice(0,10);save();drawHistory();update();$('result').textContent='次の旅先は、'+chosen+'！';$('mapLink').href=mapFor(chosen);$('mapLink').hidden=false};if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.motion==='off'){finish();return}const tick=()=>{$('destination').textContent=candidates[Math.floor(Math.random()*candidates.length)];step++;if(step>=12){finish();return}timer=setTimeout(tick,70+step*8)};tick()};drawHistory();update();
+$('spin').onclick=()=>{const candidates=pool();if(busy||!candidates.length)return;busy=true;controls(true);update();$('mapLink').hidden=true;$('result').textContent='旅先を抽選中…';const chosen=candidates[Math.floor(Math.random()*candidates.length)];let step=0;const finish=()=>{busy=false;controls(false);$('destination').textContent=chosen;$('regionName').textContent=regionOf(chosen);lastDraw=chosen;selected=chosen;history.unshift({name:chosen,date:Date.now()});history=history.slice(0,10);save();drawHistory();update();$('result').textContent='次の旅先は、'+chosen+'！';$('mapLink').href=mapFor(chosen);$('mapLink').hidden=false};if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.motion==='off'){finish();return}const tick=()=>{$('destination').textContent=candidates[Math.floor(Math.random()*candidates.length)];step++;if(step>=12){finish();return}timer=setTimeout(tick,70+step*8)};tick()};
+const TRIP_KEY='mentor-travel-plan-v1';
+function cleanTrip(raw){
+ const days=Array.from({length:7},()=>[]),seen=new Set();
+ const title=typeof raw?.title==='string'?raw.title.slice(0,60):'';
+ const length=Number.isInteger(raw?.length)?Math.max(1,Math.min(7,raw.length)):3;
+ for(let i=0;i<7;i++){
+  const list=Array.isArray(raw?.days?.[i])?raw.days[i]:[];
+  for(const item of list.slice(0,47)){
+   if(!item||!all.includes(item.name)||seen.has(item.name))continue;
+   seen.add(item.name);days[i].push({name:item.name,note:typeof item.note==='string'?item.note.slice(0,160):''});
+  }
+ }
+ return {title,length:Math.max(length,days.reduce((max,d,i)=>d.length?i+1:max,1)),days};
+}
+let trip=cleanTrip(null),tripStorage=true;
+try{trip=cleanTrip(JSON.parse(localStorage.getItem(TRIP_KEY)||'null'))}catch{tripStorage=false}
+function tripFind(name){for(let i=0;i<7;i++){const index=trip.days[i].findIndex(s=>s.name===name);if(index>=0)return {day:i,index}}return null}
+function tripPersist(){try{localStorage.setItem(TRIP_KEY,JSON.stringify(trip));tripStorage=true}catch{tripStorage=false}$('tripStorage').textContent=tripStorage?'しおりはこの端末のみに保存されます。':'保存できません。この画面を開いている間だけ保持します。'}
+function tripText(){
+ const lines=[trip.title.trim()||'旅のしおり'];
+ for(let i=0;i<trip.length;i++){lines.push('',(i+1)+'日目');const stops=trip.days[i];if(!stops.length)lines.push('  （未定）');stops.forEach((s,j)=>{lines.push('  '+(j+1)+'. '+s.name);if(s.note.trim())lines.push('     '+s.note.trim().replace(/\n/g,'\n     '))})}
+ return lines.join('\n');
+}
+function tripOption(value,label){const o=document.createElement('option');o.value=String(value);o.textContent=label;return o}
+function tripButton(label,action,disabled=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=action;return b}
+function syncPlannerLinks(){
+ const day=Number($('tripDay').value),valid=Number.isInteger(day)&&day>=0&&day<trip.length;
+ const set=(id,name,label)=>{const b=$(id),found=tripFind(name);b.textContent=name?label+'：'+name+(found?'（追加済み）':''):label;b.disabled=!valid||!name||!!found||busy};
+ set('tripAtlas',selected,'パスポートから追加');set('tripDraw',lastDraw,'抽選結果から追加');
+ $('tripAdd').disabled=!valid||!!tripFind($('tripPref').value)||!all.includes($('tripPref').value);
+}
+function tripAnnounce(message){$('tripStatus').textContent=message}
+function tripAdd(name,day){
+ if(!all.includes(name)||!Number.isInteger(day)||day<0||day>=trip.length)return false;
+ if(tripFind(name)){tripAnnounce(name+'はすでにしおりにあります。');return false}
+ trip.days[day].push({name,note:''});tripPersist();renderTrip();tripAnnounce(name+'を'+(day+1)+'日目に追加しました。');return true;
+}
+function tripEdit(name,kind,value){
+ const loc=tripFind(name);if(!loc)return false;const {day,index}=loc,list=trip.days[day],stop=list[index];
+ if(kind==='note'){stop.note=String(value).slice(0,160);tripPersist();$('tripExport').value=tripText();return true}
+ if(kind==='remove'){list.splice(index,1)}
+ else if(kind==='moveDay'){if(!Number.isInteger(value)||value<0||value>=trip.length||value===day)return false;list.splice(index,1);trip.days[value].push(stop)}
+ else if(kind==='shift'){if(value!==1&&value!==-1)return false;const next=index+value;if(next<0||next>=list.length)return false;[list[index],list[next]]=[list[next],list[index]]}
+ else return false;
+ tripPersist();renderTrip();tripAnnounce(kind==='remove'?name+'を削除しました。':name+'の順番を変更しました。');
+ const target=document.getElementById('trip-stop-'+all.indexOf(name));if(target)target.focus();else $('tripPref').focus();return true;
+}
+function renderTrip(){
+ const length=$('tripLength'),day=$('tripDay'),pref=$('tripPref');
+ const last=Math.max(1,trip.days.reduce((m,d,i)=>d.length?i+1:m,1));
+ const oldDay=Number(day.value);
+ length.replaceChildren(...Array.from({length:7},(_,i)=>{const o=tripOption(i+1,(i+1)+'日');o.disabled=i+1<last;return o}));length.value=String(trip.length);
+ day.replaceChildren(...Array.from({length:trip.length},(_,i)=>tripOption(i,(i+1)+'日目')));day.value=String(Math.min(trip.length-1,Math.max(0,Number.isInteger(oldDay)?oldDay:0)));
+ if(!all.includes(pref.value))pref.value=all[0];
+ for(const o of pref.options)o.disabled=!!tripFind(o.value);
+ if(tripFind(pref.value)){const available=all.find(n=>!tripFind(n));if(available)pref.value=available}
+ const names=trip.days.flat().map(s=>s.name);
+ $('tripCount').textContent=String(names.length);
+ $('tripSummary').textContent=trip.days.slice(0,trip.length).filter(d=>d.length).length+' / '+trip.length+'日 計画済み ・ '+new Set(names.map(regionOf)).size+'地域';
+ $('tripDays').replaceChildren();
+ for(let i=0;i<trip.length;i++){
+  const section=document.createElement('section'),head=document.createElement('div'),heading=document.createElement('h3'),count=document.createElement('span'),list=document.createElement('ol');
+  section.className='trip-day';head.className='trip-day-head';heading.textContent='DAY '+String(i+1).padStart(2,'0');count.textContent=trip.days[i].length+'か所';head.append(heading,count);section.append(head);
+  list.className='trip-stop-list';
+  if(!trip.days[i].length){const empty=document.createElement('p');empty.className='trip-empty';empty.textContent='まだ行き先がありません。';section.append(empty)}
+  trip.days[i].forEach((stop,j)=>{
+   const li=document.createElement('li'),pin=document.createElement('span'),name=document.createElement('div'),strong=document.createElement('strong'),region=document.createElement('small'),label=document.createElement('label'),note=document.createElement('textarea'),controls=document.createElement('div'),moveLabel=document.createElement('label'),move=document.createElement('select');
+   li.className='trip-stop';li.id='trip-stop-'+all.indexOf(stop.name);li.tabIndex=-1;
+   pin.className='trip-pin';pin.textContent=String(j+1);pin.setAttribute('aria-hidden','true');
+   name.className='trip-stop-name';strong.textContent=stop.name;region.textContent=regionOf(stop.name);name.append(strong,region);
+   label.append(document.createTextNode(stop.name+'のメモ'));note.rows=2;note.maxLength=160;note.value=stop.note;note.placeholder='行きたい場所・やりたいこと';note.oninput=()=>tripEdit(stop.name,'note',note.value);label.append(note);
+   controls.className='trip-stop-controls';const actions=[['↑ 前へ',()=>tripEdit(stop.name,'shift',-1),j===0],['↓ 後へ',()=>tripEdit(stop.name,'shift',1),j===trip.days[i].length-1],['削除',()=>tripEdit(stop.name,'remove')]];
+   for(const [text,action,disabled] of actions){const b=tripButton(text,action,disabled);b.setAttribute('aria-label',stop.name+' '+text);controls.append(b)}
+   moveLabel.append(document.createTextNode('移動先の日'));move.replaceChildren(...Array.from({length:trip.length},(_,k)=>tripOption(k,(k+1)+'日目')));move.value=String(i);move.setAttribute('aria-label',stop.name+'の移動先の日');move.onchange=()=>tripEdit(stop.name,'moveDay',Number(move.value));moveLabel.append(move);controls.append(moveLabel);
+   li.append(pin,name,label,controls);list.append(li);
+  });
+  if(trip.days[i].length)section.append(list);$('tripDays').append(section);
+ }
+ $('tripExport').value=tripText();syncPlannerLinks();
+}
+$('tripName').value=trip.title;$('tripName').oninput=()=>{trip.title=$('tripName').value.slice(0,60);tripPersist();$('tripExport').value=tripText()};
+for(const [region,names] of Object.entries(regions)){const group=document.createElement('optgroup');group.label=region;for(const name of names)group.append(tripOption(name,name));$('tripPref').append(group)}
+$('tripLength').onchange=()=>{const n=Number($('tripLength').value);if(Number.isInteger(n)&&n>=1&&n<=7&&!trip.days.slice(n).some(d=>d.length)){trip.length=n;tripPersist()}renderTrip()};
+$('tripPref').onchange=syncPlannerLinks;$('tripDay').onchange=syncPlannerLinks;
+$('tripAdd').onclick=()=>tripAdd($('tripPref').value,Number($('tripDay').value));
+$('tripAtlas').onclick=()=>{if(!busy)tripAdd(selected,Number($('tripDay').value))};$('tripDraw').onclick=()=>{if(!busy)tripAdd(lastDraw,Number($('tripDay').value))};
+if(!tripStorage)$('tripStorage').textContent='保存されたしおりを読み込めませんでした。';renderTrip();
+
+drawHistory();update();
 </script></body></html>
