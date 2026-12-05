@@ -11,6 +11,12 @@
 <section class="ocean-shell experience-stage observation-stage" aria-label="水族館">
 <div class="experience-toolbar observation-toolbar"><div class="observation-options" role="group" aria-label="水槽の切り替え"><button data-tank="shared" aria-pressed="true">みんなの海</button><button data-tank="mine" aria-pressed="false">自分の水槽</button></div><div class="observation-actions"><button id="scene" aria-label="海の時間を切り替える">昼の海</button><button id="sound" aria-pressed="false">音 OFF</button><button id="watch" type="button" data-watch-enter aria-pressed="false">鑑賞</button></div></div>
 <div class="water experience-view observation-view" id="water"><canvas id="ocean" aria-label="魚が泳ぐ水槽。魚の選択は下の魚リストからも行えます。"></canvas><div class="observation-camera" aria-hidden="true"><span></span><div><strong>OCEAN 01</strong><small id="tankTitle">みんなの大水槽</small></div></div><div class="water-empty" id="empty" hidden><span>ここから、海がはじまる。</span><p>最初の魚をつくって<br>みんなの海に放してみよう。</p><button id="firstFish">魚をつくる</button></div><div id="fishLabel" hidden></div><button type="button" class="observation-exit" data-watch-exit hidden>鑑賞を終了</button></div>
+<section class="lens-deck" aria-label="水中カメラ">
+ <div class="lens-intro"><div><p class="eyebrow">UNDERWATER LENS</p><h2>水中カメラ</h2></div><span id="lensMode" class="lens-chip">全景 · 1×</span></div>
+ <div class="lens-controls"><div class="lens-magnification" role="group" aria-label="倍率"><button type="button" data-lens="1" aria-pressed="true">全景 1×</button><button type="button" data-lens="1.8" aria-pressed="false">接近 1.8×</button><button type="button" data-lens="2.5" aria-pressed="false">マクロ 2.5×</button></div><label class="lens-target">追跡する魚<select id="lensTarget"><option value="">追跡なし</option></select></label><div class="lens-tools"><button type="button" id="lensPause" aria-pressed="false">一時停止</button><button type="button" id="lensPhoto">写真を保存</button></div></div>
+ <div class="lens-readout"><div><strong id="lensName">水槽全体</strong><small id="lensDescription">倍率を選び、泳ぐ魚に近づこう。</small></div><div><small>魚の種類</small><strong id="lensSpeciesCount">—</strong></div><div><small>成魚</small><strong id="lensAdultCount">—</strong></div></div>
+ <p class="lens-note">カメラ操作は自分の画面だけに反映されます。一時停止中も育成・同期は継続します。</p>
+</section>
 <div class="observation-status experience-readouts">
  <div class="observation-status-copy"><strong id="sync">接続中</strong><small id="tankSub">魚を迎えて、小さな海を育てよう。</small></div>
  <span id="fishCount" class="observation-status-count">— 匹</span>

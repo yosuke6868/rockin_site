@@ -17,3 +17,23 @@ html[data-sea=dusk]{--bg:#211e36;--surface:#342b49}html[data-sea=deep]{--bg:#060
 .water .observation-camera{backdrop-filter:blur(6px)}
 #workbench :is(h2,h3){text-wrap:balance}
 #workbench p{line-height:1.65}
+
+/* Local underwater camera: no extra network requests or new storage. */
+#aquariumApp .lens-deck{padding:16px 20px;background:linear-gradient(115deg,#123846,#091f2d 74%);border-top:1px solid #98e5d52e;display:grid;gap:12px}
+#aquariumApp .lens-intro{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#aquariumApp .lens-intro .eyebrow{margin:0 0 4px}
+#aquariumApp .lens-intro h2{margin:0;font-size:21px;color:#effffb}
+#aquariumApp .lens-chip{font-size:12px;color:#c8fff0;background:#143d46;border:1px solid #7ec9b96b;border-radius:100px;padding:6px 11px;white-space:nowrap}
+#aquariumApp .lens-controls{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;align-items:end;gap:12px}
+#aquariumApp .lens-magnification,#aquariumApp .lens-tools{display:flex;gap:6px;min-width:0}
+#aquariumApp .lens-magnification button,#aquariumApp .lens-tools button{flex:1;padding:8px 9px;min-height:44px;white-space:nowrap;font-size:12px}
+#aquariumApp .lens-magnification button[aria-pressed=true],#aquariumApp #lensPause[aria-pressed=true]{background:#b9eadb;color:#123b40;border-color:#b9eadb}
+#aquariumApp .lens-target{font-size:11px;color:#b8d7db;gap:4px;min-width:0}
+#aquariumApp .lens-target select{width:100%;min-width:0;font-size:16px}
+#aquariumApp .lens-readout{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(60px,1fr));gap:7px}
+#aquariumApp .lens-readout>div{min-width:0;background:#061d2bba;border:1px solid #8ec6cb26;padding:10px;border-radius:9px;display:flex;flex-direction:column;gap:4px}
+#aquariumApp .lens-readout strong{font-size:16px;font-weight:600;color:#e3fff6;overflow-wrap:anywhere}
+#aquariumApp .lens-readout small{font-size:11px;color:#afd0d5;overflow-wrap:anywhere}
+#aquariumApp .lens-note{margin:0;font-size:11px;line-height:1.5;color:#aac9cd}
+#aquariumApp.observation-watching .lens-deck{display:none!important}
+@media(max-width:700px){#aquariumApp .lens-deck{padding:12px;gap:9px}#aquariumApp .lens-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}#aquariumApp .lens-magnification{grid-column:1/-1}#aquariumApp .lens-tools{flex-wrap:wrap}#aquariumApp .lens-tools button{padding:6px;font-size:11px}#aquariumApp .lens-readout>div{padding:8px}#aquariumApp .lens-readout strong{font-size:14px}#aquariumApp .lens-intro h2{font-size:18px}}
