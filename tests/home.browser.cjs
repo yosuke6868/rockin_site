@@ -898,7 +898,11 @@ test('crab maze pushes and undoes the rock, can reach a perfect route, and can r
     await play('Down','Down','Right','Right','Right','Right','Right','Up','Up');
     assert.equal(await page.locator('#result-kind').textContent(), 'PERFECT ROUTE');
     assert.equal(await page.locator('#crab-best').textContent(), '24');
+    assert.equal(await page.locator('#expedition-cleared').textContent(), '1 / 6');
+    assert.equal(await page.locator('#result-action').textContent(), '次の深淵へ');
     await page.locator('#result-action').click();
+    assert.equal(new URL(page.url()).searchParams.get('stage'), 'abyss');
+    await page.getByRole('button', { name: /第3ステージ/ }).click();
     assert.equal(await page.locator('[data-rock="true"]').getAttribute('data-cell'), '71');
     await play(...Array.from({ length: 11 }, () => ['Up','Down']).flat());
     assert.equal(await page.locator('#result-kind').textContent(), 'HIGH TIDE');
@@ -923,6 +927,8 @@ test('crab maze follows the shared theme without resetting the current run', asy
     await page.locator('[data-move="down"]').tap();
     for (const id of themeOrder.slice(1, 6)) {
       await button.tap();
+      await page.locator(`#deskThemeDialog [data-choice="${id}"]`).tap();
+      await page.locator('#deskThemeApply').tap();
       assert.equal(await theme(), id);
       assert.equal(await page.locator('[data-crab="true"]').getAttribute('data-cell'), '11');
       assert.equal(await page.locator('#crab-left').textContent(), '27');
