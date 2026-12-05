@@ -1093,7 +1093,11 @@ test('crab maze pushes and undoes the rock, can reach a perfect route, and can r
     await play('Down','Down','Right','Right','Right','Right','Right','Up','Up');
     assert.equal(await page.locator('#result-kind').textContent(), 'PERFECT ROUTE');
     assert.equal(await page.locator('#crab-best').textContent(), '24');
+    assert.equal(await page.locator('#expedition-cleared').textContent(), '1 / 6');
+    assert.equal(await page.locator('#result-action').textContent(), '次の深淵へ');
     await page.locator('#result-action').click();
+    assert.equal(new URL(page.url()).searchParams.get('stage'), 'abyss');
+    await page.getByRole('button', { name: /第3ステージ/ }).click();
     assert.equal(await page.locator('[data-rock="true"]').getAttribute('data-cell'), '71');
     await play(...Array.from({ length: 11 }, () => ['Up','Down']).flat());
     assert.equal(await page.locator('#result-kind').textContent(), 'HIGH TIDE');
@@ -1107,31 +1111,31 @@ test('crab maze pushes and undoes the rock, can reach a perfect route, and can r
 test('crab maze follows the shared theme without resetting the current run', async () => {
   await withPage({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, async (page, go) => {
     await go('/crab');
-    const button = themeTrigger(page);
-    const gallery = themeGallery(page);
+    const button = page.locator('#themeButton');
+    const theme = () => page.locator('html').getAttribute('data-theme');
     const color = selector => page.locator(selector).evaluate(node => getComputedStyle(node).backgroundColor);
     await page.waitForSelector('.crab-cell[data-crab="true"]');
     assert.equal(await button.isVisible(), true);
-    assert.equal(await themeOf(page), 'american');
+    assert.equal(await theme(), 'american');
     const light = await color('.crab-scoreboard');
     const sand = await color('[data-cell="1"]');
     await page.locator('[data-move="down"]').tap();
-    for (const id of ['wa', 'halloween']) {
+    for (const id of themes.slice(1, 6)) {
       await button.tap();
-      await themeChoice(gallery, id).tap();
-      await applyTheme(gallery).tap();
-      assert.equal(await themeOf(page), id);
+      await page.locator(`#deskThemeDialog [data-choice="${id}"]`).tap();
+      await page.locator('#deskThemeApply').tap();
+      assert.equal(await theme(), id);
       assert.equal(await page.locator('[data-crab="true"]').getAttribute('data-cell'), '11');
       assert.equal(await page.locator('#crab-left').textContent(), '27');
       assert.equal(await color('[data-cell="1"]'), sand);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     }
-    assert.equal(await themeOf(page), 'halloween');
+    assert.equal(await theme(), 'halloween');
     assert.notEqual(await color('.crab-scoreboard'), light);
     await page.reload();
-    assert.equal(await themeOf(page), 'halloween');
+    assert.equal(await theme(), 'halloween');
     await go('/game');
-    assert.equal(await themeOf(page), 'halloween');
+    assert.equal(await theme(), 'halloween');
   });
 });
 

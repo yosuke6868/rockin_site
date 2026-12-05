@@ -50,7 +50,7 @@ published=$(curl -fsS "${SITE_URL%/}/api/version" | jq -er '.commit // empty') &
 ## ローカル確認
 
 ```sh
-node --test tests/*.test.mjs
+node --test
 npx wrangler@4.170.0 dev --local --port 8788
 ```
 
