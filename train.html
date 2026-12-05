@@ -15,6 +15,7 @@
 <section class="sim experience-stage" aria-label="電車の運転席">
   <div class="route-board experience-toolbar"><div class="route-name"><span>各駅停車</span><strong>潮見台</strong><b aria-hidden="true">→</b><strong>夕凪</strong></div><div class="controls"><button id="sound" type="button" aria-pressed="false">音 OFF</button><button id="pause" type="button" aria-pressed="false">一時停止</button><button id="restart" type="button">やり直す</button></div></div>
   <div class="cab-mode"><div role="group" aria-label="運転方式"><button id="simpleMode" type="button" aria-pressed="true">かんたん</button><button id="manualMode" type="button" aria-pressed="false">本格マスコン</button></div><small id="modeNote">押すと加速・離すと最大制動</small><span class="cab-best">最高得点 <b id="bestScore">—</b></span></div>
+  <div class="service-select"><div class="service-heading"><b>運行ダイヤ</b><span>到着目標 <strong id="serviceTarget">2:48</strong></span></div><div class="service-choices" role="group" aria-label="運行ダイヤを選択"><button type="button" data-service="regular" aria-pressed="true"><b>標準</b><small>2:48</small></button><button type="button" data-service="relaxed" aria-pressed="false"><b>ゆとり</b><small>3:01</small></button><button type="button" data-service="tight" aria-pressed="false"><b>時刻厳守</b><small>2:28</small></button></div></div>
   <div class="view experience-view">
     <canvas id="cab" width="1060" height="560" aria-label="運転席の窓。加速すると線路・住宅街・川・駅が流れて見えます。"></canvas>
     <div class="view-tag" aria-hidden="true"><i></i><span>運転台カメラ</span></div>
@@ -35,15 +36,17 @@
     <button id="finish" type="button" hidden>ここで停車確定</button>
   </div>
   <div id="track-meter" role="progressbar" aria-label="区間の進み具合" aria-valuemin="0" aria-valuemax="2410" aria-valuenow="0"><i></i></div>
+  <section class="service-board" aria-labelledby="serviceBoardTitle"><div class="service-board-title"><div><p class="eyebrow">WORKING TIMETABLE</p><h2 id="serviceBoardTitle">運行時刻表</h2></div><span id="serviceNext">市街地入口 · 0:27</span></div><div class="service-columns" aria-hidden="true"><span>地点</span><span>予定</span><span>実績</span><span>差</span></div><ol id="serviceSchedule" aria-label="通過・到着予定と実績"></ol><p class="service-note">発車からの経過時間。中間地点は通過目安、採点は従来どおり終点の停止位置・定刻との差・速度超過で決まります。</p></section>
 </section>
 <section class="result rail-panel" id="result" hidden aria-labelledby="resultTitle" tabindex="-1">
-  <div><p class="eyebrow">RUN REPORT</p><h2 id="resultTitle">夕凪駅 到着</h2></div><strong id="grade" aria-label="評価"></strong>
+  <div><p class="eyebrow">RUN REPORT</p><h2 id="resultTitle">夕凪駅 到着</h2><p id="resultService" class="service-note"></p></div><strong id="grade" aria-label="評価"></strong>
   <dl><div><dt>停止位置</dt><dd id="offset"></dd></div><div><dt>定刻との差</dt><dd id="punctuality"></dd></div><div><dt>得点</dt><dd id="points"></dd></div><div><dt>速度超過時間</dt><dd id="overTime"></dd></div></dl>
   <button id="again" type="button">もう一度運転</button>
 </section>
+<section class="rail-panel service-log" aria-labelledby="serviceLogTitle"><p class="eyebrow">DRIVER LOGBOOK</p><h2 id="serviceLogTitle">運転士の記録</h2><p id="serviceEmpty" class="service-note">運転を完了すると、ここに成績が並びます。</p><ol id="serviceHistory" hidden></ol><p class="service-note">最近の12運行をこの端末に保存します。途中の運転は保存しません。</p></section>
 <section class="rail-panel guide">
   <div><p class="eyebrow">DRIVER’S NOTE</p><h2>夕暮れに、ひと駅。</h2></div>
-  <p>潮見台から夕凪まで約2.4 km。住宅街と鉄橋を抜けると、カーブの先にホームが見えてきます。<strong>停止目標の2 m以内</strong>に停車すると自動で到着判定。手前に止まったら、短く押して寄せられます。停車位置と定刻との差、速度超過で採点します。かんたん運転と本格マスコンの最高得点は別々に端末内で記録します。運転方式の変更は発車前か到着後にできます。</p>
+  <p>潮見台から夕凪まで約2.4 km。住宅街と鉄橋を抜けると、カーブの先にホームが見えてきます。<strong>停止目標の2 m以内</strong>に停車すると自動で到着判定。手前に止まったら、短く押して寄せられます。停車位置と定刻との差、速度超過で採点します。標準・ゆとり・時刻厳守の3ダイヤは、同じ線路と制限速度で到着目標だけが異なります。運転方式・ダイヤ別の最高得点を端末内で記録します。運転方式とダイヤの変更は発車前か到着後にできます。</p>
 </section>
 <footer class="experience-footer"><p>架空の路線と車両を使ったミニゲームです。</p><div class="experience-footer-links"><a href="/shibuya">渋谷スクランブル</a><a href="/">ホームへ戻る</a></div></footer>
 </main>

@@ -1,5 +1,5 @@
 import {createFacadeRenderer,facadeProfile} from '/city-facade.mjs';
-import {ROUTE,GOAL,PLATFORM,RIVER,curveAt,heightAt,speedLimit,brakeDistance,approachRestriction,createRun,step,finish,SPEED_ZONES,NOTCHES,routeTelemetry} from '/train-sim.mjs';
+import {ROUTE,GOAL,PLATFORM,RIVER,curveAt,heightAt,speedLimit,brakeDistance,approachRestriction,createRun,step,finish,SPEED_ZONES,NOTCHES,routeTelemetry,SERVICES,serviceFor,serviceRows,cleanRunLog,appendRunLog} from '/train-sim.mjs';
 
 const $=id=>document.getElementById(id),canvas=$('cab'),g=canvas.getContext('2d');
 const W=1060,H=560,F=555,EYE=3.45,FRONT=6.4,HORIZON=232;
@@ -7,12 +7,48 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const n=(id,s)=>{const e=$(id);if(e.textContent!==String(s))e.textContent=s};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let run=createRun(),paused=false,heldPointer=null,heldKey=false,raf=0,prev=0,lastUI=-1,dirty=true,painted=0,lastResult=null,viewWidth=W;
-let drivingMode='simple',manualNotch=-3;
+let drivingMode='simple',manualNotch=-3,serviceId='regular';
 const notchButtons=[...document.querySelectorAll('[data-notch]')];
 const notchNames={'-3':'強ブレーキ','-2':'中ブレーキ','-1':'弱ブレーキ','0':'惰行','1':'弱加速','2':'強加速'};
 const notchLabel=value=>value>0?'P'+value:value<0?'B'+(-value):'N';
-function readBest(mode){try{const value=localStorage.getItem('mentor-train-best-v1:'+mode);if(value===null)return null;const n=Number(value);return Number.isInteger(n)&&n>=0&&n<=100?n:null}catch{return null}}
-const bests={simple:readBest('simple'),manual:readBest('manual')};
+const bestKey=(mode,id)=>'mentor-train-best-v1:'+mode+(id==='regular'?'':':'+id);
+function readBest(mode,id){try{const value=localStorage.getItem(bestKey(mode,id));if(value===null||value.trim()==='')return null;const n=Number(value);return Number.isInteger(n)&&n>=0&&n<=100?n:null}catch{return null}}
+const bests=Object.fromEntries(SERVICES.map(s=>[s.id,{simple:readBest('simple',s.id),manual:readBest('manual',s.id)}]));
+const serviceButtons=[...document.querySelectorAll('[data-service]')],logKey='mentor-train-run-log-v1';
+let runLog=[];try{runLog=cleanRunLog(JSON.parse(localStorage.getItem(logKey)||'[]'))}catch{}
+let scheduleRows=[];
+for(const stop of serviceRows(run)){
+ const li=document.createElement('li'),name=document.createElement('b'),plan=document.createElement('span'),actual=document.createElement('strong'),delta=document.createElement('small');
+ name.textContent=stop.name;li.append(name,plan,actual,delta);$('serviceSchedule').append(li);scheduleRows.push({li,plan,actual,delta});
+}
+function showSchedule(){
+ const rows=serviceRows(run),next=rows.findIndex(r=>r.actual===null);
+ rows.forEach((row,i)=>{
+  const {li,plan,actual,delta}=scheduleRows[i],done=row.actual!==null,diff=done?row.actual-row.planned:0;
+  li.dataset.state=done?'done':i===next?'next':'waiting';
+  plan.textContent=clock(row.planned);
+  actual.textContent=done?clock(Math.round(row.actual)):'—';
+  delta.textContent=done?diffLabel(diff,'秒','早着','遅れ',0,'定刻'):i===next?'次の地点':'未通過';
+  delta.dataset.delay=done&&Math.abs(diff)>=5?'true':'false';
+ });
+ const r=rows[next];n('serviceNext',r?r.name+' · '+clock(r.planned):'運行終了');
+}
+function showLog(){
+ const list=$('serviceHistory');
+ list.replaceChildren(...runLog.map(row=>{
+  const li=document.createElement('li'),label=document.createElement('b'),detail=document.createElement('small'),score=document.createElement('strong');
+  label.textContent=serviceFor(row.serviceId).name+' · '+(row.mode==='manual'?'本格':'かんたん');
+  detail.textContent=diffLabel(row.offset,' m','手前','超過',1)+' / '+diffLabel(row.late,'秒','早着','遅れ',0,'定刻');
+  score.textContent=row.grade+' · '+row.points+'点';li.append(label,detail,score);return li;
+ }));
+ $('serviceEmpty').hidden=runLog.length>0;$('serviceHistory').hidden=!runLog.length;
+}
+for(const button of serviceButtons)button.addEventListener('click',()=>{
+ const id=button.dataset.service;
+ if(run.mode==='running'||id===serviceId||!SERVICES.some(s=>s.id===id))return;
+ serviceId=id;reset();
+});
+
 for(let i=0;i<SPEED_ZONES.length;i++){
  const zone=SPEED_ZONES[i],start=Math.max(0,zone.from),end=SPEED_ZONES[i+1]?.from??GOAL;
  const bar=document.createElement('span');bar.style.flex=String(end-start);bar.dataset.limit=String(zone.limit);bar.textContent=zone.limit;bar.title=start+'–'+end+' m · '+zone.limit+' km/h';$('speedZones').append(bar);
@@ -352,7 +388,7 @@ $('simpleMode').addEventListener('click',()=>changeMode('simple'));
 $('manualMode').addEventListener('click',()=>changeMode('manual'));
 for(const button of notchButtons)button.addEventListener('click',()=>setNotch(Number(button.dataset.notch)));
 function reset(focus=false){
- run=createRun();paused=false;prev=0;lastResult=null;
+ run=createRun(serviceId);paused=false;prev=0;lastResult=null;
  $('result').hidden=true;$('pause').setAttribute('aria-pressed','false');n('pause','一時停止');
  release();
  if(focus)(drivingMode==='manual'?notchButtons[0]:pedal).focus({preventScroll:true});
@@ -369,13 +405,16 @@ function updateUI(force=false){
  const i=Math.floor(run.elapsed*12);
  if(!force&&i===lastUI)return;
  lastUI=i;
- const v=run.speed*3.6,limit=speedLimit(run.position),d=GOAL-run.position,late=run.elapsed-ROUTE.target;
+ const v=run.speed*3.6,limit=speedLimit(run.position),d=GOAL-run.position,late=run.elapsed-serviceFor(serviceId).target;
  const high=v>limit+1,restriction=approachRestriction(run.position,run.speed),telemetry=routeTelemetry(run.position,run.speed),manual=drivingMode==='manual';
  $('simpleMode').disabled=$('manualMode').disabled=run.mode==='running';
  $('simpleMode').setAttribute('aria-pressed',String(!manual));$('manualMode').setAttribute('aria-pressed',String(manual));
  $('masterController').hidden=!manual;pedal.hidden=manual;$('driveHint').hidden=manual;
  n('modeNote',manual?'6段の操作位置を保持':'押すと加速・離すと最大制動');
- n('bestScore',bests[drivingMode]===null?'—':bests[drivingMode]+' 点');
+ n('bestScore',bests[serviceId][drivingMode]===null?'—':bests[serviceId][drivingMode]+' 点');
+ for(const button of serviceButtons){button.disabled=run.mode==='running';button.setAttribute('aria-pressed',String(button.dataset.service===serviceId))}
+ n('serviceTarget',clock(serviceFor(serviceId).target));
+ showSchedule();
  n('notchState',notchLabel(manualNotch)+' · '+notchNames[manualNotch]);
  for(const button of notchButtons){button.disabled=paused||run.mode==='finished';button.setAttribute('aria-pressed',String(Number(button.dataset.notch)===manualNotch))}
  n('nextLimit',telemetry.nextLimit===null?'次の制限なし':'次の制限 '+telemetry.nextLimit+' km/h · '+Math.ceil(telemetry.nextDistance)+' m');
@@ -405,10 +444,12 @@ function updateUI(force=false){
   n('offset',diffLabel(offset,' m','手前','超過',1));
   n('punctuality',diffLabel(late,'秒','早着','遅れ',0,'定刻'));
   n('points',points+' / 100');n('overTime',run.result.overspeed.toFixed(1)+' 秒');
-  if(bests[drivingMode]===null||points>bests[drivingMode]){
-   bests[drivingMode]=points;try{localStorage.setItem('mentor-train-best-v1:'+drivingMode,String(points))}catch{}
+  if(bests[serviceId][drivingMode]===null||points>bests[serviceId][drivingMode]){
+   bests[serviceId][drivingMode]=points;try{localStorage.setItem(bestKey(drivingMode,serviceId),String(points))}catch{}
    n('bestScore',points+' 点');
   }
+  n('resultService',serviceFor(serviceId).name+' · '+(manual?'本格マスコン':'かんたん'));
+  runLog=appendRunLog(runLog,run,drivingMode);try{localStorage.setItem(logKey,JSON.stringify(runLog))}catch{}showLog();
   manualNotch=-3;n('notchState','B3 · 強ブレーキ');for(const button of notchButtons)button.setAttribute('aria-pressed',String(Number(button.dataset.notch)===-3));
   $('result').focus({preventScroll:true});$('result').scrollIntoView({block:'nearest'});
  }
@@ -440,4 +481,4 @@ function frame(now){
 }
 if('ResizeObserver' in window)new ResizeObserver(fit).observe(canvas);
 else window.addEventListener('resize',fit);
-fit();updateUI(true);launch();
+fit();updateUI(true);showLog();launch();
