@@ -225,6 +225,7 @@ export function mountParty(doc, {now=Date.now, every=setInterval, cancel=clearIn
     onResult: entry => {
       if (match?.phase!=='ready') return;
       match=partyDraw(match,entry,now()); render(); tick();
+      doc.getElementById('chaos-title').focus();
       if (match.phase==='answer') timer=every(tick,200);
     },
   };
@@ -233,6 +234,6 @@ export function mountParty(doc, {now=Date.now, every=setInterval, cancel=clearIn
 if (typeof document !== 'undefined') {
   let storage=null;
   try { storage=window.localStorage; } catch {}
-  const party=mountParty(document,{storage});
+  const party=document.getElementById('party-setup') ? mountParty(document,{storage}) : {};
   mountRoulette(document, { ...party, reducedMotion: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
 }

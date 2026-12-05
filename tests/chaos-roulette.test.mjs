@@ -139,7 +139,9 @@ test('party controller connects the original draw, countdown, scoring, replay an
   await spin.click();
   assert.equal(cursor,1);
   get('names').value='A\nB';get('rounds').value='1';get('seconds').value='15';get('setup').submit({preventDefault(){}});
+  let resultFocused=false; node('chaos-title').focus=()=>{resultFocused=true};
   await spin.click();
+  assert.equal(resultFocused,true);
   assert.equal(spin.disabled,true);
   assert.equal(get('time').textContent,'15');
   await spin.click();assert.equal(cursor,2);
