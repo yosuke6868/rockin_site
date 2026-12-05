@@ -1,5 +1,5 @@
 import {connectObservationWatch} from '/observation.js';
-import {WIDTH as W, HEIGHT as H, POND, SPECIES, seeded, createSavanna, advance, describe, pickAnimal, cameraView, worldPoint, fieldKey, readFieldLog, fieldProgress} from '/savanna-sim.mjs';
+import {WIDTH as W, HEIGHT as H, POND, SPECIES, seeded, createSavanna, advance, describe, pickAnimal, cameraView, worldPoint, fieldKey, readFieldLog, fieldProgress, FIELD_MAP_TOP, FIELD_STATES, fieldClock, fieldSnapshot, fieldCameraRect} from '/savanna-sim.mjs';
 
 const $ = id => document.getElementById(id);
 const app = $('savannaApp'), canvas = $('savannaCanvas'), ctx = canvas.getContext('2d');
@@ -325,7 +325,7 @@ function fit() {
   if(!b.width||!b.height)return;
   const w=Math.round(b.width*q),h=Math.round(b.height*q);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  draw();wake();
+  draw();update(true);wake();
 }
 function wake(){
   if(!frameId&&!paused&&visible&&!document.hidden)frameId=requestAnimationFrame(frame);
@@ -340,10 +340,61 @@ function frame(now){
   update();
   wake();
 }
+// Build the roster once so live refresh never replaces the focused button.
+const fieldButtons=new Map(),fieldMarkers=new Map();
+let fieldStates={},fieldEvents=[],fieldRenderedEvents='';
+const svgNode=name=>document.createElementNS('http://www.w3.org/2000/svg',name);
+function fieldName(a){return SPECIES[a.kind].label+' '+String(a.id).padStart(2,'0');}
+function initFieldControl(){
+  for(const a of world.animals){
+    const button=document.createElement('button'),name=document.createElement('strong'),status=document.createElement('small');
+    button.type='button';name.textContent=fieldName(a);button.append(name,status);
+    button.onclick=()=>{lens='follow';select(a);};
+    $('fieldRoster').append(button);fieldButtons.set(a.id,{button,status});
+    const g=svgNode('g'),circle=svgNode('circle'),label=svgNode('text');
+    circle.setAttribute('r','16');circle.setAttribute('fill',SPECIES[a.kind].color);circle.setAttribute('stroke','#25201b');circle.setAttribute('stroke-width','3');
+    label.setAttribute('text-anchor','middle');label.setAttribute('y','6');label.setAttribute('font-size','19');label.setAttribute('font-weight','bold');label.setAttribute('fill','#201c16');label.textContent=String(a.id);
+    g.append(circle,label);$('fieldMarkers').append(g);fieldMarkers.set(a.id,{g,circle});
+  }
+  $('fieldFilter').onchange=()=>update(true);
+  $('fieldOverview').onclick=()=>{lens='wide';select(null);};
+}
+function updateFieldControl(){
+  const snap=fieldSnapshot(world,fieldStates,fieldEvents);
+  fieldStates=snap.states;fieldEvents=snap.events;
+  $('fieldClock').textContent='観察 '+fieldClock(world.time);
+  $('fieldWalk').textContent=String(snap.counts.walk);$('fieldDrink').textContent=String(snap.counts.drink);$('fieldRest').textContent=String(snap.counts.rest);
+  const filter=$('fieldFilter').value;let count=0;
+  for(const a of world.animals){
+    const {button,status}=fieldButtons.get(a.id),{g,circle}=fieldMarkers.get(a.id);
+    const match=filter==='all'||filter===a.state;
+    button.hidden=!match&&document.activeElement!==button;
+    if(match)count++;
+    status.textContent=FIELD_STATES[a.state];button.setAttribute('aria-pressed',String(selected===a.id));
+    g.setAttribute('transform','translate('+a.x+' '+(a.y-FIELD_MAP_TOP)+')');
+    g.setAttribute('opacity',match||selected===a.id?'1':'.25');
+    circle.setAttribute('stroke',selected===a.id?'#fff1ba':'#25201b');
+    circle.setAttribute('stroke-width',selected===a.id?'7':'3');
+  }
+  $('fieldRosterCount').textContent=count+' / '+world.animals.length+'頭';
+  $('fieldEmpty').hidden=count!==0;
+  const rect=fieldCameraRect(view,canvas.width,canvas.height);
+  for(const [key,value] of Object.entries(rect))$('fieldCameraBox').setAttribute(key,String(value));
+  const signature=JSON.stringify(fieldEvents);
+  if(signature!==fieldRenderedEvents){
+    fieldRenderedEvents=signature;
+    $('fieldLiveLog').replaceChildren(...fieldEvents.map(e=>{
+      const li=document.createElement('li'),time=document.createElement('time'),copy=document.createElement('span');
+      time.textContent=fieldClock(e.time);copy.textContent=fieldName(e)+'：'+FIELD_STATES[e.state];li.append(time,copy);return li;
+    }));
+    $('fieldLogEmpty').hidden=fieldEvents.length!==0;
+  }
+}
 function update(force=false) {
   const next=Math.floor(world.time*2);
   if(!force&&next===lastUi)return;
   lastUi=next;
+  updateFieldControl();
   const current=world.animals.find(a=>a.id===selected);
   $('sighting').hidden=!current;
   if(current){
@@ -413,4 +464,4 @@ else addEventListener('resize',fit);
 if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;lastFrame=0;wake();}).observe(canvas);
 document.addEventListener('visibilitychange',()=>{lastFrame=0;wake();});
 reduced.addEventListener('change',event=>{if(event.matches)pause(true);});
-fit();pause(paused);update(true);
+initFieldControl();fit();pause(paused);update(true);

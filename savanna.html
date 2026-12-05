@@ -38,6 +38,19 @@
 <section class="observation-notes" aria-labelledby="observationNotesTitle">
  <header class="observation-notes-heading"><p class="eyebrow">OBSERVATION NOTES</p><h2 id="observationNotesTitle">観察メモ</h2></header>
  <div class="observation-notes-body">
+  <section class="field-control" aria-labelledby="fieldControlTitle">
+   <header class="field-control-head"><div><p class="eyebrow">LIVE FIELD CONTROL</p><h3 id="fieldControlTitle">水場の観察管制室</h3><p>個体を選んでカメラを追跡。地図は画面内の位置を示します。</p></div><span id="fieldClock">観察 00:00</span></header>
+   <div class="field-metrics" aria-label="現在の行動"><div><span>移動</span><strong id="fieldWalk">0</strong></div><div><span>水飲み</span><strong id="fieldDrink">0</strong></div><div><span>休息</span><strong id="fieldRest">12</strong></div></div>
+   <div class="field-control-grid">
+    <div class="field-map-area"><h4>個体の位置</h4><svg id="fieldMap" viewBox="0 0 1120 380" role="img" aria-label="草原の位置図。個体選択は一覧から行えます。">
+     <rect width="1120" height="380" fill="#3b3123"/><path d="M0 18H1120 M0 110H1120 M0 200H1120 M0 290H1120 M140 0V380 M280 0V380 M420 0V380 M560 0V380 M700 0V380 M840 0V380 M980 0V380" stroke="#9e855a" stroke-opacity=".24" stroke-width="2"/>
+     <ellipse cx="567" cy="181" rx="235" ry="66" fill="#526f70" stroke="#b5c9ba" stroke-width="3"/><text x="567" y="186" text-anchor="middle" fill="#f3f2d8" font-size="25">水場</text>
+     <rect id="fieldCameraBox" fill="none" stroke="#f9dca7" stroke-width="4" stroke-dasharray="14 9"/><g id="fieldMarkers"></g>
+    </svg><p>破線：カメラ範囲　番号：個体ID</p><button id="fieldOverview" type="button">全景に戻る</button></div>
+    <div class="field-roster"><h4>個体一覧 <span id="fieldRosterCount">12頭</span></h4><label for="fieldFilter">行動で絞り込む</label><select id="fieldFilter"><option value="all">すべて</option><option value="walk">移動</option><option value="drink">水飲み</option><option value="rest">休息</option></select><div id="fieldRoster" class="field-roster-list"></div><p id="fieldEmpty" hidden>該当する個体はまだいません。</p></div>
+   </div>
+   <div class="field-live-log"><h4>最近の行動変化 <small>観察開始からの経過時間</small></h4><ol id="fieldLiveLog"></ol><p id="fieldLogEmpty">動物が行動を変えるとここに表示します。</p></div>
+  </section>
   <div class="savanna-species" id="savannaSpecies"></div>
   <div class="field-record"><div><p class="eyebrow">FIELD JOURNAL · 観察記録</p><h3>行動を見つけて記録する</h3><p id="fieldHint">動物を選択して観察を始めよう。</p></div><button id="fieldCapture" type="button" disabled>観察を記録</button></div>
   <div class="field-progress"><strong id="fieldCount">0 / 8</strong><span>行動ミッション</span><progress id="fieldProgress" max="8" value="0"></progress></div>

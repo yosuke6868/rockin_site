@@ -111,3 +111,24 @@ export function fieldProgress(entries) {
   const keys=readFieldLog(entries);
   return FIELD_GOALS.map(([kind,state,label])=>({label,done:keys.some(key=>key.startsWith(kind+':'+state+':'))}));
 }
+
+export const FIELD_MAP_TOP=300;
+export const FIELD_STATES={walk:'移動',drink:'水飲み',rest:'休息'};
+export function fieldClock(seconds){
+  const t=Math.max(0,Math.floor(Number.isFinite(seconds)?seconds:0));
+  return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+}
+export function fieldSnapshot(world,previous={},events=[]){
+  const counts={walk:0,drink:0,rest:0}, states={}, changes=[];
+  for(const a of world.animals){
+    counts[a.state]++;states[a.id]=a.state;
+    if(Object.hasOwn(previous,a.id)&&previous[a.id]!==a.state)changes.push({id:a.id,kind:a.kind,state:a.state,time:world.time});
+  }
+  return {counts,states,events:[...changes.reverse(),...events].slice(0,8)};
+}
+export function fieldCameraRect(view,width,height){
+  const a=worldPoint(view,0,0),b=worldPoint(view,width,height);
+  const left=Math.max(0,Math.min(WIDTH,a.x)),right=Math.max(0,Math.min(WIDTH,b.x));
+  const top=Math.max(FIELD_MAP_TOP,Math.min(HEIGHT,a.y)),bottom=Math.max(FIELD_MAP_TOP,Math.min(HEIGHT,b.y));
+  return {x:left,y:top-FIELD_MAP_TOP,width:Math.max(0,right-left),height:Math.max(0,bottom-top)};
+}
