@@ -8,17 +8,18 @@ const { join } = require('node:path');
 const base = new URL(process.env.SITE_URL || 'http://127.0.0.1:8788');
 const destinations = [
   '/bayshore', '/flight', '/train', '/shibuya', '/aquarium', '/savanna',
-  '/sky-isle', '/game', '/crab', '/lab', '/travel', '/fortune', '/cutie',
+  '/sky-isle', '/game', '/crab', '/lab', '/travel', '/fortune', '/cutie', '/stars',
 ];
-const themeOrder = ['american', 'wa', 'mario', 'mac', 'christmas', 'halloween', 'toy', 'comic', 'letter', 'american'];
+const themes = ['american', 'wa', 'mario', 'mac', 'christmas', 'halloween', 'toy', 'comic', 'letter'];
 const fixedThemes = {
   '/bayshore': 'bayshore', '/flight': 'flight', '/train': 'rail', '/shibuya': 'city',
-  '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink',
+  '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink', '/stars': 'stars',
 };
-const shelves = {
-  animals: ['/aquarium'],
-  'small-plays': ['/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune'],
-  annex: ['/cutie', '/religion/'],
+const catalogGroups = {
+  vehicles: ['/bayshore', '/train', '/flight', '/ferry', '/simulators/others', '/aobane/'],
+  animals: ['/shibuya/walk', '/shibuya', '/aquarium', '/nereid/', '/savanna', '/stars'],
+  'small-plays': ['/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab'],
+  annex: ['/travel', '/fortune', '/cutie', '/religion/'],
 };
 let browser;
 
@@ -49,6 +50,13 @@ async function withPage(options, run) {
   }
 }
 
+const hrefsOf = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
+const themeOf = page => page.locator('html').getAttribute('data-theme');
+const themeTrigger = page => page.getByRole('button', { name: /^テーマ変更/ });
+const themeGallery = page => page.getByRole('dialog', { name: 'テーマを選ぶ' });
+const themeChoice = (gallery, id) => gallery.locator(`[data-choice="${id}"]`);
+const applyTheme = gallery => gallery.getByRole('button', { name: 'このテーマを適用' });
+
 test('the Shibuya first-person card fits in the first screen and opens the walking mode directly', async () => {
   for (const width of [320, 375, 768, 1440]) {
     const height = width < 700 ? 667 : 900;
@@ -69,81 +77,75 @@ test('the Shibuya first-person card fits in the first screen and opens the walki
   }
 });
 
-test('home keeps the original design and one starting card per experience group', async () => {
+test('home prioritizes vehicles and Shibuya and links to the separate catalog without overflow', async () => {
   for (const width of [320, 375, 430, 768, 1440]) {
-    await withPage({ viewport: { width, height: width < 700 ? 667 : 900 }, isMobile: width < 700, reducedMotion: 'reduce' }, async (page, go) => {
+    const mobile = width < 700;
+    await withPage({ viewport: { width, height: mobile ? 667 : 900 }, isMobile: mobile, hasTouch: mobile,
+      reducedMotion: 'reduce' }, async (page, go) => {
       const requests = [];
       page.on('request', request => requests.push(new URL(request.url()).pathname));
       await go('/');
       assert.equal(await page.title(), 'Mentor Desk | 遊び心から、次の可能性を。');
       assert.equal(await page.locator('.site-name').textContent(), 'Mentor Desk');
-      assert.equal(await page.locator('#siteHeader a[href="/"]').allTextContents().then(items => items.join('')), 'Mentor Desk');
-      assert.equal(await page.locator('#siteHeader a[href="/"]').count(), 1);
-      assert.equal(await page.locator('#themeButton').evaluate(button => {
+      assert.equal(await page.getByRole('link', { name: 'Mentor Desk ホーム', exact: true }).getAttribute('href'), '/');
+      assert.equal(await themeTrigger(page).evaluate(button => {
         const style = getComputedStyle(button);
-        return style.borderTopWidth === '0px' && style.backgroundColor === 'rgba(0, 0, 0, 0)';
+        return style.borderTopWidth === '1px' && style.borderTopStyle === 'solid'
+          && style.borderTopColor === style.color && style.backgroundColor === 'rgba(0, 0, 0, 0)';
       }), true);
-      const tabs = await page.locator('.site-categories .site-tab').all();
-      assert.deepEqual(await page.locator('.site-categories .site-tab').allTextContents(), ['シミュレータ', '観察', '暇つぶし', '別館']);
-      const boxes = await Promise.all(tabs.map(tab => tab.boundingBox()));
-      assert.ok(boxes.every((box, index) => box.x >= 0 && box.x + box.width <= width && box.height >= 44
+      const tabs = page.locator('.site-categories .site-tab');
+      assert.deepEqual(await tabs.allTextContents(), ['シミュレータ', '渋谷さんぽ', '体験一覧']);
+      const boxes = await Promise.all((await tabs.all()).map(tab => tab.boundingBox()));
+      assert.ok(boxes.every((box, index) => box && box.x >= 0 && box.x + box.width <= width && box.height >= 44
         && Math.abs(box.y - boxes[0].y) < 1 && (!index || box.x > boxes[index - 1].x)), `navigation at ${width}px`);
       const headerSize = await page.locator('#siteHeader').boundingBox();
-      assert.ok(headerSize.height <= (width <= 680 ? 90 : 56), `header height at ${width}px`);
-      assert.deepEqual(await page.locator('.hero-actions a').evaluateAll(links => links.map(link => link.hash)),
-        ['#philosophy', '#projects']);
-      const actionBoxes = await Promise.all((await page.locator('.hero-actions a').all()).map(link => link.boundingBox()));
-      assert.ok(actionBoxes[0].x < actionBoxes[1].x && Math.abs(actionBoxes[0].y - actionBoxes[1].y) < 16);
+      assert.ok(headerSize.height <= (width <= 820 ? 96 : 68), `header height at ${width}px`);
+      assert.deepEqual(await hrefsOf(page.locator('main .vehicle-cards a')), catalogGroups.vehicles.slice(0, 3));
       assert.equal(await page.locator('#introTitle').textContent(), '遊び心から、次の可能性を。');
-      for (const selector of ['.artwork svg', '#philosophy', '#values']) {
-        assert.equal(await page.locator(selector).isVisible(), true, selector);
-      }
-      for (const [id, hrefs] of Object.entries(shelves)) {
-        const links = await page.locator('#'+id+' a.project').evaluateAll(items => items.map(a => a.getAttribute('href')));
-        assert.deepEqual(links, hrefs, id);
-      }
-      assert.equal(await page.locator('#animals-title').textContent(), '動物コーナー');
-      assert.equal(await page.locator('#small-plays-title').textContent(), '暇つぶしコーナー');
-      assert.equal(await page.locator('main a:is([href="/ferry"], [href="/shibuya"], [href^="/simulators/bus"])').count(), 0);
-      const actual = await page.locator('main .project-shelf a.project').evaluateAll(
-        links => links.map(link => link.getAttribute('href'))
-      );
-      assert.deepEqual(actual, Object.values(shelves).flat());
+      const sections = page.locator('main > :is(#vehicles, .home-city, #projects, #philosophy)');
+      assert.deepEqual(await sections.evaluateAll(nodes => nodes.map(node => node.id || node.classList[0])),
+        ['vehicles', 'home-city', 'projects', 'philosophy']);
+      assert.equal(await page.locator('main .project, main canvas, main script[src]').count(), 0);
       assert.equal(await page.locator('#community, #communityMenu, a[href="/coaching"], a[href="/lexicon"]').count(), 0);
-      assert.equal(await page.locator('.closing, .closing-links').count(), 0);
-      assert.equal(await page.getByText('少し遊んで、ひとつ気づく。', { exact: false }).count(), 0);
-      assert.equal(await page.locator('main .project-visual svg').count(), actual.length - 3);
-      assert.deepEqual(await page.locator('main .project-visual--preview img').evaluateAll(images =>
-        images.map(img => [img.closest('a').getAttribute('href'), img.getAttribute('src')])
-      ), [['/aquarium', '/home-media/aquarium.webp']]);
-      const photo = page.locator('#annex a[href="/cutie"] .project-visual--photo img');
-      assert.equal(await photo.count(), 1);
-      assert.equal(await photo.getAttribute('src'), 'https://asobisystem.com/wp-content/uploads/2026/02/1YY7554_s-1024x683.jpg');
-      assert.equal(await photo.getAttribute('loading'), 'lazy');
-      assert.match(await page.locator('#annex .photo-credit').textContent(), /ASOBISYSTEM/);
-      assert.equal(await page.locator('main canvas, script[src]').count(), 0);
+      const shortcuts = page.locator('.home-directory-grid a');
+      assert.deepEqual(await hrefsOf(shortcuts), ['/catalog#animals', '/catalog#small-plays', '/catalog#annex']);
+      assert.equal(await page.locator('.home-directory a[href="/catalog"]').isVisible(), true);
+      for (const link of await shortcuts.all()) {
+        const box = await link.boundingBox();
+        assert.ok(box && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `shortcut at ${width}px`);
+      }
       assert.ok(requests.every(path => !path.startsWith('/api/')), 'home made an API request');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      const cta = await page.locator('.hero-actions .cta').boundingBox();
-      assert.ok(cta.height >= 44 && cta.y + cta.height <= page.viewportSize().height, `${width}px`);
-      assert.equal(await page.locator('.project-visual').first().evaluate(frame =>
-        getComputedStyle(frame, '::before').position === 'fixed' && getComputedStyle(frame).clipPath !== 'none'
-      ), true);
-      await page.locator('.hero-actions .cta').click();
-      await page.waitForURL('**/#projects');
-      const section = await page.locator('#projects').boundingBox();
-      const header = await page.locator('#siteHeader').boundingBox();
-      assert.ok(section.y >= header.y + header.height - 1 && section.y < 200);
-      for (const preview of await page.locator('main .project-visual--preview img').all()) {
-        await preview.scrollIntoViewIfNeeded();
-        await preview.evaluate(img => img.decode());
-        assert.ok(await preview.evaluate(img => img.naturalWidth > 0));
-      }
+
       if (process.env.HOME_SCREENSHOTS_DIR && [375, 1440].includes(width)) {
         await mkdir(process.env.HOME_SCREENSHOTS_DIR, { recursive: true });
-        await page.evaluate(() => { window.scrollTo(0, 0); });
         await page.screenshot({ path: join(process.env.HOME_SCREENSHOTS_DIR, `home-${width}.png`), fullPage: true });
       }
+
+      assert.equal(await page.locator('.artwork svg').isVisible(), false);
+      await page.locator('#philosophy summary').click();
+      assert.equal(await page.locator('.artwork svg').isVisible(), true);
+      assert.equal(await page.locator('#values').isVisible(), true);
+
+      const observation = shortcuts.filter({ hasText: '観察する' });
+      if (mobile) await observation.tap();
+      else await observation.click();
+      await page.waitForURL('**/catalog#animals');
+      assert.equal(await page.getByRole('heading', { name: '体験一覧', level: 1 }).count(), 1);
+      assert.equal(await page.locator('#catalogTab').getAttribute('data-category-active'), '');
+      for (const [id, expected] of Object.entries(catalogGroups)) {
+        const entries = page.locator(`#${id} li a`);
+        assert.deepEqual(await hrefsOf(entries), expected, id);
+        const entryBoxes = await Promise.all((await entries.all()).map(entry => entry.boundingBox()));
+        assert.ok(entryBoxes.every(box => box && box.height >= 44 && box.x >= 0 && box.x + box.width <= width),
+          `${id} at ${width}px`);
+        assert.equal(entryBoxes.filter(box => Math.abs(box.y - entryBoxes[0].y) < 1).length, width <= 540 ? 1 : 2,
+          `${id} columns at ${width}px`);
+      }
+      const target = await page.locator('#animals').boundingBox();
+      const header = await page.locator('#siteHeader').boundingBox();
+      assert.ok(target.y >= header.y + header.height - 1 && target.y < 200, 'sticky header does not cover the target');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     });
   }
 });
@@ -152,29 +154,141 @@ test('the original home motion can be stopped and remembered', async () => {
   await withPage({ viewport: { width: 375, height: 667 }, reducedMotion: 'no-preference' }, async (page, go) => {
     await go('/');
     const button = page.locator('#motionToggle');
+    const about = page.locator('#philosophy summary');
+    await about.click();
     assert.equal(await button.getAttribute('aria-pressed'), 'false');
     await button.click();
     assert.equal(await page.locator('html').getAttribute('data-motion'), 'off');
     await page.reload();
+    await about.click();
     assert.equal(await button.getAttribute('aria-pressed'), 'true');
     await button.click();
     assert.equal(await page.locator('html').getAttribute('data-motion'), 'on');
   });
 });
 
-test('category dropdowns are vertical, reciprocal, keyboard friendly and navigate directly', async () => {
-  await withPage({ viewport: { width: 320, height: 667 }, reducedMotion: 'reduce' }, async (page, go) => {
+test('launchpad search handles multiple terms, full-width text, no results and clearing', async () => {
+  for (const width of [320, 375, 430, 1440]) {
+    const mobile = width < 700;
+    await withPage({ viewport: { width, height: 667 }, isMobile: mobile, hasTouch: mobile,
+      reducedMotion: 'reduce' }, async (page, go) => {
+      await go('/');
+      const query = page.getByRole('searchbox', { name: '体験を検索' });
+      const clear = page.getByRole('button', { name: 'クリア', exact: true });
+      const results = page.locator('#launchResults');
+      const status = page.locator('#launchSearchStatus[role="status"]');
+      assert.equal(await results.isVisible(), false);
+
+      for (const [terms, matches] of [
+        ['渋谷', ['/shibuya/walk', '/shibuya']],
+        [' 渋谷　 一人称 ', ['/shibuya/walk']],
+        ['３Ｄ　箱庭', ['/sky-isle']],
+        ['天体 観察', ['/stars']],
+      ]) {
+        await query.fill(terms);
+        assert.deepEqual(await hrefsOf(results.getByRole('link')), matches, terms);
+        assert.equal(await status.textContent(), `${matches.length}件の体験が見つかりました。`, terms);
+        for (const control of [query, clear, ...(await results.getByRole('link').all())]) {
+          const box = await control.boundingBox();
+          assert.ok(box && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, `search at ${width}px`);
+        }
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      }
+      await query.fill('渋谷 現れない検索語');
+      assert.equal(await results.isVisible(), false);
+      assert.equal(await results.locator('a').count(), 0);
+      assert.match(await status.textContent(), /見つかりません/);
+      await query.fill('渋谷');
+      if (mobile) await clear.tap();
+      else await clear.click();
+      assert.equal(await query.inputValue(), '');
+      assert.equal(await query.evaluate(input => input === document.activeElement), true);
+      assert.equal(await results.isVisible(), false);
+      assert.equal(await status.textContent(), '');
+    });
+  }
+});
+
+test('catalog search filters rendered groups and can open a result on mobile', async () => {
+  await withPage({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true,
+    reducedMotion: 'reduce' }, async (page, go) => {
+    await go('/catalog');
+    const query = page.getByRole('searchbox', { name: '体験を検索' });
+    const jumps = page.getByRole('navigation', { name: '体験の分類' });
+    const status = page.locator('#catalog-status[role="status"]');
+    const results = page.locator('.catalog-section li a:visible');
+    assert.deepEqual(await hrefsOf(jumps.getByRole('link')), ['#vehicles', '#animals', '#small-plays', '#annex']);
+    await query.fill('３Ｄ　箱庭');
+    assert.deepEqual(await hrefsOf(results), ['/sky-isle']);
+    assert.equal(await jumps.isVisible(), false);
+    assert.equal(await status.textContent(), '1件');
+    await query.fill('星空 存在しない検索語');
+    assert.equal(await results.count(), 0);
+    assert.match(await status.textContent(), /該当する体験がありません/);
+    await query.fill('');
+    assert.equal(await jumps.isVisible(), true);
+    assert.deepEqual(await hrefsOf(results), Object.values(catalogGroups).flat());
+    assert.equal(await status.textContent(), '');
+    await query.fill('深海　ＮＥＲＥＩＤ');
+    assert.deepEqual(await hrefsOf(results), ['/nereid/']);
+    await results.tap();
+    await page.waitForURL('**/nereid/');
+  });
+});
+
+test('launchpad history records clicks, deduplicates in recency order, and restores at most four', async () => {
+  await withPage({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true,
+    reducedMotion: 'reduce' }, async (page, go) => {
     await go('/');
-    const leisure = page.locator('#leisureMenu');
-    const annex = page.locator('#annexMenu');
-    const summary = leisure.locator('summary');
-    const leisureLinks = leisure.locator('a');
-    const annexLinks = annex.locator('a');
-    assert.equal(await leisureLinks.first().isVisible(), false);
-    assert.equal(await annexLinks.first().isVisible(), false);
-    const routes = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
-    assert.deepEqual(await routes(leisureLinks), ['/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/travel', '/fortune']);
-    assert.deepEqual(await routes(annexLinks), ['/cutie', '/religion/']);
+    const recent = page.locator('#launchRecent');
+    const links = recent.getByRole('link');
+    const query = page.getByRole('searchbox', { name: '体験を検索' });
+    const open = async (link, path) => {
+      await link.tap();
+      await page.waitForURL(new URL(path, base).href);
+      await go('/');
+    };
+    assert.equal(await recent.isVisible(), false);
+    await page.locator('.home-directory a[href="/catalog"]').tap();
+    await page.waitForURL('**/catalog');
+    await go('/');
+    assert.equal(await recent.isVisible(), false, 'the directory itself is not an experience visit');
+
+    await query.fill('渋谷 一人称');
+    await open(page.locator('#launchResults a[href="/shibuya/walk"]'), '/shibuya/walk');
+    assert.deepEqual(await hrefsOf(links), ['/shibuya/walk']);
+    await open(page.locator('#vehicles a[href="/bayshore"]'), '/bayshore');
+    for (const [terms, path] of [['旅先', '/travel'], ['占い', '/fortune'], ['天体 観察', '/stars']]) {
+      await query.fill(terms);
+      await open(page.locator(`#launchResults a[href="${path}"]`), path);
+    }
+    assert.deepEqual(await hrefsOf(links), ['/stars', '/fortune', '/travel', '/bayshore']);
+    await open(links.filter({ hasText: '旅先ルーレット' }), '/travel');
+    await page.reload();
+    assert.deepEqual(await hrefsOf(links), ['/travel', '/stars', '/fortune', '/bayshore']);
+
+    const historyKey = 'mentor-desk-launch-recent-v1';
+    await page.evaluate(key => localStorage.setItem(key, '{invalid json'), historyKey);
+    await page.reload();
+    assert.equal(await recent.isVisible(), false);
+    await query.fill('天体 観察');
+    await open(page.locator('#launchResults a[href="/stars"]'), '/stars');
+    assert.deepEqual(await hrefsOf(links), ['/stars']);
+  });
+});
+
+test('header dropdowns are vertical, exclusive and keyboard friendly on mobile', async () => {
+  await withPage({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true,
+    reducedMotion: 'reduce' }, async (page, go) => {
+    await go('/');
+    const simulator = page.locator('#simulatorTab');
+    const catalog = page.locator('#catalogTab');
+    const simulatorLinks = page.locator('#simulatorMenu a');
+    const catalogLinks = page.locator('#catalogMenu a');
+    assert.equal(await simulatorLinks.first().isVisible(), false);
+    assert.equal(await catalogLinks.first().isVisible(), false);
+    assert.deepEqual(await hrefsOf(simulatorLinks), ['/simulators', '/bayshore', '/train', '/flight', '/simulators/others']);
+    assert.deepEqual(await hrefsOf(catalogLinks), ['/catalog', '/catalog#animals', '/catalog#small-plays', '/catalog#annex']);
     async function assertVertical(links) {
       const boxes = await Promise.all((await links.all()).map(item => item.boundingBox()));
       for (const [i, box] of boxes.entries()) {
@@ -182,50 +296,46 @@ test('category dropdowns are vertical, reciprocal, keyboard friendly and navigat
         if (i) assert.ok(box.y >= boxes[i - 1].y + boxes[i - 1].height - 1);
       }
     }
-    await summary.focus();
+    await simulator.focus();
     await page.keyboard.press('Enter');
-    await assertVertical(leisureLinks);
-    assert.equal(await summary.evaluate(tab => {
-      const fill = getComputedStyle(tab);
-      const marker = getComputedStyle(tab, '::before');
-      return fill.backgroundColor === 'rgba(0, 0, 0, 0)' && fill.borderTopWidth === '0px'
-        && marker.opacity === '1' && marker.height === '2px';
-    }), true);
+    await assertVertical(simulatorLinks);
     await page.keyboard.press('Tab');
-    assert.equal(await leisureLinks.first().evaluate(link => document.activeElement === link), true);
+    await simulatorLinks.first().and(page.locator(':focus')).waitFor();
     await page.keyboard.press('Escape');
-    assert.equal(await leisureLinks.first().isVisible(), false);
-    assert.equal(await summary.evaluate(node => document.activeElement === node), true);
-    await summary.click();
-    await annex.locator('summary').click();
-    assert.equal(await leisureLinks.first().isVisible(), false);
-    await assertVertical(annexLinks);
-    await page.mouse.click(15, 150);
-    assert.equal(await annexLinks.first().isVisible(), false);
-    await summary.click();
-    await leisure.locator('a[href="/travel"]').click();
-    await page.waitForURL('**/travel');
-    await page.getByRole('link', { name: 'Mentor Desk ホーム', exact: true }).click();
-    await page.waitForURL(new URL('/', base).href);
-    await page.getByRole('link', { name: 'シミュレータ', exact: true }).click();
-    await page.waitForURL('**/simulators');
-    await page.getByRole('link', { name: '観察', exact: true }).click();
-    await page.waitForURL('**/aquarium');
+    await simulatorLinks.first().waitFor({ state: 'hidden' });
+    await simulator.and(page.locator(':focus')).waitFor();
+    await simulator.tap();
+    await catalog.tap();
+    await simulatorLinks.first().waitFor({ state: 'hidden' });
+    await assertVertical(catalogLinks);
+    await page.touchscreen.tap(4, 4); // Outside the full-width mobile dropdown.
+    await catalogLinks.first().waitFor({ state: 'hidden' });
+    await catalog.tap();
+    await page.locator('#catalogMenu a[href="/catalog#annex"]').tap();
+    await page.waitForURL('**/catalog#annex');
+    assert.equal(await page.locator('#catalogMenu a[href="/catalog"]').getAttribute('aria-current'), 'page');
+    await page.locator('#siteHeader').getByRole('link', { name: '渋谷さんぽ', exact: true }).tap();
+    await page.waitForURL('**/shibuya/walk');
+    assert.equal(await page.locator('#siteHeader a[href="/shibuya/walk"]').getAttribute('aria-current'), 'page');
   });
 });
 
-test('all category dropdowns still navigate with JavaScript disabled', async () => {
+test('header dropdowns and catalog routes still work with JavaScript disabled', async () => {
   await withPage({ javaScriptEnabled: false, viewport: { width: 375, height: 667 } }, async (page, go) => {
     await go('/');
     const versionLink = page.locator('footer .site-version').getByRole('link', { name: '確認API', exact: true });
     assert.equal(await versionLink.isVisible(), true);
     assert.equal(await versionLink.getAttribute('href'), '/api/version');
-    await page.locator('#leisureMenu summary').click();
-    await page.locator('#leisureMenu a[href="/fortune"]').click();
-    await page.waitForURL('**/fortune');
-    await page.locator('#annexMenu summary').click();
-    await page.locator('#annexMenu a[href="/cutie"]').click();
-    await page.waitForURL('**/cutie');
+    assert.equal(await page.getByRole('searchbox', { name: '体験を検索' }).count(), 0);
+    await page.locator('#simulatorTab').click();
+    await page.locator('#simulatorMenu a[href="/simulators"]').click();
+    await page.waitForURL('**/simulators');
+    await page.locator('#catalogTab').click();
+    await page.locator('#catalogMenu a[href="/catalog#animals"]').click();
+    await page.waitForURL('**/catalog#animals');
+    assert.equal(await page.getByRole('searchbox', { name: '体験を検索' }).count(), 0);
+    await page.locator('#animals a[href="/aquarium"]').click();
+    await page.waitForURL('**/aquarium');
   });
 });
 
@@ -277,19 +387,91 @@ test('version API and the home and Shibuya footers report the same build without
   });
 });
 
-test('original routes and aliases remain available and themes are preserved', async () => {
+test('the theme gallery previews all nine choices and saves only after applying', async () => {
+  for (const width of [320, 375, 430, 1440]) {
+    const mobile = width < 700;
+    const height = mobile ? 568 : 900;
+    await withPage({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile,
+      reducedMotion: 'reduce' }, async (page, go) => {
+      await go('/index.html');
+      assert.equal(await page.locator('.site-brand').getAttribute('aria-current'), 'page');
+      const button = themeTrigger(page);
+      const gallery = themeGallery(page);
+      const choices = gallery.locator('[data-choice]');
+      const selected = gallery.getByRole('button', { pressed: true });
+      const status = gallery.getByRole('status');
+      const cancel = gallery.getByRole('button', { name: 'キャンセル' });
+      const apply = applyTheme(gallery);
+      const activate = control => mobile ? control.tap() : control.click();
+      const saved = () => page.evaluate(() => localStorage.getItem('mentor-desk-theme'));
+      const open = async () => {
+        await activate(button);
+        await gallery.waitFor({ state: 'visible' });
+      };
+      const assertClosed = async expected => {
+        await gallery.waitFor({ state: 'hidden' });
+        await button.and(page.locator(':focus')).waitFor();
+        assert.equal(await themeOf(page), expected);
+        assert.equal(await saved(), expected);
+      };
+      assert.equal(await themeOf(page), 'american');
+      assert.equal(await gallery.isVisible(), false);
+      await page.locator('#catalogTab').click();
+      await open();
+      assert.equal(await page.locator('#catalogMenu').getAttribute('open'), null);
+      assert.deepEqual(await choices.evaluateAll(items => items.map(item => item.dataset.choice)), themes);
+      await themeChoice(gallery, 'american').and(page.locator(':focus')).waitFor();
+
+      const dialog = await gallery.boundingBox();
+      assert.ok(dialog && dialog.x >= 0 && dialog.y >= 0 && dialog.x + dialog.width <= width
+        && dialog.y + dialog.height <= height, `theme dialog at ${width}px`);
+      const swatches = await gallery.locator('.desk-theme-swatch').all();
+      assert.equal(swatches.length, themes.length);
+      const boxes = await Promise.all(swatches.map(swatch => swatch.boundingBox()));
+      assert.ok(boxes.every(box => box && box.width > 0 && box.x >= dialog.x
+        && box.x + box.width <= dialog.x + dialog.width), `theme swatches at ${width}px`);
+      assert.equal(boxes.filter(box => Math.abs(box.y - boxes[0].y) < 1).length, mobile ? 2 : 3);
+      for (const control of [cancel, apply]) {
+        const box = await control.boundingBox();
+        assert.ok(box && box.height >= 44 && box.y >= dialog.y && box.y + box.height <= dialog.y + dialog.height,
+          `theme actions at ${width}px`);
+      }
+
+      for (const id of themes.slice(1)) {
+        await activate(themeChoice(gallery, id));
+        assert.equal(await themeOf(page), id, `${id} previews immediately`);
+        assert.equal(await selected.count(), 1);
+        assert.equal(await selected.getAttribute('data-choice'), id);
+        assert.match(await status.textContent(), /未保存/);
+        assert.equal(await saved(), 'american');
+      }
+      await activate(cancel);
+      await assertClosed('american');
+      await open();
+      await activate(themeChoice(gallery, 'mario'));
+      await page.keyboard.press('Escape');
+      await assertClosed('american');
+      await open();
+      await activate(themeChoice(gallery, 'wa'));
+      await activate(apply);
+      await assertClosed('wa');
+      await page.reload();
+      assert.equal(await themeOf(page), 'wa');
+      await open();
+      assert.equal(await selected.getAttribute('data-choice'), 'wa');
+      assert.match(await status.textContent(), /適用中/);
+    });
+  }
+});
+
+test('original routes and aliases remain available and fixed themes preserve the saved choice', async () => {
   await withPage({ viewport: { width: 320, height: 667 } }, async (page, go) => {
-    await go('/index.html');
-    assert.equal(await page.locator('.site-brand').getAttribute('aria-current'), 'page');
-    const theme = () => page.locator('html').getAttribute('data-theme');
-    const button = page.locator('#themeButton');
-    for (let i = 0; i < themeOrder.length; i++) {
-      if (i) await button.click();
-      assert.equal(await theme(), themeOrder[i]);
-    }
+    await go('/');
+    const button = themeTrigger(page);
+    const gallery = themeGallery(page);
     await button.click();
-    await page.reload();
-    assert.equal(await theme(), 'wa');
+    await themeChoice(gallery, 'wa').click();
+    await applyTheme(gallery).click();
 
     for (const path of destinations) {
       for (const alias of [path, path + '/', path + '.html']) {
@@ -302,14 +484,14 @@ test('original routes and aliases remain available and themes are preserved', as
         assert.equal((html.match(/class="site-version"/g) || []).length, 1, alias);
       }
       await go(path);
-      assert.equal(await theme(), fixedThemes[path] || 'wa', path);
+      assert.equal(await themeOf(page), fixedThemes[path] || 'wa', path);
       assert.equal(await button.isVisible(), !fixedThemes[path], path);
       const logo = await page.locator('.site-brand').boundingBox();
-      const menu = await page.locator('#annexMenu summary').boundingBox();
+      const menu = await page.locator('#catalogTab').boundingBox();
       assert.ok(logo.x >= 0 && menu.x + menu.width <= 320, path);
     }
     await go('/');
-    assert.equal(await theme(), 'wa', 'fixed themes must not overwrite the saved preference');
+    assert.equal(await themeOf(page), 'wa', 'fixed themes must not overwrite the saved preference');
   });
 });
 
@@ -325,8 +507,11 @@ test('home and the simulator tab highlight the same three vehicles, with extras 
       assert.ok(await page.locator('#vehicles').evaluate(vehicles =>
         vehicles.compareDocumentPosition(document.querySelector('#philosophy')) & Node.DOCUMENT_POSITION_FOLLOWING));
       await page.locator('#simulatorTab').click();
+      const listing = page.locator('#simulatorMenu').getByRole('link', { name: 'シミュレータ一覧', exact: true });
+      await listing.click();
       await page.waitForURL(new URL('/simulators', base).href);
-      assert.equal(await page.locator('#simulatorTab').getAttribute('aria-current'), 'page');
+      assert.equal(await page.locator('#simulatorTab').getAttribute('data-category-active'), '');
+      assert.equal(await page.locator('#simulatorMenu a[href="/simulators"]').getAttribute('aria-current'), 'page');
       assert.deepEqual(await paths(), trio);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       for (const card of await links.all()) {
@@ -335,7 +520,7 @@ test('home and the simulator tab highlight the same three vehicles, with extras 
       }
       assert.ok(await links.first().locator('img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
       assert.equal(await page.locator('main a[href="/ferry"], main .studio-tile').count(), 0);
-      await page.getByRole('link', { name: 'その他のシミュレータ', exact: true }).click();
+      await page.locator('main a[href="/simulators/others"]').click();
       await page.waitForURL('**/simulators/others');
       await page.waitForSelector('#catalog .studio-tile');
       assert.equal(await page.locator('#catalog .studio-tile').count(), 10);
@@ -371,15 +556,15 @@ test('a single vehicle switch cycles from car to train to plane and back', async
 
 test('animal changes follow fish, animals, humans with the same viewing controls', async () => {
   await withPage({ viewport: { width: 375, height: 667 } }, async (page, go) => {
-    await go('/');
+    await go('/catalog#animals');
     await page.locator('#animals a[href="/aquarium"]').click();
     await page.waitForURL('**/aquarium');
     const change = page.getByRole('link', { name: '動物変更', exact: true });
     const enter = page.locator('[data-watch-enter]');
     const exit = page.locator('[data-watch-exit]');
     for (const [i, next] of ['/savanna', '/shibuya', '/aquarium'].entries()) {
+      assert.equal(await change.count(), 1);
       assert.equal(await change.getAttribute('href'), next);
-      assert.equal(await page.locator('main .experience-switch').count(), 1);
       await enter.click();
       assert.equal(await change.isVisible(), false);
       for (const selector of ['#siteHeader','.observation-toolbar','.observation-status','.observation-notes','.observation-camera']) {
@@ -461,7 +646,7 @@ test('savanna supports time of day, pause and selecting individual animals', asy
     assert.equal(await page.locator('#savannaPause').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('#savannaCount').textContent(), '12');
     assert.equal(await page.locator('#savannaSpecies button').count(), 4);
-    assert.equal(await page.locator('#observationTab').getAttribute('data-category-active'), '');
+    assert.equal(await page.locator('#catalogTab').getAttribute('data-category-active'), '');
     const sunset = await snapshot();
     await page.getByRole('button', { name: '夜', exact: true }).click();
     assert.equal(await page.locator('html').getAttribute('data-light'), 'night');
@@ -584,21 +769,31 @@ test('mobile touch steers while holding the accelerator and never selects a butt
   });
 });
 
-test('the mobile shell fits all public pages and primary controls at 320–430px', async () => {
+test('the mobile shell fits primary controls at 320–430px, including inside scrollable experiences', async () => {
   for (const width of [320, 375, 430]) {
     await withPage({ viewport: { width, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, async (page, go) => {
-      for (const [route, control] of [
-        ['/', '.hero-actions .cta'], ['/game', '[data-dir="0,1"]'], ['/crab', '[data-move="up"]'], ['/lab', '#start'],
+      for (const [route, selector, scrollToControl] of [
+        ['/', '.shibuya-feature'], ['/game', '[data-dir="0,1"]', true],
+        ['/crab', '[data-move="up"]', true], ['/lab', '#start', true],
         ['/travel', '#spin'], ['/fortune', '#draw'],
         ['/cutie', '.fan-tabs a:first-child'],
-        ...destinations.slice(0, 6).map(route => [route, '.experience-switch']),
+        ...['/bayshore', '/flight', '/train'].map(route => [route, '.experience-switch']),
+        ...['/shibuya', '/aquarium', '/savanna'].map(route => [route, '.animal-switch']),
+        ['/shibuya', '.shibuya-walk-entry'],
       ]) {
         await go(route);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, route);
         assert.equal(await page.locator('main h1').count(), 1, route);
-        const box = await page.locator(control).boundingBox();
+        const control = page.locator(selector);
+        // These tools put their board or instructions before the primary control.
+        if (scrollToControl) await control.scrollIntoViewIfNeeded();
+        const box = await control.boundingBox();
         assert.ok(box && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, route);
-        assert.ok(box.y + box.height <= 667, route + ' primary action starts within the first viewport');
+        assert.ok(box.y >= 0 && box.y + box.height <= 667, route + ' primary action fits in the viewport');
+        assert.ok(await control.evaluate(el => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        }), route + ' primary action is not covered by the sticky header');
       }
     });
   }
@@ -912,29 +1107,31 @@ test('crab maze pushes and undoes the rock, can reach a perfect route, and can r
 test('crab maze follows the shared theme without resetting the current run', async () => {
   await withPage({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }, async (page, go) => {
     await go('/crab');
-    const button = page.locator('#themeButton');
-    const theme = () => page.locator('html').getAttribute('data-theme');
+    const button = themeTrigger(page);
+    const gallery = themeGallery(page);
     const color = selector => page.locator(selector).evaluate(node => getComputedStyle(node).backgroundColor);
     await page.waitForSelector('.crab-cell[data-crab="true"]');
     assert.equal(await button.isVisible(), true);
-    assert.equal(await theme(), 'american');
+    assert.equal(await themeOf(page), 'american');
     const light = await color('.crab-scoreboard');
     const sand = await color('[data-cell="1"]');
     await page.locator('[data-move="down"]').tap();
-    for (const id of themeOrder.slice(1, 6)) {
+    for (const id of ['wa', 'halloween']) {
       await button.tap();
-      assert.equal(await theme(), id);
+      await themeChoice(gallery, id).tap();
+      await applyTheme(gallery).tap();
+      assert.equal(await themeOf(page), id);
       assert.equal(await page.locator('[data-crab="true"]').getAttribute('data-cell'), '11');
       assert.equal(await page.locator('#crab-left').textContent(), '27');
       assert.equal(await color('[data-cell="1"]'), sand);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     }
-    assert.equal(await theme(), 'halloween');
+    assert.equal(await themeOf(page), 'halloween');
     assert.notEqual(await color('.crab-scoreboard'), light);
     await page.reload();
-    assert.equal(await theme(), 'halloween');
+    assert.equal(await themeOf(page), 'halloween');
     await go('/game');
-    assert.equal(await theme(), 'halloween');
+    assert.equal(await themeOf(page), 'halloween');
   });
 });
 
