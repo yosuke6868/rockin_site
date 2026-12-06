@@ -14,7 +14,7 @@
 <!-- SHARED_HEADER -->
 <main id="main" tabindex="-1">
 <section class="lab-hero" data-scene="arrival" aria-labelledby="introTitle">
-  <div class="hero-stage" data-pin>
+  <div class="hero-stage">
     <div class="hero-city" aria-hidden="true"></div>
     <div class="hero-gridlines" aria-hidden="true"></div>
     <div class="home-shell hero-shell">
@@ -61,7 +61,7 @@
   <header class="home-section-head projects-intro" id="experiences">
     <div><p class="eyebrow">02 / OUR WORK</p><h2 id="projectsTitle">ラボの事業と作品</h2></div>
     <a class="home-line-link" href="/catalog">すべての体験 <span class="home-arrow" aria-hidden="true"></span></a>
-    <span class="work-counter" aria-hidden="true"><span id="workNumber">01</span><small>/ 05</small></span>
+    <span class="work-counter" aria-hidden="true">01<small>— 05</small></span>
   </header>
   <div class="projects-entries">
   <div class="home-directory-grid"><!-- EXPERIENCE_HOME_LINKS --></div>
@@ -76,7 +76,7 @@
 </section>
 
 <section class="mission" id="philosophy" data-scene="mission" aria-labelledby="missionTitle">
-  <div class="mission-stage" data-pin>
+  <div class="mission-stage">
   <span class="mission-word" aria-hidden="true">TRY.</span>
   <div class="home-shell mission-grid">
     <div class="mission-copy">
@@ -143,12 +143,11 @@
 </section>
 
 <section class="vehicle-section" id="vehicles" data-scene="vehicles" aria-labelledby="vehicles-title">
-  <div class="vehicle-stage" data-pin>
+  <div class="vehicle-stage">
     <header class="home-section-head home-shell vehicle-head"><div><p class="eyebrow">06 / SIMULATOR PICKS</p><h2 id="vehicles-title">運転席から見る東京</h2></div><a class="home-line-link" href="/simulators">運転席一覧 <span class="home-arrow" aria-hidden="true"></span></a></header>
     <div class="vehicle-window home-shell">
       <!-- VEHICLE_CARDS -->
     </div>
-    <div class="vehicle-footer home-shell eyebrow" aria-hidden="true"><span id="vehicleNumber">01</span><span class="vehicle-progress"></span><span>03 / SIMULATOR PICKS</span></div>
   </div>
 </section>
 <section class="launch-tools home-shell" data-scene="search" aria-labelledby="launchTitle">
@@ -169,15 +168,10 @@
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const header=document.getElementById('siteHeader');
  const hero=document.querySelector('.lab-hero'), mission=document.getElementById('philosophy');
- const vehicles=document.getElementById('vehicles'), viewport=vehicles.querySelector('.vehicle-window');
- const track=viewport.querySelector('.vehicle-cards');
- const cards=[...track.querySelectorAll('a')], work=[...document.querySelectorAll('.home-directory-link, .home-case')];
- const details=[...work,...document.querySelectorAll('.value-row, .home-sample')];
+ const details=[...document.querySelectorAll('.home-directory-link, .home-case, .value-row, .home-sample, #vehicles .vehicle-card')];
  const chapters=[...document.querySelectorAll('[data-scene]')];
- const workNumber=document.getElementById('workNumber'), vehicleNumber=document.getElementById('vehicleNumber');
  const clamp=n=>Math.min(1,Math.max(0,n)), ease=n=>n*n*(3-2*n);
- const number=n=>String(n+1).padStart(2,'0');
- let paused=false, enabled=false, frame=0, dirty=true, layout, currentWork=-1, currentVehicle=-1;
+ let paused=false, enabled=false, frame=0, dirty=true, layout;
  try{paused=localStorage.getItem('mentor-desk-motion')==='off'}catch{}
  function measure(y){
   const height=innerHeight, headerHeight=header?.offsetHeight||0;
@@ -186,40 +180,26 @@
    const rect=el.getBoundingClientRect();
    return {top:rect.top+y,height:rect.height};
   };
-  const pinned=el=>{
-   const {top,height}=bounds(el);
-   return {start:top-headerHeight,travel:Math.max(1,height-el.querySelector('[data-pin]').offsetHeight)};
-  };
-  layout={height,headerHeight,max:root.scrollHeight-height,hero:pinned(hero),mission:pinned(mission),vehicles:pinned(vehicles),
-   slide:viewport.clientWidth,run:Math.max(0,track.scrollWidth-viewport.clientWidth),
+  layout={height,headerHeight,max:root.scrollHeight-height,hero:bounds(hero),mission:bounds(mission),
    chapters:chapters.map(el=>[bounds(el).top,el.dataset.scene]),details:details.map(bounds)};
   dirty=false;
  }
- function setProgress(el,name,value,unit=''){
-  const serialized=value.toFixed(unit?1:3)+unit;
+ function setProgress(el,name,value){
+  const serialized=value.toFixed(3);
   if(el.style.getPropertyValue(name)!==serialized)el.style.setProperty(name,serialized);
  }
- const progress=(y,scene)=>clamp((y-scene.start)/scene.travel);
  function draw(){
   frame=0;
   if(!enabled)return;
   const y=scrollY;
   if(dirty)measure(y);
   const g=layout, top=y+g.headerHeight;
-  const f=progress(y,g.vehicles);
-  setProgress(hero,'--lift',ease(progress(y,g.hero)));
-  setProgress(mission,'--turn',ease(progress(y,g.mission)));
-  setProgress(vehicles,'--travel',-f*g.run,'px');
-  setProgress(vehicles,'--reel',f);
-  let workIndex=0;
-  for(const [i,{top:start,height}] of g.details.entries()){
-   const local=clamp((y+g.height*.84-start)/(height+g.height*.39));
-   setProgress(details[i],'--detail',ease(local));
-   if(i<work.length&&start<y+g.height*.63)workIndex=i;
-  }
-  const vehicleIndex=Math.min(cards.length-1,Math.round(f*g.run/Math.max(1,g.slide)));
-  if(currentVehicle!==vehicleIndex)vehicleNumber.textContent=number(currentVehicle=vehicleIndex);
-  if(currentWork!==workIndex)workNumber.textContent=number(currentWork=workIndex);
+  // The document keeps scrolling normally. Only decorative layers read its position.
+  const heroProgress=clamp((top-g.hero.top)/Math.max(1,g.hero.height*.64));
+  const detail=({top:start,height})=>ease(clamp((y+g.height*.85-start)/(height+g.height*.36)));
+  setProgress(hero,'--lift',ease(heroProgress));
+  setProgress(mission,'--turn',detail(g.mission));
+  for(const [i,bounds] of g.details.entries())setProgress(details[i],'--detail',detail(bounds));
   if(header){
    setProgress(header,'--read',clamp(y/Math.max(1,g.max)));
    let chapter=chapters[0].dataset.scene;
@@ -243,19 +223,6 @@
   remeasure();
  }
 
- // The clipped stage moves only with document scroll. When Tab lands on a
- // clipped simulator link, take the document to that panel before painting.
- track.addEventListener('focusin',event=>{
-  const index=cards.indexOf(event.target);
-  if(!enabled||index<0||!event.target.matches(':focus-visible'))return;
-  if(dirty)measure(scrollY);
-  if(layout.run<1)return;
-  const pane=viewport.getBoundingClientRect(), card=event.target.getBoundingClientRect();
-  if(Math.abs(pane.left-card.left)<=1&&pane.top>=layout.headerHeight&&pane.bottom<=innerHeight)return;
-  const fraction=clamp(index*layout.slide/layout.run);
-  scrollTo({top:layout.vehicles.start+fraction*layout.vehicles.travel,behavior:'instant'});
-  draw();
- });
  button.addEventListener('click',()=>{paused=!paused;try{localStorage.setItem('mentor-desk-motion',paused?'off':'on')}catch{}motion()});
  reduced.addEventListener('change',motion);
  addEventListener('scroll',requestFrame,{passive:true});

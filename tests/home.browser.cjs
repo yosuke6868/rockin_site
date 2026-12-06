@@ -199,98 +199,83 @@ test('home motion can be stopped and remembered', async () => {
   });
 });
 
-test('existing content drives the sticky chapters and the keyboard-accessible simulator reel', async () => {
+test('the home keeps scrolling vertically while backgrounds and illustrations move', async () => {
   for (const width of [320, 390, 768, 1440]) {
     const height = width < 700 ? 667 : 900;
     await withPage({ viewport: { width, height }, isMobile: width < 700, hasTouch: width < 700,
       reducedMotion: 'no-preference' }, async (page, go) => {
       await go('/');
       const header = page.locator('#siteHeader');
-      const stage = page.locator('.hero-stage');
-      const reel = page.locator('#vehicles .vehicle-cards');
       const entrants = page.locator('#vehicles a.vehicle-card');
-      const at = async (selector, fraction = 0) => {
-        await page.evaluate(([selector, fraction]) => {
-          const el = document.querySelector(selector), measuredHeader = document.getElementById('siteHeader');
-          const start = el.getBoundingClientRect().top + scrollY - measuredHeader.offsetHeight;
-          const pin = el.querySelector(':scope > [data-pin]');
-          scrollTo({top:start + fraction * (el.offsetHeight - (pin?.offsetHeight||0)),behavior:'instant'});
-        }, [selector, fraction]);
-        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const frames = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const align = async (selector, offset = 0) => {
+        await page.evaluate(([selector, offset]) => {
+          const el = document.querySelector(selector), header = document.getElementById('siteHeader');
+          scrollTo({top:el.getBoundingClientRect().top + scrollY - header.offsetHeight + offset,behavior:'instant'});
+        }, [selector, offset]);
+        await frames();
+      };
+      const genuineScroll = async selector => {
+        await align(selector);
+        const target = page.locator(selector);
+        const before = await target.boundingBox();
+        const y = await page.evaluate(() => scrollY);
+        await page.mouse.move(width * .6, height * .65);
+        await page.mouse.wheel(0, 175);
+        await page.waitForFunction(start => scrollY >= start + 170, y);
+        await frames();
+        const after = await target.boundingBox();
+        const displacement = await page.evaluate(start => scrollY - start, y);
+        assert.ok(Math.abs(before.y - after.y - displacement) <= 1, `${width}px: ${selector} moves with the page`);
       };
       const matrix = locator => locator.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).toJSON());
-      assert.equal(await page.locator('.interlude, .film, .film-track').count(), 0);
-      assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'sticky');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      const screens = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
-      assert.ok(screens >= 15 && screens <= 20, `${width}px: ${screens} screens`);
       for (const link of [page.locator('.feature-38f'), page.locator('.shibuya-feature')]) {
         const box = await link.boundingBox();
         assert.ok(box && box.y + box.height <= height && box.height >= 44, `featured link at ${width}px`);
       }
       const sky = page.locator('.hero-city');
       const initialSky = await matrix(sky);
-      await at('.lab-hero', .75);
-      assert.ok((await matrix(sky)).a > initialSky.a + .1);
-      assert.ok(Math.abs((await stage.boundingBox()).y - (await header.boundingBox()).height) <= 1);
+      await genuineScroll('.hero-stage');
+      assert.ok((await matrix(sky)).a > initialSky.a + .015);
       assert.equal(await header.getAttribute('data-home-scene'), 'arrival');
-      await at('#projects', .01);
+      await genuineScroll('#projects');
       assert.equal(await header.getAttribute('data-home-scene'), 'projects');
-      const firstIcon = page.locator('.home-directory-grid .work-icon').first();
-      const beforeIcon = (await matrix(firstIcon)).e;
-      await at('#projects', .28);
-      assert.notEqual((await matrix(firstIcon)).e, beforeIcon);
+      await align('#philosophy', -30);
       const art = page.locator('#philosophy .artwork svg');
-      await at('#philosophy', .15);
       const earlyArt = await matrix(art);
-      await at('#philosophy', .85);
-      assert.ok((await matrix(art)).a > earlyArt.a + .18);
+      await genuineScroll('.mission-stage');
+      assert.ok((await matrix(art)).a > earlyArt.a);
       assert.equal(await header.getAttribute('data-home-scene'), 'mission');
-      const firstValue = page.locator('.value-row').first();
-      assert.equal(await firstValue.isVisible(), true);
-      const valueTransform = () => firstValue.evaluate(el => getComputedStyle(el,'::after').transform);
-      await at('#values', .01);
-      const initialValue = await valueTransform();
-      await at('#values', .29);
-      assert.notEqual(await valueTransform(), initialValue);
+      await genuineScroll('#values');
       assert.equal(await header.getAttribute('data-home-scene'), 'values');
-      const ticket = page.locator('#detourLink');
-      await at('.home-sample', .28);
-      assert.equal(await ticket.getAttribute('href'), '/stars');
-      assert.equal(await header.getAttribute('data-home-scene'), 'detour');
-      await at('#vehicles', .04);
-      const first = (await matrix(reel)).e;
-      const pane = await page.locator('.vehicle-window').boundingBox();
-      await at('#vehicles', .58);
-      const middle = (await matrix(reel)).e;
-      assert.ok(middle < first - pane.width, `horizontal travel at ${width}px`);
+      await genuineScroll('.home-sample');
+      assert.equal(await page.locator('#detourLink').getAttribute('href'), '/stars');
+      await genuineScroll('.vehicle-stage');
       assert.equal(await header.getAttribute('data-home-scene'), 'vehicles');
       assert.deepEqual(await hrefsOf(entrants), ['/bayshore','/train','/flight']);
-      await at('#vehicles', 1);
-      const lastBox = await entrants.last().boundingBox();
-      const lastCopy = await entrants.last().locator('.vehicle-card-copy').boundingBox();
-      if (width < 700) assert.ok(lastCopy.width > lastBox.width * .9, 'mobile copy spans the artwork');
-      assert.ok(Math.abs(lastBox.x - pane.x) <= 1, `final alignment at ${width}px`);
-      await at('#vehicles', .58);
-      assert.ok(Math.abs((await matrix(reel)).e - middle) <= 1);
-      await at('#vehicles');
+      const firstCardArt = entrants.first().locator('.vehicle-card-art');
+      await align('#vehicles .vehicle-card');
+      const initialX = (await matrix(firstCardArt)).e;
+      await genuineScroll('#vehicles .vehicle-card:first-child');
+      assert.notEqual((await matrix(firstCardArt)).e, initialX);
+      const boxes = await Promise.all((await entrants.all()).map(card => card.boundingBox()));
+      for (const [i,box] of boxes.entries()) {
+        assert.ok(box.x >= 0 && box.x + box.width <= width);
+        if (i) assert.ok(box.y > boxes[i-1].y + boxes[i-1].height);
+      }
       await page.locator('.vehicle-head a').focus();
       for (const card of await entrants.all()) {
         await page.keyboard.press('Tab');
         assert.equal(await card.evaluate(el=>el===document.activeElement), true);
         const box = await card.boundingBox();
-        assert.ok(Math.abs(box.x - pane.x) <= 1 && box.y >= (await header.boundingBox()).height - 1
-          && box.y + box.height <= height + 1, `focused simulator is visible at ${width}px`);
+        const headerBox = await header.boundingBox();
+        assert.ok(box.y + box.height > headerBox.height && box.y < height, `focused simulator is visible at ${width}px`);
       }
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.waitForFunction(() => document.documentElement.dataset.motion === 'off');
-      assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'relative');
-      assert.equal(await reel.evaluate(el => getComputedStyle(el).transform), 'none');
+      assert.equal(await firstCardArt.evaluate(el => getComputedStyle(el).transform), 'none');
       assert.equal(await header.getAttribute('data-home-scene'), null);
-      for (const card of await entrants.all()) {
-        const box = await card.boundingBox();
-        assert.ok(box && box.x >= 0 && box.x + box.width <= width);
-      }
       await page.locator('.hero-actions a[href="#projects"]').click();
       await page.waitForURL('**/#projects');
       const target = await page.locator('#projects').boundingBox();
