@@ -117,6 +117,10 @@ import phaseLock from './phase-lock.html';
 import phaseLockCSS from './phase-lock.css';
 import phaseLockClient from './phase-lock-client.js';
 import phaseLockRules from './phase-lock.mjs';
+import beppan from './beppan.html';
+import beppanCSS from './beppan.css';
+import beppanClient from './beppan-client.mjs';
+import beppanCase from './beppan-case.mjs';
 import lab from './lab.html';
 import travel from './travel.html';
 import fortune from './fortune.html';
@@ -214,6 +218,12 @@ const skyIsleAssets = {
 const chaosRouletteAssets = {
   '/chaos-roulette.css': [chaosRouletteCSS, 'text/css'],
   '/chaos-roulette.mjs': [chaosRouletteJS, 'text/javascript'],
+};
+
+const beppanAssets = {
+  '/beppan.css': [beppanCSS, 'text/css'],
+  '/beppan-client.mjs': [beppanClient, 'text/javascript'],
+  '/beppan-case.mjs': [beppanCase, 'text/javascript'],
 };
 
 const phaseLockAssets = {
@@ -386,6 +396,12 @@ export default {
     if (Object.hasOwn(phaseLockAssets,url.pathname) && request.method==='GET') {
       const [asset,type]=phaseLockAssets[url.pathname];
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+    }
+
+    if (request.method === 'GET' && ['/beppan','/beppan/','/beppan.html'].includes(url.pathname)) return html(beppan,env);
+    if (['GET','HEAD'].includes(request.method) && Object.hasOwn(beppanAssets,url.pathname)) {
+      const [asset,type]=beppanAssets[url.pathname];
+      return new Response(request.method==='HEAD'?null:asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
 
     if (['/crab','/crab/','/crab.html'].includes(url.pathname) && request.method==='GET') {

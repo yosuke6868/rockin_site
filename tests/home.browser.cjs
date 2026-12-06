@@ -8,17 +8,17 @@ const { join } = require('node:path');
 const base = new URL(process.env.SITE_URL || 'http://127.0.0.1:8788');
 const destinations = [
   '/bayshore', '/flight', '/train', '/shibuya', '/aquarium', '/savanna',
-  '/sky-isle', '/game', '/crab', '/lab', '/travel', '/fortune', '/cutie', '/stars',
+  '/beppan', '/sky-isle', '/game', '/crab', '/lab', '/travel', '/fortune', '/cutie', '/stars',
 ];
 const themes = ['american', 'wa', 'mario', 'mac', 'christmas', 'halloween', 'toy', 'comic', 'letter'];
 const fixedThemes = {
   '/bayshore': 'bayshore', '/flight': 'flight', '/train': 'rail', '/shibuya': 'city',
-  '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink', '/stars': 'stars',
+  '/beppan': 'beppan', '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink', '/stars': 'stars',
 };
 const catalogGroups = {
   vehicles: ['/bayshore', '/train', '/flight', '/ferry', '/simulators/others', '/aobane/'],
   animals: ['/shibuya/walk', '/shibuya', '/aquarium', '/nereid/', '/savanna', '/stars'],
-  'small-plays': ['/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/38f'],
+  'small-plays': ['/beppan', '/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/38f'],
   annex: ['/travel', '/fortune', '/cutie', '/religion/'],
 };
 let browser;
