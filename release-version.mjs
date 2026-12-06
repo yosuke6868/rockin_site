@@ -3,6 +3,10 @@ const jst = new Intl.DateTimeFormat('ja-JP', {
   timeZone: 'Asia/Tokyo', dateStyle: 'medium', timeStyle: 'medium', hourCycle: 'h23',
 });
 
+const jstShort = new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'Asia/Tokyo', dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23',
+});
+
 export function commitSha(value) {
   return typeof value === 'string' && /^[0-9a-f]{40}$/i.test(value) ? value.toLowerCase() : null;
 }
@@ -31,6 +35,14 @@ export function releaseVersion(commit, metadata, committedAt) {
       mainUrl: `${repository}/commits/main/`,
     },
   };
+}
+
+export function homeCommitStamp({ committedAt }) {
+  const iso = releaseTimestamp(committedAt);
+  const time = iso
+    ? `<time datetime="${iso}">${jstShort.format(new Date(iso))} JST</time>`
+    : '不明';
+  return `<span class="home-commit-stamp">コミット日時 ${time}</span>`;
 }
 
 export function versionBadge({ commit, committedAt, cloudflare, github }) {

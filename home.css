@@ -269,6 +269,19 @@ html[data-motion="off"] .corporate-home .feature-38f img { animation: none; tran
 .corporate-home .skip { z-index: 1000; }
 @media (max-width: 820px) { .corporate-home { --home-header: var(--home-header-measured,96px); } }
 
+.corporate-home #siteHeader .site-identity {
+  display: grid; justify-self: start; align-content: center; gap: 2px;
+  min-height: 48px; min-width: 0;
+}
+.corporate-home #siteHeader .site-identity .site-brand { min-height: 30px; }
+.home-commit-stamp {
+  color: inherit; font: 650 .625rem/1.25 system-ui,sans-serif; font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .corporate-home #siteHeader .site-identity { min-height: 50px; }
+}
+
 html .corporate-home #siteHeader[data-home-scene] {
   background: var(--nav-scene-bg,var(--surface));
   color: var(--nav-scene-ink,var(--ink));
@@ -328,6 +341,13 @@ html .corporate-home #siteHeader[data-home-scene]::after {
 .shibuya-feature { flex: 1; margin: 0; border: 0; min-height: 54px; padding: 5px 8px 5px 0; }
 .shibuya-feature img { width: 42px; height: 42px; border-radius: 0; }
 .hero-rail .motion-toggle { flex: none; border-color: var(--hero-line); background: var(--hero); color: var(--hero-ink); font-size: .72rem; }
+.kaiju-feature {
+  display: inline-flex; align-items: center; gap: clamp(7px,1.5vw,15px); min-height: 44px;
+  padding-inline: 4px; border-top: 1px solid var(--hero-line); text-decoration: none;
+  font-size: .82rem;
+}
+.kaiju-feature strong { font-size: 1rem; }
+.kaiju-feature:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
 .hero-altitude { display: none; }
 
 

@@ -128,10 +128,11 @@ import cutie from './cutie.html';
 import cutieMagazineCSS from './cutie-magazine.css';
 import cutieMagazineJS from './cutie-magazine.js';
 import buildCommit from './build-commit.generated.mjs';
-import { releaseVersion, versionBadge } from './release-version.mjs';
+import { releaseVersion, versionBadge, homeCommitStamp } from './release-version.mjs';
 
 const floor38Url = 'https://web-playground.sakana-lab.workers.dev/';
 const beppanUrl = new URL('beppan/', floor38Url).href;
+const kaijuUrl = new URL('kaiju/', floor38Url).href;
 const homeTextAssets = {
   '/home.css': [homeCSS, 'text/css'],
   '/home-media/38f-night.svg': [homeNightArt, 'image/svg+xml'],
@@ -238,8 +239,12 @@ function json(value,status=200) {
 }
 
 function html(page, env) {
-  const badge = versionBadge(releaseVersion(buildCommit.sha, env.CF_VERSION_METADATA, buildCommit.committedAt));
-  const document = page.replace('<!-- SHARED_HEADER -->', () => sharedHeader).replace('<!-- VEHICLE_CARDS -->', () => vehicleCards)
+  const version = releaseVersion(buildCommit.sha, env.CF_VERSION_METADATA, buildCommit.committedAt);
+  const badge = versionBadge(version);
+  const navigation = page === home
+    ? sharedHeader.replace('<!-- HOME_COMMIT_TIME -->', () => homeCommitStamp(version))
+    : sharedHeader;
+  const document = page.replace('<!-- SHARED_HEADER -->', () => navigation).replace('<!-- VEHICLE_CARDS -->', () => vehicleCards)
     .replace('<!-- EXPERIENCE_HOME_LINKS -->', () => experienceHomeLinks)
     .replace('<!-- EXPERIENCE_SEARCH_DATA -->', () => experienceSearchData)
     .replace('<!-- DESK_LIBRARY_DATA -->', () => experienceSearchData)
@@ -266,6 +271,7 @@ export default {
       // A stable Desk link also lets the local library remember visits to 38F.
       if (url.pathname === '/38f' || url.pathname === '/38f/') return Response.redirect(floor38Url, 302);
       if (['/beppan','/beppan/','/beppan.html'].includes(url.pathname)) return Response.redirect(beppanUrl, 302);
+      if (['/kaiju','/kaiju/'].includes(url.pathname)) return Response.redirect(kaijuUrl, 302);
       if (Object.hasOwn(homeTextAssets,url.pathname)) {
         const [asset,type] = homeTextAssets[url.pathname];
         return new Response(request.method==='HEAD'?null:asset,{headers:{
