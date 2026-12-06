@@ -35,6 +35,7 @@
       "type": "Text",
       "globs": [
         "**/*.css",
+        "**/home-media/38f-night.svg",
         "**/aquarium-client.js",
         "**/cutie-magazine.js",
         "**/observation-client.js",

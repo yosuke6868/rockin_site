@@ -90,6 +90,8 @@ export { Aquarium } from './aquarium-store.js';
 // Deployment retry: publish the shared CUTIE voting feature (2026-12-02).
 export { CutieVotes } from './cutie-votes.js';
 import home from './index.html';
+import homeCSS from './home.css';
+import homeNightArt from './home-media/38f-night.svg';
 import catalog from './catalog.html';
 import {experienceHomeLinks, experienceJumpLinks, experienceSearchData, experienceSections} from './experience-catalog.mjs';
 import experienceCSS from './experience.css';
@@ -123,6 +125,12 @@ import cutieMagazineCSS from './cutie-magazine.css';
 import cutieMagazineJS from './cutie-magazine.js';
 import buildCommit from './build-commit.generated.mjs';
 import { releaseVersion, versionBadge } from './release-version.mjs';
+
+const floor38Url = 'https://web-playground.sakana-lab.workers.dev/';
+const homeTextAssets = {
+  '/home.css': [homeCSS, 'text/css'],
+  '/home-media/38f-night.svg': [homeNightArt, 'image/svg+xml'],
+};
 
 const homePreviews = {
   '/home-media/bayshore.webp': homeBayshore,
@@ -243,6 +251,16 @@ function versionResponse(method, env) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    if (['GET','HEAD'].includes(request.method)) {
+      // A stable Desk link also lets the local library remember visits to 38F.
+      if (url.pathname === '/38f' || url.pathname === '/38f/') return Response.redirect(floor38Url, 302);
+      if (Object.hasOwn(homeTextAssets,url.pathname)) {
+        const [asset,type] = homeTextAssets[url.pathname];
+        return new Response(request.method==='HEAD'?null:asset,{headers:{
+          'Content-Type': type+'; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff',
+        }});
+      }
+    }
     if (request.method==='GET') {
       if (url.pathname==='/catalog'||url.pathname==='/catalog/') return html(catalog,env);
       const route = url.pathname.match(/^\/simulators(?:\/([a-z]+))?\/?$/);
