@@ -31,6 +31,12 @@
   outline: 2px solid currentColor;
   outline-offset: 5px;
 }
+@media (any-pointer: coarse) {
+  .corporate-home :is(.hero-actions a,.feature-38f,.shibuya-feature,.kaiju-feature,.home-directory-link,.home-case,.vehicle-card) {
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
 .corporate-home main:focus { outline: none; }
 .corporate-home #siteHeader { --desk-wide: 1200px; }
 .home-shell { width: min(100% - 2 * var(--desk-gutter), 1200px); margin-inline: auto; }

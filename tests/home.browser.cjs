@@ -454,6 +454,29 @@ test('launchpad history records clicks, deduplicates in recency order, and resto
   });
 });
 
+test('mobile control labels cannot be selected, and keyboard focus and search still work', async () => {
+  await withPage({ viewport:{width:375,height:760},isMobile:true,hasTouch:true,reducedMotion:'no-preference' }, async (page, go) => {
+    await go('/');
+    assert.equal(await page.evaluate(() => matchMedia('(any-pointer: coarse)').matches),true);
+    const theme = page.locator('#themeButton');
+    for (const selector of ['#themeButton','#catalogTab','#motionToggle','#detourNext','.kaiju-feature strong']) {
+      assert.equal(await page.locator(selector).evaluate(el => getComputedStyle(el).userSelect),'none',selector);
+    }
+    await theme.tap();
+    assert.equal(await themeOf(page),'wa');
+    assert.equal(await page.evaluate(() => getSelection().toString()),'');
+    const query = page.getByRole('searchbox',{name:'体験を検索'});
+    await query.fill('ゴジラ');
+    await query.press('ControlOrMeta+a');
+    assert.equal(await query.evaluate(el => el.value.slice(el.selectionStart,el.selectionEnd)),'ゴジラ');
+    await page.evaluate(() => document.activeElement.blur());
+    await theme.focus();
+    await page.keyboard.press('Tab');
+    const style=await page.locator(':focus-visible').evaluate(el => getComputedStyle(el).outlineStyle);
+    assert.notEqual(style,'none');
+  });
+});
+
 test('header dropdowns are vertical, exclusive and keyboard friendly on mobile', async () => {
   await withPage({ viewport: { width: 320, height: 667 }, isMobile: true, hasTouch: true,
     reducedMotion: 'reduce' }, async (page, go) => {

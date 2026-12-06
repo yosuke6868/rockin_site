@@ -11,6 +11,13 @@ body{min-height:100vh;min-height:100svh;background-repeat:no-repeat}
 #siteHeader .site-nav{box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:0 12px;width:min(calc(100% - 2 * var(--desk-gutter)),var(--desk-wide));min-height:54px;margin:auto;padding:0}
 #siteHeader a{color:inherit;text-decoration:none}
 #siteHeader :is(a,summary,button){-webkit-tap-highlight-color:transparent}
+/* Prevent selection on touch controls without disabling text inputs or keyboard focus. */
+@media (any-pointer: coarse){
+ :where(button,summary,[role="button"],#siteHeader .site-tab){
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+ }
+}
 #siteHeader .site-brand{display:inline-flex;align-items:center;justify-self:start;min-height:44px;white-space:nowrap;font:800 17px/1 system-ui,sans-serif;letter-spacing:-.04em}
 #siteHeader .site-identity{display:contents}
 #siteHeader .site-brand:hover .site-name{text-decoration:underline;text-underline-offset:6px}
