@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="遊び心から、次の可能性を。Mentor Deskは、街と乗り物と遊びを題材にした個人のデジタル実験ラボです。">
-<meta name="theme-color" content="#112c27">
+<meta name="theme-color" content="#131715">
 <title>Mentor Desk | 遊び心から、次の可能性を。</title>
 <link rel="stylesheet" href="/vehicles.css">
 <link rel="stylesheet" href="/home.css">
@@ -13,11 +13,16 @@
 <a class="skip" href="#main">本文へ移動</a>
 <!-- SHARED_HEADER -->
 <main id="main" tabindex="-1">
-<section class="lab-hero" aria-labelledby="introTitle">
-  <div class="home-shell">
+<section class="lab-hero" data-scene="night" aria-labelledby="introTitle">
+  <div class="hero-stage">
+    <div class="hero-city" aria-hidden="true"></div>
+    <div class="hero-gridlines" aria-hidden="true"></div>
+    <div class="home-shell hero-shell">
+      <div class="opening-index eyebrow" aria-hidden="true"><span>FIELD GUIDE / 001</span><span>35°41′ N — 139°41′ E</span><span>SCROLL ↓</span></div>
+      <div class="masthead" aria-hidden="true"><span>MENTOR</span> <span>DESK</span><b>✳</b></div>
     <div class="lab-hero-grid">
       <div class="lab-hero-copy">
-        <p class="eyebrow lab-hero-kicker">MENTOR DESK <span aria-hidden="true"></span> 個人のデジタル実験ラボ</p>
+        <p class="eyebrow lab-hero-kicker">INDEPENDENT PLAY LAB <span aria-hidden="true"></span> TOKYO, JP</p>
         <h1 id="introTitle">遊び心から、<br>次の可能性を。</h1>
         <p class="hero-lead">街を歩く。乗り物を動かす。そこから、<br class="wide-break">まだ見たことのない日常をつくる。</p>
         <div class="hero-actions">
@@ -34,6 +39,7 @@
         </div>
       </a>
     </div>
+      <div class="hero-rail">
     <a class="shibuya-feature" href="/shibuya/walk" aria-labelledby="shibuyaFeatureTitle shibuyaFeatureLabel shibuyaFeatureAction">
       <img src="/shibuya/walk-icon.png" alt="" width="192" height="192">
       <span class="shibuya-feature-copy">
@@ -43,12 +49,82 @@
       </span>
       <span class="shibuya-feature-action" id="shibuyaFeatureAction">渋谷を歩く <span class="home-arrow" aria-hidden="true"></span></span>
     </a>
+        <button class="motion-toggle" id="motionToggle" type="button" aria-pressed="false" hidden>動きを止める</button>
+      </div>
+    </div>
+    <div class="hero-altitude" aria-hidden="true"><span>↑ TOKYO / ELEVATION</span><strong>38F</strong><span>01 / THE WINDOW</span></div>
   </div>
 </section>
 
-<section class="home-directory home-shell" id="projects" aria-labelledby="projectsTitle">
+<section class="interlude" data-scene="signal" aria-label="遊び心の実験ラボ">
+  <div class="signal-stage">
+    <div class="home-shell signal-body">
+      <p class="eyebrow">02 / CHANGE OF PERSPECTIVE</p>
+      <h2>見慣れた街を、<br>見たことない角度で。</h2>
+      <span class="eyebrow signal-coordinate" aria-hidden="true">GROUND LEVEL → OPEN SKY</span>
+    </div>
+    <svg class="signal-object" viewBox="0 0 550 550" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="signal-metal" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fbffd7"/><stop offset=".31" stop-color="#9bb247"/><stop offset=".47" stop-color="#eefba9"/><stop offset=".55" stop-color="#353f17"/><stop offset=".77" stop-color="#879836"/><stop offset="1" stop-color="#f2ffb4"/></linearGradient>
+        <radialGradient id="signal-core"><stop stop-color="#4b5420"/><stop offset=".72" stop-color="#131715"/><stop offset="1" stop-color="#343b1a"/></radialGradient>
+      </defs>
+      <circle cx="275" cy="275" r="258" stroke="#202712" stroke-dasharray="2 9"/>
+      <circle cx="275" cy="275" r="230" stroke="#202712" opacity=".55"/>
+      <g transform="rotate(-31 275 275)">
+        <ellipse cx="275" cy="275" rx="255" ry="113" fill="url(#signal-metal)" stroke="#303714" stroke-width="2"/>
+        <ellipse cx="275" cy="263" rx="255" ry="113" fill="url(#signal-metal)" stroke="#303714" stroke-width="2"/>
+        <ellipse cx="275" cy="263" rx="207" ry="84" fill="url(#signal-core)" stroke="#e6f894" stroke-width="2"/>
+        <ellipse cx="275" cy="263" rx="235" ry="101" stroke="#f5ffca" opacity=".8"/>
+        <ellipse cx="275" cy="263" rx="187" ry="70" stroke="#b8d163" stroke-dasharray="2 7"/>
+        <path d="M275 150v37m0 152v37M20 263h48m414 0h48M91 187l34 12m300 127 34 12M91 338l34-12m300-127 34-12" stroke="#f4ffbc"/>
+        <circle cx="275" cy="263" r="24" fill="#e7fa86"/>
+        <path d="M275 249v28m-14-14h28" stroke="#131715" stroke-width="2"/>
+      </g>
+      <path d="M18 65V18h47m420 0h47v47m0 420v47h-47m-420 0H18v-47" stroke="#1b2110" stroke-width="2"/>
+    </svg>
+  </div>
+</section>
+
+<section class="film" data-scene="film" aria-labelledby="filmTitle">
+  <div class="film-stage">
+    <div class="film-head eyebrow"><h2 id="filmTitle">03 / FIELD RECORDINGS</h2><span>MENTOR DESK — EXHIBITION NO.01</span></div>
+    <div class="film-window">
+      <div class="film-track">
+        <figure class="film-shot shot-city">
+          <img src="/home-media/38f-night.svg" width="816" height="588" alt="" loading="lazy" decoding="async">
+          <figcaption><span class="eyebrow">01 / TOKYO AFTER DARK</span><strong>NIGHT<br>SHIFT.</strong><span class="shot-ja">夜景を見下ろす。</span></figcaption>
+        </figure>
+        <figure class="film-shot shot-street">
+          <svg class="crossing" viewBox="0 0 800 500" aria-hidden="true">
+            <defs><pattern id="signal-street" width="25" height="24" patternUnits="userSpaceOnUse"><path d="M0 12h25M12 0v24" stroke="#651818" opacity=".22"/></pattern></defs>
+            <path fill="url(#signal-street)" d="M0 0h800v500H0z"/>
+            <g transform="translate(405 255) rotate(-30)" fill="none" stroke="#2a1112">
+              <path d="M-490-104h980M-490 104h980M-102-410v820M102-410v820" stroke-width="2"/>
+              <path d="M-490 0h365m250 0h365M0-410v285m0 250v285" stroke-width="115" stroke-dasharray="14 15"/>
+              <path d="M-109-109 109 109m-218 0 218-218" opacity=".45" stroke-width="2"/>
+              <circle r="125" stroke-dasharray="2 6"/><circle r="68"/><circle r="5" fill="#2a1112"/>
+            </g>
+          </svg>
+          <figcaption><span class="eyebrow">02 / STREET LEVEL</span><strong>CROSS<br>WALK.</strong><span class="shot-ja">交差点を歩く。</span></figcaption>
+        </figure>
+        <figure class="film-shot shot-sky">
+          <svg class="flight-lines" viewBox="0 0 800 500" fill="none" aria-hidden="true">
+            <g transform="translate(500 214) rotate(-20)" stroke="#e0ebff">
+              <ellipse rx="270" ry="104"/><ellipse rx="240" ry="82" stroke-dasharray="2 7"/><ellipse rx="183" ry="55"/><path d="M-296 0h592M0-132v264" opacity=".6"/>
+              <path d="M0-75 11-6l105 52v15L10 37 8 84l28 18v10L0 103l-36 9v-10l28-18-2-47-106 24V46L-11-6Z" fill="#e0ebff"/>
+            </g>
+          </svg>
+          <figcaption><span class="eyebrow">03 / LOOK UP</span><strong>OPEN<br>SKY.</strong><span class="shot-ja">地上から離れる。</span></figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="film-footer eyebrow" aria-hidden="true"><span>01 — 03</span><span class="film-progress"></span><span>FIELD NOTES / MD.</span></div>
+  </div>
+</section>
+
+<section class="home-directory home-shell" id="projects" data-scene="paper" aria-labelledby="projectsTitle">
   <header class="home-section-head" id="experiences">
-    <div><p class="eyebrow">01 / OUR WORK</p><h2 id="projectsTitle">ラボの事業と作品</h2></div>
+    <div><p class="eyebrow">04 / OUR WORK</p><h2 id="projectsTitle">ラボの事業と作品</h2></div>
     <a class="home-line-link" href="/catalog">すべての体験 <span class="home-arrow" aria-hidden="true"></span></a>
   </header>
   <div class="home-directory-grid"><!-- EXPERIENCE_HOME_LINKS --></div>
@@ -59,10 +135,10 @@
   </a>
 </section>
 
-<section class="mission" id="philosophy" aria-labelledby="missionTitle">
+<section class="mission" id="philosophy" data-scene="signal" aria-labelledby="missionTitle">
   <div class="home-shell mission-grid">
     <div class="mission-copy">
-      <p class="eyebrow">02 / OUR PHILOSOPHY</p>
+      <p class="eyebrow">05 / OUR PHILOSOPHY</p>
       <h2 id="missionTitle">大きな正解より、<br><span>小さな「やってみた」。</span></h2>
       <p>東京の夜景を、38階の窓から眺めてみる。<br class="wide-break">見慣れた交差点を、いつもと違う目線で歩いてみる。</p>
       <p>Mentor Deskは、そういう小さな好奇心を、触って遊べる形にする個人の実験ラボです。まず試して、使って気づいたことから、次の作品を育てています。</p>
@@ -90,16 +166,16 @@
   </div>
 </section>
 
-<section class="values home-shell" id="values" aria-labelledby="valuesTitle"><div class="section-kicker"><span class="eyebrow">OUR VALUES</span><span>ラボの社訓</span></div><div class="section-top"><h2 id="valuesTitle">真面目に、面白がる。</h2><p>立派な言葉で終わらせない。<br>何かをつくるときに、大切にしたい三つのこと。</p></div>
+<section class="values home-shell" id="values" data-scene="paper" aria-labelledby="valuesTitle"><div class="section-kicker"><span class="eyebrow">06 / OUR VALUES</span><span>ラボの社訓</span></div><div class="section-top"><h2 id="valuesTitle">真面目に、面白がる。</h2><p>立派な言葉で終わらせない。<br>何かをつくるときに、大切にしたい三つのこと。</p></div>
 <article class="value-row"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="30" cy="30" r="20"/><ellipse cx="30" cy="30" rx="8" ry="26" transform="rotate(45 30 30)"/><circle cx="30" cy="30" r="3" fill="currentColor"/></g></svg><h3>実験を楽しむ。</h3><p>「できるかな？」は、はじまりの合図。<br>結果を急ぐ前に、試す過程を楽しもう。</p></article>
 <article class="value-row"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M30 5 52 18v25L30 55 8 43V18Z M8 18l22 13 22-13M30 31v24"/><path d="M30 5v26" stroke-dasharray="3 4"/></g></svg><h3>小さく作って、育てる。</h3><p>最初から完璧でなくていい。<br>使って気づいたことを、次の改善につなげよう。</p></article>
 <article class="value-row"><svg class="value-symbol" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="22" cy="30" r="17"/><circle cx="38" cy="30" r="17"/><path d="M24 30h12m-6-6v12"/></g></svg><h3>成果も、失敗も共有する。</h3><p>できたことだけでなく、迷った道も残す。<br>ひとつの発見を、誰かの次の一歩にしよう。</p></article>
 </section>
 
-<section class="home-sample" aria-labelledby="sampleTitle">
+<section class="home-sample" data-scene="orange" aria-labelledby="sampleTitle">
   <div class="home-shell sample-grid">
     <div>
-      <p class="eyebrow">03 / THE DETOUR</p>
+      <p class="eyebrow">07 / THE DETOUR</p>
       <h2 id="sampleTitle">今日は、どこへ寄り道する？</h2>
       <p>迷ったら、ラボのおまかせ。気になる入口からどうぞ。</p>
     </div>
@@ -114,35 +190,88 @@
   </div>
 </section>
 
-<section class="vehicle-section home-shell" id="vehicles" aria-labelledby="vehicles-title">
-  <header class="home-section-head"><div><p class="eyebrow">SIMULATOR PICKS</p><h2 id="vehicles-title">運転席から見る東京</h2></div><a class="home-line-link" href="/simulators">運転席一覧 <span class="home-arrow" aria-hidden="true"></span></a></header>
+<section class="vehicle-section home-shell" id="vehicles" data-scene="paper" aria-labelledby="vehicles-title">
+  <header class="home-section-head"><div><p class="eyebrow">08 / SIMULATOR PICKS</p><h2 id="vehicles-title">運転席から見る東京</h2></div><a class="home-line-link" href="/simulators">運転席一覧 <span class="home-arrow" aria-hidden="true"></span></a></header>
   <!-- VEHICLE_CARDS -->
 </section>
 <section class="launch-tools home-shell" aria-label="検索と最近開いた体験"><div class="launch-search" id="launchSearch" hidden><label for="launchQuery">体験を検索</label><div class="launch-search-row"><input id="launchQuery" type="search" placeholder="38F、渋谷、パズル…" autocomplete="off"><button type="button" id="launchClear">クリア</button></div><p id="launchSearchStatus" role="status"></p><ul id="launchResults" hidden></ul></div><div class="launch-recent" id="launchRecent" hidden><h2>最近開いた体験</h2><ul id="launchRecentList"></ul></div></section>
 </main>
-<footer class="home-footer">
+<footer class="home-footer" data-scene="night">
   <div class="home-shell">
     <div class="footer-main">
       <div><a class="footer-brand" href="/">Mentor Desk<span class="home-arrow home-arrow--brand" aria-hidden="true"></span></a><p>つくる。試す。育てる。</p></div>
       <nav aria-label="フッター"><a href="#philosophy">理念</a><a href="/catalog">体験一覧</a><a href="#main">ページの先頭 <span class="home-arrow home-arrow--up" aria-hidden="true"></span></a></nav>
     </div>
-    <div class="footer-meta"><span>MENTOR DESK / INDEPENDENT PLAY LAB</span><button class="motion-toggle" id="motionToggle" type="button" aria-pressed="false" hidden>動きを止める</button><!-- SITE_VERSION --></div>
+    <div class="footer-meta"><span>MENTOR DESK / INDEPENDENT PLAY LAB</span><!-- SITE_VERSION --></div>
   </div>
 </footer>
 <script>
 (()=>{
- const root=document.documentElement,button=document.getElementById('motionToggle');
+ const root=document.documentElement, button=document.getElementById('motionToggle');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let paused=false;
+ const hero=document.querySelector('.lab-hero'), signal=document.querySelector('.interlude');
+ const film=document.querySelector('.film'), track=film.querySelector('.film-track');
+ const header=document.getElementById('siteHeader');
+ const scenes=[...document.querySelectorAll('[data-scene]')];
+ const clamp=n=>Math.min(1,Math.max(0,n)), smooth=n=>n*n*(3-2*n);
+ let paused=false, enabled=false, frame=0, geometryDirty=true, geometry;
  try{paused=localStorage.getItem('mentor-desk-motion')==='off'}catch{}
+ function measure(y){
+  const bounds=el=>{const r=el.getBoundingClientRect();return {top:r.top+y,height:r.height}};
+  const headerHeight=header?.offsetHeight||0;
+  root.style.setProperty('--home-header-measured',headerHeight+'px');
+  const sceneHeight=hero.firstElementChild.offsetHeight;
+  geometry={headerHeight,max:root.scrollHeight-innerHeight,
+   hero:bounds(hero),signal:bounds(signal),film:bounds(film),sceneHeight,
+   signalHeight:signal.firstElementChild.offsetHeight,filmHeight:film.firstElementChild.offsetHeight,
+   run:Math.max(0,track.scrollWidth-track.parentElement.clientWidth),
+   chapters:scenes.map(el=>[bounds(el).top,el.dataset.scene])};
+  geometryDirty=false;
+ }
+ function draw(){
+  frame=0;
+  if(!enabled)return;
+  const y=scrollY;
+  if(geometryDirty)measure(y);
+  const g=geometry, top=y+g.headerHeight;
+  const progress=(scene,stickyHeight)=>clamp((top-scene.top)/Math.max(1,scene.height-stickyHeight));
+  const h=progress(g.hero,g.sceneHeight), s=progress(g.signal,g.signalHeight), f=progress(g.film,g.filmHeight);
+  hero.style.setProperty('--lift',smooth(h).toFixed(4));
+  signal.style.setProperty('--turn',smooth(s).toFixed(4));
+  film.style.setProperty('--travel',(-f*g.run).toFixed(1)+'px');
+  film.style.setProperty('--reel',f.toFixed(4));
+  if(header){
+   header.style.setProperty('--read',clamp(y/Math.max(1,g.max)).toFixed(5));
+   let chapter=g.chapters[0][1];
+   for(const [start,name] of g.chapters){if(start>top+8)break;chapter=name}
+   if(header.dataset.homeScene!==chapter)header.dataset.homeScene=chapter;
+  }
+ }
+ function requestFrame(){if(enabled&&!frame)frame=requestAnimationFrame(draw)}
+ function remeasure(){geometryDirty=true;requestFrame()}
  function motion(){
-  root.dataset.motion=paused||reduced.matches?'off':'on';
+  enabled=!paused&&!reduced.matches;
+  root.dataset.motion=enabled?'on':'off';
   button.hidden=reduced.matches;
   button.textContent=paused?'動きを再開':'動きを止める';
   button.setAttribute('aria-pressed',String(paused));
+  if(!enabled){
+   if(frame)cancelAnimationFrame(frame);
+   frame=0;
+   if(header)delete header.dataset.homeScene;
+  }
+  remeasure();
  }
  button.addEventListener('click',()=>{paused=!paused;try{localStorage.setItem('mentor-desk-motion',paused?'off':'on')}catch{}motion()});
  reduced.addEventListener('change',motion);
+ addEventListener('scroll',requestFrame,{passive:true});
+ addEventListener('resize',remeasure,{passive:true});
+ addEventListener('pageshow',remeasure);
+ if('ResizeObserver' in window){
+  const observer=new ResizeObserver(remeasure);
+  observer.observe(document.body);
+  if(header)observer.observe(header);
+ }
  motion();
 
  const places=[

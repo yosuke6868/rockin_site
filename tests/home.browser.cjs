@@ -188,7 +188,7 @@ test('the detour changes both the recommendation and its link without repeating'
   });
 });
 
-test('the original home motion can be stopped and remembered', async () => {
+test('home motion can be stopped and remembered', async () => {
   await withPage({ viewport: { width: 375, height: 667 }, reducedMotion: 'no-preference' }, async (page, go) => {
     await go('/');
     const button = page.locator('#motionToggle');
@@ -200,6 +200,74 @@ test('the original home motion can be stopped and remembered', async () => {
     await button.click();
     assert.equal(await page.locator('html').getAttribute('data-motion'), 'on');
   });
+});
+
+test('the home exhibition pins three scenes, moves the reel with vertical scroll and updates the header', async () => {
+  for (const width of [320, 390, 768, 1440]) {
+    const height = width < 700 ? 667 : 900;
+    await withPage({ viewport: { width, height }, isMobile: width < 700, hasTouch: width < 700,
+      reducedMotion: 'no-preference' }, async (page, go) => {
+      await go('/');
+      const header = page.locator('#siteHeader');
+      const stage = page.locator('.hero-stage');
+      const reel = page.locator('.film-track');
+      const scrollToScene = async (selector, fraction) => {
+        await page.evaluate(([selector, fraction]) => {
+          const el = document.querySelector(selector), header = document.getElementById('siteHeader');
+          const start = el.getBoundingClientRect().top + scrollY - header.offsetHeight;
+          scrollTo(0, start + fraction * (el.offsetHeight - el.firstElementChild.offsetHeight));
+        }, [selector, fraction]);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      };
+      assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'sticky');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      const screens = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
+      assert.ok(screens >= 15 && screens <= 20, `${width}px: ${screens} screens`);
+      const feature = page.locator('.feature-38f');
+      const shibuya = page.locator('.shibuya-feature');
+      for (const link of [feature, shibuya]) {
+        const box = await link.boundingBox();
+        assert.ok(box && box.y + box.height <= height && box.height >= 44, `featured link at ${width}px`);
+      }
+      const matrix = locator => locator.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).toJSON());
+      const sky = page.locator('.hero-city');
+      const initialSky = await matrix(sky);
+      await scrollToScene('.lab-hero', .75);
+      assert.ok((await matrix(sky)).a > initialSky.a + .1);
+      assert.ok(Math.abs((await stage.boundingBox()).y - (await header.boundingBox()).height) <= 1);
+      assert.equal(await header.getAttribute('data-home-scene'), 'night');
+      await scrollToScene('.interlude', .15);
+      const initialObject = await matrix(page.locator('.signal-object'));
+      await scrollToScene('.interlude', .85);
+      assert.notEqual((await matrix(page.locator('.signal-object'))).a, initialObject.a);
+      assert.equal(await header.getAttribute('data-home-scene'), 'signal');
+      await scrollToScene('.film', .04);
+      const first = (await matrix(reel)).e;
+      await scrollToScene('.film', .58);
+      const middle = (await matrix(reel)).e;
+      assert.ok(middle < first - width * .85, `horizontal travel at ${width}px`);
+      assert.equal(await header.getAttribute('data-home-scene'), 'film');
+      await scrollToScene('.film', 1);
+      const lastShot = await page.locator('.shot-sky').boundingBox();
+      assert.ok(Math.abs(lastShot.x) <= 1, `final alignment at ${width}px`);
+      await scrollToScene('.film', .58);
+      assert.ok(Math.abs((await matrix(reel)).e - middle) <= 1);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.waitForFunction(() => document.documentElement.dataset.motion === 'off');
+      assert.equal(await page.locator('html').getAttribute('data-motion'), 'off');
+      assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'relative');
+      assert.equal(await reel.evaluate(el => getComputedStyle(el).transform), 'none');
+      assert.equal(await header.getAttribute('data-home-scene'), null);
+      const shots = await page.locator('.film-shot').all();
+      const boxes = await Promise.all(shots.map(shot => shot.boundingBox()));
+      assert.ok(boxes.every((box, i) => box.x >= 0 && box.x + box.width <= width
+        && (!i || box.y >= boxes[i - 1].y + boxes[i - 1].height)));
+      await page.locator('.hero-actions a[href="#projects"]').click();
+      await page.waitForURL('**/#projects');
+      const target = await page.locator('#projects').boundingBox();
+      assert.ok(target.y >= (await header.boundingBox()).height - 1 && target.y < 200);
+    });
+  }
 });
 
 test('launchpad search handles multiple terms, full-width text, no results and clearing', async () => {
