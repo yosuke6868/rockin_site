@@ -53,9 +53,6 @@ async function withPage(options, run) {
 const hrefsOf = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
 const themeOf = page => page.locator('html').getAttribute('data-theme');
 const themeTrigger = page => page.getByRole('button', { name: /^テーマ変更/ });
-const themeGallery = page => page.getByRole('dialog', { name: 'テーマを選ぶ' });
-const themeChoice = (gallery, id) => gallery.locator(`[data-choice="${id}"]`);
-const applyTheme = gallery => gallery.getByRole('button', { name: 'このテーマを適用' });
 
 test('Shibuya stays close to the 38F feature and opens the walking mode without JavaScript', async () => {
   for (const width of [320, 375, 768, 1440]) {
@@ -323,11 +320,8 @@ test('every existing theme reaches the opening, content chapters and the moving 
       return result;
     });
     const palettes = new Set();
-    for (const theme of themes) {
-      await themeTrigger(page).click();
-      const gallery = themeGallery(page);
-      await themeChoice(gallery,theme).click();
-      await applyTheme(gallery).click();
+    for (const [index, theme] of themes.entries()) {
+      if(index) await themeTrigger(page).click();
       assert.equal(await themeOf(page),theme);
       await page.evaluate(() => scrollTo({top:0,behavior:'instant'}));
       await page.waitForFunction(() => document.querySelector('#siteHeader').dataset.homeScene==='arrival');
@@ -566,79 +560,36 @@ test('version API and the home and Shibuya footers report the same build without
   });
 });
 
-test('the theme gallery previews all nine choices and saves only after applying', async () => {
+test('one press advances and saves the theme, wraps after nine, and opens no menu', async () => {
   for (const width of [320, 375, 430, 1440]) {
     const mobile = width < 700;
-    const height = mobile ? 568 : 900;
-    await withPage({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile,
+    await withPage({ viewport: { width, height: mobile ? 568 : 900 }, isMobile: mobile, hasTouch: mobile,
       reducedMotion: 'reduce' }, async (page, go) => {
       await go('/index.html');
       assert.equal(await page.locator('.site-brand').getAttribute('aria-current'), 'page');
       const button = themeTrigger(page);
-      const gallery = themeGallery(page);
-      const choices = gallery.locator('[data-choice]');
-      const selected = gallery.getByRole('button', { pressed: true });
-      const status = gallery.getByRole('status');
-      const cancel = gallery.getByRole('button', { name: 'キャンセル' });
-      const apply = applyTheme(gallery);
-      const activate = control => mobile ? control.tap() : control.click();
       const saved = () => page.evaluate(() => localStorage.getItem('mentor-desk-theme'));
-      const open = async () => {
-        await activate(button);
-        await gallery.waitFor({ state: 'visible' });
-      };
-      const assertClosed = async expected => {
-        await gallery.waitFor({ state: 'hidden' });
-        await button.and(page.locator(':focus')).waitFor();
-        assert.equal(await themeOf(page), expected);
-        assert.equal(await saved(), expected);
-      };
+      const activate = () => mobile ? button.tap() : button.click();
       assert.equal(await themeOf(page), 'american');
-      assert.equal(await gallery.isVisible(), false);
+      assert.equal(await button.getAttribute('aria-haspopup'), null);
       await page.locator('#catalogTab').click();
-      await open();
-      assert.equal(await page.locator('#catalogMenu').getAttribute('open'), null);
-      assert.deepEqual(await choices.evaluateAll(items => items.map(item => item.dataset.choice)), themes);
-      await themeChoice(gallery, 'american').and(page.locator(':focus')).waitFor();
-
-      const dialog = await gallery.boundingBox();
-      assert.ok(dialog && dialog.x >= 0 && dialog.y >= 0 && dialog.x + dialog.width <= width
-        && dialog.y + dialog.height <= height, `theme dialog at ${width}px`);
-      const swatches = await gallery.locator('.desk-theme-swatch').all();
-      assert.equal(swatches.length, themes.length);
-      const boxes = await Promise.all(swatches.map(swatch => swatch.boundingBox()));
-      assert.ok(boxes.every(box => box && box.width > 0 && box.x >= dialog.x
-        && box.x + box.width <= dialog.x + dialog.width), `theme swatches at ${width}px`);
-      assert.equal(boxes.filter(box => Math.abs(box.y - boxes[0].y) < 1).length, mobile ? 2 : 3);
-      for (const control of [cancel, apply]) {
-        const box = await control.boundingBox();
-        assert.ok(box && box.height >= 44 && box.y >= dialog.y && box.y + box.height <= dialog.y + dialog.height,
-          `theme actions at ${width}px`);
+      for (const id of [...themes.slice(1), themes[0]]) {
+        await activate();
+        assert.equal(await themeOf(page), id, `${width}px: ${id}`);
+        assert.equal(await saved(), id);
+        assert.equal(await page.locator('dialog[open], .site-menu[open]').count(), 0);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       }
-
-      for (const id of themes.slice(1)) {
-        await activate(themeChoice(gallery, id));
-        assert.equal(await themeOf(page), id, `${id} previews immediately`);
-        assert.equal(await selected.count(), 1);
-        assert.equal(await selected.getAttribute('data-choice'), id);
-        assert.match(await status.textContent(), /未保存/);
-        assert.equal(await saved(), 'american');
-      }
-      await activate(cancel);
-      await assertClosed('american');
-      await open();
-      await activate(themeChoice(gallery, 'mario'));
-      await page.keyboard.press('Escape');
-      await assertClosed('american');
-      await open();
-      await activate(themeChoice(gallery, 'wa'));
-      await activate(apply);
-      await assertClosed('wa');
-      await page.reload();
+      await button.focus();
+      await page.keyboard.press('Enter');
       assert.equal(await themeOf(page), 'wa');
-      await open();
-      assert.equal(await selected.getAttribute('data-choice'), 'wa');
-      assert.match(await status.textContent(), /適用中/);
+      assert.match(await button.getAttribute('aria-label'), /和風/);
+      await page.keyboard.press('Space');
+      assert.equal(await themeOf(page), 'mario');
+      assert.equal(await button.evaluate(el => document.activeElement === el), true);
+      await page.reload();
+      assert.equal(await themeOf(page), 'mario');
+      assert.equal(await saved(), 'mario');
     });
   }
 });
@@ -647,10 +598,8 @@ test('original routes and aliases remain available and fixed themes preserve the
   await withPage({ viewport: { width: 320, height: 667 } }, async (page, go) => {
     await go('/');
     const button = themeTrigger(page);
-    const gallery = themeGallery(page);
     await button.click();
-    await themeChoice(gallery, 'wa').click();
-    await applyTheme(gallery).click();
+    assert.equal(await themeOf(page), 'wa');
 
     for (const path of destinations) {
       for (const alias of [path, path + '/', path + '.html']) {
@@ -1301,8 +1250,6 @@ test('crab maze follows the shared theme without resetting the current run', asy
     await page.locator('[data-move="down"]').tap();
     for (const id of themes.slice(1, 6)) {
       await button.tap();
-      await page.locator(`#deskThemeDialog [data-choice="${id}"]`).tap();
-      await page.locator('#deskThemeApply').tap();
       assert.equal(await theme(), id);
       assert.equal(await page.locator('[data-crab="true"]').getAttribute('data-cell'), '11');
       assert.equal(await page.locator('#crab-left').textContent(), '27');
