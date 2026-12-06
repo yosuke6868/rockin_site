@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { releaseVersion, versionBadge } from '../release-version.mjs';
+import { releaseVersion, versionBadge, homeCommitStamp } from '../release-version.mjs';
 
 const sha = '0123456789abcdef'.repeat(2) + '01234567';
 const versionId = '12233445-aabb-4ced-8899-00ffeeddccbb';
@@ -30,6 +30,14 @@ test('release metadata distinguishes the full Worker version and commit, with ex
   assert.match(badge, /コミット日時 <time [^>]*datetime="2026-12-02T15:09:08.000Z">2026\/12\/03\s+0?0:09:08 JST<\/time>/);
   assert.match(badge, /Worker版作成 <time [^>]*datetime="2026-12-02T23:30:00.000Z">2026\/12\/03\s+0?8:30:00 JST<\/time>/);
   assert.match(badge, /href="\/api\/version"/);
+});
+
+test('home commit stamp uses JST, with a safe missing-date fallback', () => {
+  const release = releaseVersion(sha, { id: versionId, timestamp }, committedAt);
+  assert.match(homeCommitStamp(release), /コミット日時 <time datetime="2026-12-02T15:09:08\.000Z">2026\/12\/03\s+0?0:09 JST<\/time>/);
+  const missing = '<span class="home-commit-stamp">コミット日時 不明</span>';
+  assert.equal(homeCommitStamp(releaseVersion(null)), missing);
+  assert.equal(homeCommitStamp({ committedAt: '<img src=x>' }), missing);
 });
 
 test('unavailable or invalid metadata cannot turn into a GitHub match or raw HTML', () => {

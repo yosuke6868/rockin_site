@@ -269,6 +269,19 @@ html[data-motion="off"] .corporate-home .feature-38f img { animation: none; tran
 .corporate-home .skip { z-index: 1000; }
 @media (max-width: 820px) { .corporate-home { --home-header: var(--home-header-measured,96px); } }
 
+.corporate-home #siteHeader .site-identity {
+  display: grid; justify-self: start; align-content: center; gap: 2px;
+  min-height: 48px; min-width: 0;
+}
+.corporate-home #siteHeader .site-identity .site-brand { min-height: 30px; }
+.home-commit-stamp {
+  color: inherit; font: 650 .625rem/1.25 system-ui,sans-serif; font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .corporate-home #siteHeader .site-identity { min-height: 50px; }
+}
+
 html .corporate-home #siteHeader[data-home-scene] {
   background: var(--nav-scene-bg,var(--surface));
   color: var(--nav-scene-ink,var(--ink));

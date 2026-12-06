@@ -12,6 +12,7 @@ body{min-height:100vh;min-height:100svh;background-repeat:no-repeat}
 #siteHeader a{color:inherit;text-decoration:none}
 #siteHeader :is(a,summary,button){-webkit-tap-highlight-color:transparent}
 #siteHeader .site-brand{display:inline-flex;align-items:center;justify-self:start;min-height:44px;white-space:nowrap;font:800 17px/1 system-ui,sans-serif;letter-spacing:-.04em}
+#siteHeader .site-identity{display:contents}
 #siteHeader .site-brand:hover .site-name{text-decoration:underline;text-underline-offset:6px}
 #siteHeader .site-categories{grid-column:2;display:flex;align-items:center;justify-content:center;gap:clamp(2px,.65vw,10px);min-width:0}
 #siteHeader .site-menu{position:relative;min-width:0;margin:0;padding:0;border:0;background:none}
@@ -214,7 +215,7 @@ html[data-theme]:not([data-fixed-theme]) #siteHeader .site-mark{background:var(-
 </style>
 <header id="siteHeader">
  <nav class="site-nav" aria-label="メインナビゲーション">
-  <a class="site-brand" href="/" aria-label="Mentor Desk ホーム"><span class="site-mark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M5 21V7l9 8 9-8v14M5 21h18" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg></span><span class="site-name">Mentor Desk</span></a>
+  <div class="site-identity"><a class="site-brand" href="/" aria-label="Mentor Desk ホーム"><span class="site-mark" aria-hidden="true"><svg viewBox="0 0 28 28" fill="none"><path d="M5 21V7l9 8 9-8v14M5 21h18" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg></span><span class="site-name">Mentor Desk</span></a><!-- HOME_COMMIT_TIME --></div>
   <div class="site-categories">
    <details class="site-menu" name="mentor-desk-categories" id="simulatorMenu">
     <summary class="site-tab" id="simulatorTab">シミュレータ</summary>

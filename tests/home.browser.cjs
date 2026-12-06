@@ -545,6 +545,32 @@ test('version API and the home and Shibuya footers report the same build without
   });
 });
 
+test('the homepage shows the deployed commit time below the brand on mobile and desktop', async () => {
+  for (const width of [320, 1440]) {
+    await withPage({viewport:{width,height:740}}, async (page, go) => {
+      const response = await page.request.get(new URL('/api/version', base).href);
+      const version = await response.json();
+      for (const path of ['/', '/index.html']) {
+        await go(path);
+        const stamp = page.locator('#siteHeader .home-commit-stamp');
+        const brand = await page.locator('#siteHeader .site-name').boundingBox();
+        const date = await stamp.boundingBox();
+        const tools = await page.locator('#siteHeader .desk-nav-tools').boundingBox();
+        assert.ok(date && date.x <= brand.x && date.y >= brand.y + brand.height
+          && date.x + date.width <= tools.x && date.y + date.height <= 56, `top-left stamp at ${width}px`);
+        if (version.committedAt) {
+          assert.equal(await stamp.locator('time').getAttribute('datetime'), version.committedAt);
+          assert.match(await stamp.textContent(), /JST/);
+        } else {
+          assert.equal(await stamp.textContent(), 'コミット日時 不明');
+        }
+      }
+      await go('/shibuya');
+      assert.equal(await page.locator('#siteHeader .home-commit-stamp').count(), 0);
+    });
+  }
+});
+
 test('one press advances and saves the theme, wraps after nine, and opens no menu', async () => {
   for (const width of [320, 375, 430, 1440]) {
     const mobile = width < 700;
