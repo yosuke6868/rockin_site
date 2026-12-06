@@ -18,7 +18,7 @@ const fixedThemes = {
 const catalogGroups = {
   vehicles: ['/bayshore', '/train', '/flight', '/ferry', '/simulators/others', '/aobane/'],
   animals: ['/shibuya/walk', '/shibuya', '/aquarium', '/nereid/', '/savanna', '/stars'],
-  'small-plays': ['/beppan', '/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/38f'],
+  'small-plays': ['/beppan', '/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/38f', '/kaiju'],
   annex: ['/travel', '/fortune', '/cutie', '/religion/'],
 };
 let browser;
@@ -163,6 +163,24 @@ test('38F is the lead feature, has its own catalog entry, and redirects to the f
       const redirect = await page.request.get(new URL('/38f?destination=https://example.com', base).href, { maxRedirects: 0 });
       assert.equal(redirect.status(), 302);
       assert.equal(redirect.headers().location, 'https://web-playground.sakana-lab.workers.dev/');
+    });
+  }
+});
+
+test('the homepage links to the Godzilla game next to 38F without JavaScript', async () => {
+  for (const width of [320, 1440]) {
+    await withPage({ viewport:{width,height:760}, javaScriptEnabled:false }, async (page, go) => {
+      await go('/');
+      const entry=page.getByRole('link',{name:'巨影迎撃 ゴジラ編'});
+      assert.equal(await entry.getAttribute('href'),'/kaiju');
+      const box=await entry.boundingBox();
+      assert.ok(box && box.height>=44 && box.x>=0 && box.x+box.width<=width && box.y+box.height<=760);
+      assert.equal(await entry.evaluate(el=>el.closest('.lab-hero').querySelector('.feature-38f').getAttribute('href')),'/38f');
+      for (const method of ['GET','HEAD']) {
+        const redirect=await page.request.fetch(new URL('/kaiju/?destination=https://example.com',base).href,{method,maxRedirects:0});
+        assert.equal(redirect.status(),302);
+        assert.equal(redirect.headers().location,'https://web-playground.sakana-lab.workers.dev/kaiju/');
+      }
     });
   }
 });
@@ -342,6 +360,7 @@ test('launchpad search handles multiple terms, full-width text, no results and c
         ['３Ｄ　箱庭', ['/sky-isle']],
         ['天体 観察', ['/stars']],
         ['３８Ｆ 窓辺', ['/38f']],
+        ['ゴジラ', ['/kaiju']],
       ]) {
         await query.fill(terms);
         assert.deepEqual(await hrefsOf(results.getByRole('link')), matches, terms);

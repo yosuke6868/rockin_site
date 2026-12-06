@@ -132,6 +132,7 @@ import { releaseVersion, versionBadge, homeCommitStamp } from './release-version
 
 const floor38Url = 'https://web-playground.sakana-lab.workers.dev/';
 const beppanUrl = new URL('beppan/', floor38Url).href;
+const kaijuUrl = new URL('kaiju/', floor38Url).href;
 const homeTextAssets = {
   '/home.css': [homeCSS, 'text/css'],
   '/home-media/38f-night.svg': [homeNightArt, 'image/svg+xml'],
@@ -270,6 +271,7 @@ export default {
       // A stable Desk link also lets the local library remember visits to 38F.
       if (url.pathname === '/38f' || url.pathname === '/38f/') return Response.redirect(floor38Url, 302);
       if (['/beppan','/beppan/','/beppan.html'].includes(url.pathname)) return Response.redirect(beppanUrl, 302);
+      if (['/kaiju','/kaiju/'].includes(url.pathname)) return Response.redirect(kaijuUrl, 302);
       if (Object.hasOwn(homeTextAssets,url.pathname)) {
         const [asset,type] = homeTextAssets[url.pathname];
         return new Response(request.method==='HEAD'?null:asset,{headers:{
