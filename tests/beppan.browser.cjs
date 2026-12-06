@@ -70,6 +70,7 @@ test('Beppan is discoverable, has touch-sized controls, and can finish on deskto
         assert.equal(await page.locator('#bb-ending-rank').innerText(), 'RANK S');
         await click(page.locator('#bb-restart'));
         await click(page.getByRole('button', { name: 'やり直す' }));
+        await page.locator('#bb-chapter-title').waitFor({ state: 'visible' });
         assert.equal(await page.locator('#bb-chapter-title').innerText(), '消えた入港記録');
         assert.match(await page.locator('#bb-budget').innerText(), /2 件/);
         if (!mobile) {
