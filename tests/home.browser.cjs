@@ -167,14 +167,20 @@ test('38F is the lead feature, has its own catalog entry, and redirects to the f
   }
 });
 
-test('the homepage links to the Godzilla game next to 38F without JavaScript', async () => {
+test('the homepage shows an illustrated Shin Godzilla link next to 38F without JavaScript', async () => {
   for (const width of [320, 1440]) {
     await withPage({ viewport:{width,height:760}, javaScriptEnabled:false }, async (page, go) => {
       await go('/');
-      const entry=page.getByRole('link',{name:'巨影迎撃 ゴジラ編'});
+      const entry=page.getByRole('link',{name:'シン・ゴジラ プレイする'});
       assert.equal(await entry.getAttribute('href'),'/kaiju');
       const box=await entry.boundingBox();
-      assert.ok(box && box.height>=44 && box.x>=0 && box.x+box.width<=width && box.y+box.height<=760);
+      assert.ok(box && box.height>=44 && box.x>=0 && box.x+box.width<=width && box.y<760);
+      await entry.scrollIntoViewIfNeeded();
+      const artwork=entry.locator('img');
+      assert.equal(await artwork.evaluate(async el=>{await el.decode();return el.naturalWidth}),1050);
+      const imageResponse=await page.request.head(new URL('/home-media/shin-godzilla-cover.webp',base).href);
+      assert.equal(imageResponse.status(),200);
+      assert.equal(imageResponse.headers()['content-type'],'image/webp');
       assert.equal(await entry.evaluate(el=>el.closest('.lab-hero').querySelector('.feature-38f').getAttribute('href')),'/38f');
       for (const method of ['GET','HEAD']) {
         const redirect=await page.request.fetch(new URL('/kaiju/?destination=https://example.com',base).href,{method,maxRedirects:0});
