@@ -347,13 +347,35 @@ html .corporate-home #siteHeader[data-home-scene]::after {
 .shibuya-feature { flex: 1; margin: 0; border: 0; min-height: 54px; padding: 5px 8px 5px 0; }
 .shibuya-feature img { width: 42px; height: 42px; border-radius: 0; }
 .hero-rail .motion-toggle { flex: none; border-color: var(--hero-line); background: var(--hero); color: var(--hero-ink); font-size: .72rem; }
-.kaiju-feature {
-  display: inline-flex; align-items: center; gap: clamp(7px,1.5vw,15px); min-height: 44px;
-  padding-inline: 4px; border-top: 1px solid var(--hero-line); text-decoration: none;
-  font-size: .82rem;
+.corporate-home .kaiju-feature {
+  position: relative; isolation: isolate; overflow: hidden; display: grid; align-items: center;
+  min-height: clamp(210px,31svh,330px); margin-top: 8px; border: 1px solid var(--hero-line);
+  color: #fff7f1; background: #191a30; text-decoration: none;
 }
-.kaiju-feature strong { font-size: 1rem; }
-.kaiju-feature:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+.kaiju-feature img {
+  position: absolute; z-index: -2; inset: 0 0 0 auto; width: 73%; height: 100%;
+  object-fit: cover; object-position: 59% 32%;
+}
+.kaiju-feature::before {
+  content: ""; position: absolute; z-index: -1; inset: 0;
+  background: linear-gradient(90deg,#191a30 18%,#191a30ee 28%,#191a3080 44%,transparent 65%);
+}
+.kaiju-copy { display: grid; gap: 6px; justify-items: start; padding: clamp(15px,4vw,58px); }
+.kaiju-copy .eyebrow { font-size: .66rem; letter-spacing: .14em; }
+.kaiju-copy h2 { font-size: clamp(2rem,5.1vw,5.25rem); line-height: 1.13; letter-spacing: -.06em; }
+.kaiju-tagline { font-size: clamp(.76rem,1vw,1rem); }
+.kaiju-action {
+  display: inline-flex; align-items: center; gap: 10px; margin-top: 5px; padding: 6px 13px;
+  color: #201d39; background: #f2dfed; font-size: .8rem; font-weight: 800;
+}
+.kaiju-feature:is(:hover,:focus-visible) .kaiju-action { background: white; }
+@media (max-width: 660px) {
+  .corporate-home .kaiju-feature { min-height: 226px; align-items: end; }
+  .kaiju-feature img { width: 100%; object-position: 57% 35%; }
+  .kaiju-feature::before {
+    background: linear-gradient(0deg,#191a30 0%,#191a30d9 22%,#191a3066 56%,transparent 82%);
+  }
+}
 .hero-altitude { display: none; }
 
 

@@ -97,6 +97,7 @@ import {experienceHomeLinks, experienceJumpLinks, experienceSearchData, experien
 import experienceCSS from './experience.css';
 import observationJS from './observation-client.js';
 import homeBayshore from './home-media/bayshore.webp';
+import homeShinGodzilla from './home-media/shin-godzilla-cover.webp';
 import homeAquarium from './home-media/aquarium.webp';
 import sharedHeader from './header.html';
 import game from './game.html';
@@ -141,6 +142,7 @@ const homeTextAssets = {
 const homePreviews = {
   '/home-media/bayshore.webp': homeBayshore,
   '/home-media/aquarium.webp': homeAquarium,
+  '/home-media/shin-godzilla-cover.webp': homeShinGodzilla,
 };
 
 const walkAssets = {
