@@ -8,12 +8,12 @@ const { join } = require('node:path');
 const base = new URL(process.env.SITE_URL || 'http://127.0.0.1:8788');
 const destinations = [
   '/bayshore', '/flight', '/train', '/shibuya', '/aquarium', '/savanna',
-  '/beppan', '/sky-isle', '/game', '/crab', '/lab', '/travel', '/fortune', '/cutie', '/stars',
+  '/beppan/dossier', '/sky-isle', '/game', '/crab', '/lab', '/travel', '/fortune', '/cutie', '/stars',
 ];
 const themes = ['american', 'wa', 'mario', 'mac', 'christmas', 'halloween', 'toy', 'comic', 'letter'];
 const fixedThemes = {
   '/bayshore': 'bayshore', '/flight': 'flight', '/train': 'rail', '/shibuya': 'city',
-  '/beppan': 'beppan', '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink', '/stars': 'stars',
+  '/beppan/dossier': 'beppan', '/aquarium': 'ocean', '/savanna': 'savanna', '/cutie': 'pink', '/stars': 'stars',
 };
 const catalogGroups = {
   vehicles: ['/bayshore', '/train', '/flight', '/ferry', '/simulators/others', '/aobane/'],
