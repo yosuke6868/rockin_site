@@ -48,6 +48,8 @@
         "**/sky-isle-render.mjs",
         "**/phase-lock-client.js",
         "**/phase-lock.mjs",
+        "**/beppan-client.mjs",
+        "**/beppan-case.mjs",
         "**/shibuya-client.js",
         "**/shibuya-walk-client.js",
         "**/shibuya-walk-input.mjs",

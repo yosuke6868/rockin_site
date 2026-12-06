@@ -21,7 +21,7 @@ test('home leads with 38F and Shibuya, with philosophy and the work areas visibl
 });
 
 test('all former destination links still resolve from the same catalog and home search index',()=>{
-  const paths=['/bayshore','/train','/flight','/ferry','/simulators/others','/aobane/','/shibuya/walk','/shibuya','/aquarium','/nereid/','/savanna','/stars','/sky-isle','/chaos-roulette','/phase-lock','/game','/crab','/lab','/38f','/travel','/fortune','/cutie','/religion/'];
+  const paths=['/bayshore','/train','/flight','/ferry','/simulators/others','/aobane/','/shibuya/walk','/shibuya','/aquarium','/nereid/','/savanna','/stars','/beppan','/sky-isle','/chaos-roulette','/phase-lock','/game','/crab','/lab','/38f','/travel','/fortune','/cutie','/religion/'];
   assert.deepEqual(links(experienceSections).sort(),paths.sort());
   assert.deepEqual(JSON.parse(experienceSearchData).map(row=>row[0]).sort(),paths);
   assert.equal(new Set(paths).size,paths.length);
@@ -55,7 +55,7 @@ test('catalog filters across groups, resets, and announces empty results',()=>{
   assert.ok(groupElements.every(group=>group.hidden));
   input.value='大喜利';input.update();
   assert.equal(status.textContent,'1件');
-  assert.equal(groupElements[2].rows[1].hidden,false);
+  assert.deepEqual(groupElements[2].rows.filter(row=>!row.hidden).map(row=>row.querySelector('a').getAttribute('href')),['/chaos-roulette']);
   assert.equal(groupElements[0].hidden,true);
   assert.equal(jumps.hidden,true);
   input.value='';input.update();

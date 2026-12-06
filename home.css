@@ -238,3 +238,24 @@ html[data-motion="off"] .corporate-home :is(.art-orbit,.art-float,.feature-38f i
   #shibuyaFeatureLabel { display: none; }
   .home-section-head { flex-wrap: wrap; gap: 0 8px; }
 }
+
+.home-case {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center;
+  gap: clamp(8px,2vw,18px); margin-top: 14px; padding: clamp(10px,2.3vw,16px);
+  border: 1px solid #506053; background: #182620; color: #f6efe1; text-decoration: none;
+}
+.home-case:hover { background: #20332a; border-color: #e8b477; }
+.home-case-id {
+  display: grid; place-items: center; width: clamp(36px,7vw,64px); aspect-ratio: 1;
+  border: 1px solid #806e59; color: #f4c38c; background: #121e18;
+  font: 700 clamp(.85rem,2.6vw,1.15rem) ui-monospace,monospace; letter-spacing: .06em;
+}
+.home-case-copy { display: grid; gap: 2px; line-height: 1.35; }
+.home-case-copy .eyebrow { color: #f4c38c; }
+.home-case-copy strong { font-size: clamp(.94rem,2.3vw,1.2rem); overflow-wrap: anywhere; }
+.home-case-copy > span:last-child { font-size: .81rem; color: #c9d4cb; }
+.home-case-action { font-size: .78rem; white-space: nowrap; }
+@media (max-width: 480px) {
+  .home-case-action { font-size: 0; }
+  .home-case-action .home-arrow { font-size: .75rem; }
+}
