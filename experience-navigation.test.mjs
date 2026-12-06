@@ -8,19 +8,20 @@ const home=file('index.html'),page=file('catalog.html'),header=file('header.html
 const links=html=>[...html.matchAll(/ href="([^"]+)"/g)].map(m=>m[1]);
 const categories=['vehicles','animals','small-plays','annex'];
 
-test('home prioritizes the three transport experiences and Shibuya, not the old wall of cards',()=>{
-  assert.ok(home.indexOf('<!-- VEHICLE_CARDS -->')<home.indexOf('href="/shibuya/walk"'));
+test('home leads with 38F and Shibuya, with philosophy and the work areas visible',()=>{
+  assert.deepEqual(links(home.match(/<section class="lab-hero"[\s\S]+?<\/section>/)[0]), ['#projects', '#philosophy', '/38f', '/shibuya/walk']);
+  assert.ok(home.indexOf('href="/shibuya/walk"')<home.indexOf('<!-- VEHICLE_CARDS -->'));
   const cards=file('vehicle-cards.html');
   assert.deepEqual(links(cards),['/bayshore','/train','/flight']);
   assert.ok(!home.includes('class="projects-grid'));
-  assert.deepEqual(links(experienceHomeLinks),categories.slice(1).map(id=>'/catalog#'+id));
-  assert.match(home,/<details class="home-about shell" id="philosophy">/);
+  assert.deepEqual(links(experienceHomeLinks),categories.map(id=>'/catalog#'+id));
+  assert.match(home,/<section class="mission" id="philosophy"/);
   assert.equal((header.match(/<details class="site-menu"/g)||[]).length,2);
   assert.ok(links(header).includes('/shibuya/walk'));
 });
 
 test('all former destination links still resolve from the same catalog and home search index',()=>{
-  const paths=['/bayshore','/train','/flight','/ferry','/simulators/others','/aobane/','/shibuya/walk','/shibuya','/aquarium','/nereid/','/savanna','/stars','/sky-isle','/chaos-roulette','/phase-lock','/game','/crab','/lab','/travel','/fortune','/cutie','/religion/'];
+  const paths=['/bayshore','/train','/flight','/ferry','/simulators/others','/aobane/','/shibuya/walk','/shibuya','/aquarium','/nereid/','/savanna','/stars','/sky-isle','/chaos-roulette','/phase-lock','/game','/crab','/lab','/38f','/travel','/fortune','/cutie','/religion/'];
   assert.deepEqual(links(experienceSections).sort(),paths.sort());
   assert.deepEqual(JSON.parse(experienceSearchData).map(row=>row[0]).sort(),paths);
   assert.equal(new Set(paths).size,paths.length);

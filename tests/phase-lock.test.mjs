@@ -249,9 +249,19 @@ test('Worker serves leisure games, browser assets and site entry points', async 
     assert.equal(await response.text(), readFileSync(new URL(source, root), 'utf8'));
   }
   const home = await (await get('/')).text();
+  const catalog = await (await get('/catalog')).text();
   for (const path of ['/phase-lock', '/chaos-roulette', '/sky-isle']) {
-    assert.equal(home.split('href="' + path + '"').length - 1, 2);
+    assert.ok(catalog.includes('href="' + path + '"'), path);
   }
+  assert.match(home, /class="feature-38f" href="\/38f"/);
+  assert.match(catalog, /href="\/38f"/);
+  for (const method of ['GET', 'HEAD']) {
+    const redirect = await worker.fetch(new Request('https://local.example/38f/?next=https://example.com', {method}), {});
+    assert.equal(redirect.status, 302);
+    assert.equal(redirect.headers.get('Location'), 'https://web-playground.sakana-lab.workers.dev/');
+  }
+  assert.equal((await get('/home-media/38f-night.svg')).headers.get('Content-Type'), 'image/svg+xml; charset=utf-8');
+  assert.equal((await get('/home.css')).headers.get('Content-Type'), 'text/css; charset=utf-8');
   assert.equal((await get('/crab')).status, 200);
   assert.equal((await get('/phase-lock-typo')).status, 404);
 });

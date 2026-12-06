@@ -1,6 +1,8 @@
 # Mentor Desk
 
-遊びと記録のための実験ラボ。トップのヒーロー、テーマ別イラスト、カードは `index.html`、共通メニューは `header.html` にある。
+遊びと記録のための実験ラボ。トップは `index.html` と `home.css`。テーマと検索を含む共通メニューは `header.html`、事業別の入口と体験一覧は `experience-catalog.mjs` が管理する。
+
+- トップの特集「38F — 東京、窓辺の夜」と体験一覧からの `/38f` は、38Fの公開先である [Web Playground](https://web-playground.sakana-lab.workers.dev/) へ移動する。
 
 - 乗り物コーナーは湾岸ドライブを入口にして、「乗り物変更」で車 → 電車 → 飛行機 → 車と切り替える。
 - 動物コーナーは水族館を入口にして、「動物変更」で水族館 → サバンナ → 渋谷 → 水族館と巡る。

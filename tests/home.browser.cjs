@@ -18,7 +18,7 @@ const fixedThemes = {
 const catalogGroups = {
   vehicles: ['/bayshore', '/train', '/flight', '/ferry', '/simulators/others', '/aobane/'],
   animals: ['/shibuya/walk', '/shibuya', '/aquarium', '/nereid/', '/savanna', '/stars'],
-  'small-plays': ['/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab'],
+  'small-plays': ['/sky-isle', '/chaos-roulette', '/phase-lock', '/game', '/crab', '/lab', '/38f'],
   annex: ['/travel', '/fortune', '/cutie', '/religion/'],
 };
 let browser;
@@ -57,7 +57,7 @@ const themeGallery = page => page.getByRole('dialog', { name: 'テーマを選�
 const themeChoice = (gallery, id) => gallery.locator(`[data-choice="${id}"]`);
 const applyTheme = gallery => gallery.getByRole('button', { name: 'このテーマを適用' });
 
-test('the Shibuya first-person card fits in the first screen and opens the walking mode directly', async () => {
+test('Shibuya stays close to the 38F feature and opens the walking mode without JavaScript', async () => {
   for (const width of [320, 375, 768, 1440]) {
     const height = width < 700 ? 667 : 900;
     await withPage({ viewport: { width, height }, isMobile: width < 700, hasTouch: width < 700,
@@ -66,7 +66,7 @@ test('the Shibuya first-person card fits in the first screen and opens the walki
       const card = page.getByRole('link', { name: '渋谷さんぽ 一人称モード 渋谷を歩く' });
       const box = await card.boundingBox();
       assert.ok(box && box.x >= 0 && box.x + box.width <= width && box.y >= 0
-        && box.y + box.height <= height && box.width >= 250 && box.height >= 100, `${width}px`);
+        && box.y + box.height <= height && box.width >= 250 && box.height >= 44, `${width}px`);
       assert.ok(await card.locator('img').evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       if (width < 700) await card.tap();
@@ -77,7 +77,7 @@ test('the Shibuya first-person card fits in the first screen and opens the walki
   }
 });
 
-test('home prioritizes vehicles and Shibuya and links to the separate catalog without overflow', async () => {
+test('corporate home leads with the feature and work, exposes the philosophy, and keeps the separate catalog', async () => {
   for (const width of [320, 375, 430, 768, 1440]) {
     const mobile = width < 700;
     await withPage({ viewport: { width, height: mobile ? 667 : 900 }, isMobile: mobile, hasTouch: mobile,
@@ -102,13 +102,13 @@ test('home prioritizes vehicles and Shibuya and links to the separate catalog wi
       assert.ok(headerSize.height <= (width <= 820 ? 96 : 68), `header height at ${width}px`);
       assert.deepEqual(await hrefsOf(page.locator('main .vehicle-cards a')), catalogGroups.vehicles.slice(0, 3));
       assert.equal(await page.locator('#introTitle').textContent(), '遊び心から、次の可能性を。');
-      const sections = page.locator('main > :is(#vehicles, .home-city, #projects, #philosophy)');
+      const sections = page.locator('main > :is(#vehicles, .lab-hero, #projects, #philosophy, #values)');
       assert.deepEqual(await sections.evaluateAll(nodes => nodes.map(node => node.id || node.classList[0])),
-        ['vehicles', 'home-city', 'projects', 'philosophy']);
+        ['lab-hero', 'projects', 'philosophy', 'values', 'vehicles']);
       assert.equal(await page.locator('main .project, main canvas, main script[src]').count(), 0);
       assert.equal(await page.locator('#community, #communityMenu, a[href="/coaching"], a[href="/lexicon"]').count(), 0);
       const shortcuts = page.locator('.home-directory-grid a');
-      assert.deepEqual(await hrefsOf(shortcuts), ['/catalog#animals', '/catalog#small-plays', '/catalog#annex']);
+      assert.deepEqual(await hrefsOf(shortcuts), ['/catalog#vehicles', '/catalog#animals', '/catalog#small-plays', '/catalog#annex']);
       assert.equal(await page.locator('.home-directory a[href="/catalog"]').isVisible(), true);
       for (const link of await shortcuts.all()) {
         const box = await link.boundingBox();
@@ -122,8 +122,7 @@ test('home prioritizes vehicles and Shibuya and links to the separate catalog wi
         await page.screenshot({ path: join(process.env.HOME_SCREENSHOTS_DIR, `home-${width}.png`), fullPage: true });
       }
 
-      assert.equal(await page.locator('.artwork svg').isVisible(), false);
-      await page.locator('#philosophy summary').click();
+      assert.equal(await page.locator('#philosophy').evaluate(node => node.tagName), 'SECTION');
       assert.equal(await page.locator('.artwork svg').isVisible(), true);
       assert.equal(await page.locator('#values').isVisible(), true);
 
@@ -150,17 +149,53 @@ test('home prioritizes vehicles and Shibuya and links to the separate catalog wi
   }
 });
 
+test('38F is the lead feature, has its own catalog entry, and redirects to the fixed public site', async () => {
+  for (const width of [320, 375, 768, 1440]) {
+    const height = width < 700 ? 667 : 900;
+    await withPage({ viewport: { width, height }, isMobile: width < 700, hasTouch: width < 700,
+      javaScriptEnabled: false, reducedMotion: 'reduce' }, async (page, go) => {
+      await go('/');
+      const feature = page.getByRole('link', { name: /38F 東京、窓辺の夜 38Fを開く/ });
+      assert.equal(await feature.getAttribute('href'), '/38f');
+      const box = await feature.boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= width && box.y + box.height <= height, `feature at ${width}px`);
+      assert.ok(await feature.locator('img').evaluate(async image => {
+        await image.decode();
+        return image.naturalWidth === 816;
+      }));
+      const redirect = await page.request.get(new URL('/38f?destination=https://example.com', base).href, { maxRedirects: 0 });
+      assert.equal(redirect.status(), 302);
+      assert.equal(redirect.headers().location, 'https://web-playground.sakana-lab.workers.dev/');
+    });
+  }
+});
+
+test('the detour changes both the recommendation and its link without repeating', async () => {
+  await withPage({ viewport: { width: 375, height: 667 }, reducedMotion: 'reduce' }, async (page, go) => {
+    await go('/');
+    const next = page.getByRole('button', { name: '別の寄り道を引く' });
+    const place = page.locator('#detourLink');
+    const known = new Map([['/stars','星空観測室'], ['/aquarium','さかなの海'], ['/phase-lock','位相封鎖'],
+      ['/ferry','東京湾ナイトフェリー'], ['/38f','38F — 東京、窓辺の夜']]);
+    for (let i = 0; i < 5; i++) {
+      const before = await place.getAttribute('href');
+      await next.click();
+      const path = await place.getAttribute('href');
+      assert.notEqual(path, before);
+      assert.ok(known.has(path));
+      assert.equal(await place.locator('#detourName').textContent(), known.get(path));
+    }
+  });
+});
+
 test('the original home motion can be stopped and remembered', async () => {
   await withPage({ viewport: { width: 375, height: 667 }, reducedMotion: 'no-preference' }, async (page, go) => {
     await go('/');
     const button = page.locator('#motionToggle');
-    const about = page.locator('#philosophy summary');
-    await about.click();
     assert.equal(await button.getAttribute('aria-pressed'), 'false');
     await button.click();
     assert.equal(await page.locator('html').getAttribute('data-motion'), 'off');
     await page.reload();
-    await about.click();
     assert.equal(await button.getAttribute('aria-pressed'), 'true');
     await button.click();
     assert.equal(await page.locator('html').getAttribute('data-motion'), 'on');
@@ -184,6 +219,7 @@ test('launchpad search handles multiple terms, full-width text, no results and c
         [' 渋谷　 一人称 ', ['/shibuya/walk']],
         ['３Ｄ　箱庭', ['/sky-isle']],
         ['天体 観察', ['/stars']],
+        ['３８Ｆ 窓辺', ['/38f']],
       ]) {
         await query.fill(terms);
         assert.deepEqual(await hrefsOf(results.getByRole('link')), matches, terms);
@@ -504,8 +540,8 @@ test('home and the simulator tab highlight the same three vehicles, with extras 
       const paths = () => links.evaluateAll(cards => cards.map(a => a.getAttribute('href')));
       assert.deepEqual(await paths(), trio);
       assert.equal(await page.locator('#homeStudio, #homePreview').count(), 0);
-      assert.ok(await page.locator('#vehicles').evaluate(vehicles =>
-        vehicles.compareDocumentPosition(document.querySelector('#philosophy')) & Node.DOCUMENT_POSITION_FOLLOWING));
+      assert.ok(await page.locator('#philosophy').evaluate(philosophy =>
+        philosophy.compareDocumentPosition(document.querySelector('#vehicles')) & Node.DOCUMENT_POSITION_FOLLOWING));
       await page.locator('#simulatorTab').click();
       const listing = page.locator('#simulatorMenu').getByRole('link', { name: 'シミュレータ一覧', exact: true });
       await listing.click();
