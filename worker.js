@@ -131,6 +131,7 @@ import buildCommit from './build-commit.generated.mjs';
 import { releaseVersion, versionBadge } from './release-version.mjs';
 
 const floor38Url = 'https://web-playground.sakana-lab.workers.dev/';
+const beppanUrl = new URL('beppan/', floor38Url).href;
 const homeTextAssets = {
   '/home.css': [homeCSS, 'text/css'],
   '/home-media/38f-night.svg': [homeNightArt, 'image/svg+xml'],
@@ -264,6 +265,7 @@ export default {
     if (['GET','HEAD'].includes(request.method)) {
       // A stable Desk link also lets the local library remember visits to 38F.
       if (url.pathname === '/38f' || url.pathname === '/38f/') return Response.redirect(floor38Url, 302);
+      if (['/beppan','/beppan/','/beppan.html'].includes(url.pathname)) return Response.redirect(beppanUrl, 302);
       if (Object.hasOwn(homeTextAssets,url.pathname)) {
         const [asset,type] = homeTextAssets[url.pathname];
         return new Response(request.method==='HEAD'?null:asset,{headers:{
@@ -398,7 +400,7 @@ export default {
       return new Response(asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
     }
 
-    if (request.method === 'GET' && ['/beppan','/beppan/','/beppan.html'].includes(url.pathname)) return html(beppan,env);
+    if (request.method === 'GET' && ['/beppan/dossier','/beppan/dossier/','/beppan/dossier.html'].includes(url.pathname)) return html(beppan,env);
     if (['GET','HEAD'].includes(request.method) && Object.hasOwn(beppanAssets,url.pathname)) {
       const [asset,type]=beppanAssets[url.pathname];
       return new Response(request.method==='HEAD'?null:asset,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});

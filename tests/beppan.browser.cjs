@@ -24,8 +24,12 @@ test('Beppan is discoverable, has touch-sized controls, and can finish on deskto
         await page.goto(url('/'));
         const homeLink = page.locator('.home-case[href="/beppan"]');
         assert.match(await homeLink.innerText(), /別班/);
-        await click(homeLink);
-        await page.waitForURL('**/beppan');
+        for (const alias of ['/beppan','/beppan/','/beppan.html']) {
+          const route = await page.request.get(url(alias + '?destination=https://example.com'), { maxRedirects: 0 });
+          assert.equal(route.status(), 302);
+          assert.equal(route.headers().location, 'https://web-playground.sakana-lab.workers.dev/beppan/');
+        }
+        await page.goto(url('/beppan/dossier'));
         const start = page.locator('#bb-start');
         await assertWidth();
         assert.ok((await start.boundingBox()).height >= 44);

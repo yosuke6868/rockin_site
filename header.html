@@ -347,7 +347,7 @@ for(const link of header.querySelectorAll('a')){
  if(normalizePath(link.getAttribute('href'))===path)link.setAttribute('aria-current','page');
 }
 if(['/bayshore','/train','/flight','/ferry','/simulators'].includes(path)||path.startsWith('/simulators/'))document.getElementById('simulatorTab').dataset.categoryActive='';
-if(['/catalog','/aquarium','/shibuya','/savanna','/stars','/nereid','/sky-isle','/chaos-roulette','/phase-lock','/beppan','/game','/crab','/lab','/travel','/fortune','/cutie','/religion'].includes(path))document.getElementById('catalogTab').dataset.categoryActive='';
+if(['/catalog','/aquarium','/shibuya','/savanna','/stars','/nereid','/sky-isle','/chaos-roulette','/phase-lock','/beppan','/beppan/dossier','/game','/crab','/lab','/travel','/fortune','/cutie','/religion'].includes(path))document.getElementById('catalogTab').dataset.categoryActive='';
 for(const menu of menus){
  menu.addEventListener('toggle',()=>{
   if(menu.open)for(const other of menus){if(other!==menu)other.open=false;}
