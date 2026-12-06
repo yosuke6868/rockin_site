@@ -32,16 +32,22 @@ test('all former destination links still resolve from the same catalog and home 
 });
 
 test('catalog filters across groups, resets, and announces empty results',()=>{
+  const element=()=>({attributes:{},children:[],addEventListener(){},setAttribute(name,value){this.attributes[name]=value},append(child){this.children.push(child)}});
   const input={value:'',addEventListener(name,fn){assert.equal(name,'input');this.update=fn}};
-  const status={},jumps={},form={hidden:true};
+  const tabs=['all','favorites','recent'].map(scope=>({...element(),dataset:{scope}}));
+  const status={},jumps={querySelectorAll:()=>categories.map(()=>({dataset:{}}))},form={hidden:true,querySelectorAll:()=>tabs};
   const groupElements=experienceGroups.map(({items,title})=>{
-    const rows=items.map(item=>({dataset:{search:[...item.slice(1),title].join(' ')}}));
+    const rows=items.map(item=>({...element(),dataset:{search:[...item.slice(1),title].join(' ')},querySelector(selector){
+      return {a:{getAttribute:name=>name==='href'?item[0]:null},strong:{textContent:item[1]},span:{textContent:item[2]}}[selector];
+    }}));
     return {rows,querySelectorAll:()=>rows};
   });
-  const els={'catalog-search':form,'catalog-query':input,'catalog-status':status,'catalog-jumps':jumps};
-  const document={getElementById:id=>els[id],querySelectorAll:()=>groupElements};
-  runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1],{document});
+  const els={'catalog-search':form,'catalog-query':input,'catalog-status':status,'catalog-jumps':jumps,
+    'catalog-pick':{},'catalog-pick-link':{},'catalog-pick-description':{},'catalog-pick-next':element()};
+  const document={getElementById:id=>els[id],querySelectorAll:()=>groupElements,createElement:element,addEventListener(){}};
+  runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1],{document,window:{addEventListener(){}},localStorage:{getItem:()=>null}});
   assert.equal(form.hidden,false);
+  assert.equal(tabs[0].attributes['aria-pressed'],'true');
   assert.ok(groupElements.every(group=>!group.hidden));
   input.value='都市 パズル';input.update();
   assert.match(status.textContent,/該当/);

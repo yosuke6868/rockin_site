@@ -33,6 +33,6 @@ runtime.hide();let last=runtime.read();runtime.tick(350);check(runtime.read().an
 for(const id of ['lensTarget','lensPause','lensPhoto','lensMode','lensName','lensDescription','lensSpeciesCount','lensAdultCount'])check(markup.split('id="'+id+'"').length===2,'unique '+id);
 check(source.includes('lensWorld(paintedCamera,event.clientX-r.left,event.clientY-r.top)'),'click inverse integrated');
 check(source.includes("mode=next;visit=null;resetLens()")&&source.includes("mode='visit';resetLens()"),'tank changes reset');
-check(source.includes("setupLens();updateControls();await sync()"),'setup before initial sync');
+check(/^setupLens\(\)\s*;\s*setupResidentRoster\(\)\s*;\s*updateControls\(\)\s*;\s*await sync\(\)/m.test(source),'lens and roster setup before initial sync');
 check(source.includes("setInterval(sync,8000)")&&source.includes("setInterval(updateControls,1000)"),'sync cadence');
 console.log(passed+' checks passed');

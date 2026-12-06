@@ -65,6 +65,23 @@ npx wrangler@4.170.0 deploy --dry-run
 Workers Buildsをローカルで再現する場合は、ローカルWorkerの起動時に
 `WORKERS_CI=1 WORKERS_CI_COMMIT_SHA=<40文字の検証用SHA>` を指定できる。コミット日時まで検証する場合は、ローカルに存在するコミットのSHAを使う。
 
+### Cloudflare プレビュービルドが失敗したとき
+
+PR の head SHA と既知の成功 SHA を、同じ環境で比較する。Bash・Git・Node.js・npm が必要。指定コミットの独立した作業ツリーを使うので、手元の未コミット差分は入らない。初回は npm から Wrangler を取得する場合がある。Cloudflare へのアップロードや認証は行わない。
+
+```bash
+bash scripts/check-workers-build.sh <PRのhead-SHA>
+bash scripts/check-workers-build.sh <成功したhead-SHA>
+```
+
+このチェックは、Node.js・npm・Wrangler のバージョン、対象 SHA、`wrangler.json` の blob ID、バンドル結果を表示する。`wrangler deploy --dry-run` の成否と生成されたコミット情報を検証する。これはローカルのバンドル確認で、Cloudflare のビルド環境、Preview の作成、アップロード、権限やリモートのバインディングを検証するものではない。
+
+1. PR の Cloudflare コメントまたは GitHub Checks から、対象 SHA と Build ID を記録する。Cloudflare の Build Details で失敗したステップ、最初のエラー、終了コード、実際のコマンドとツールバージョンを確認する。PR の `Failed` 表示だけで原因を判断しない。Build ID と Preview Deployment ID は別物。
+2. 同じ SHA をローカルで検証する。失敗するなら、同じ条件で成功 SHA と比較して最初のエラーを修正する。ローカルで通るなら、Cloudflare の設定でルート、Build／Preview コマンド、Node.js・Wrangler の解決結果、キャッシュ、ビルド用トークンの権限、Preview の設定とバインディングを照合する。ログや設定を共有する際は秘密値を除く。
+3. ログが一時的なサービス・通信障害を示す場合は、修正コミットで SHA を変える前に、再実行が許可される範囲で同じ SHA のプレビュービルドを一度だけ再試行する。成功・失敗両方の Build ID を残す。ログが取れない場合は「未取得」と記録し、根拠がないまま本番設定を変えない。
+
+[Workers Builds の設定](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [ビルド履歴とトラブルシューティング](https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/)
+
 ### 別館「月白の祈り舎」
 
 `/religion/` は [web-playground の移管時点の main](https://github.com/yosuke6868/web-playground/tree/1dc21833880c963ec29434418b6598757f63c4b3/public) をもとにした架空の宗教団体サイトです。
