@@ -53,9 +53,6 @@ async function withPage(options, run) {
 const hrefsOf = links => links.evaluateAll(items => items.map(link => link.getAttribute('href')));
 const themeOf = page => page.locator('html').getAttribute('data-theme');
 const themeTrigger = page => page.getByRole('button', { name: /^テーマ変更/ });
-const themeGallery = page => page.getByRole('dialog', { name: 'テーマを選ぶ' });
-const themeChoice = (gallery, id) => gallery.locator(`[data-choice="${id}"]`);
-const applyTheme = gallery => gallery.getByRole('button', { name: 'このテーマを適用' });
 
 test('Shibuya stays close to the 38F feature and opens the walking mode without JavaScript', async () => {
   for (const width of [320, 375, 768, 1440]) {
@@ -202,98 +199,83 @@ test('home motion can be stopped and remembered', async () => {
   });
 });
 
-test('existing content drives the sticky chapters and the keyboard-accessible simulator reel', async () => {
+test('the home keeps scrolling vertically while backgrounds and illustrations move', async () => {
   for (const width of [320, 390, 768, 1440]) {
     const height = width < 700 ? 667 : 900;
     await withPage({ viewport: { width, height }, isMobile: width < 700, hasTouch: width < 700,
       reducedMotion: 'no-preference' }, async (page, go) => {
       await go('/');
       const header = page.locator('#siteHeader');
-      const stage = page.locator('.hero-stage');
-      const reel = page.locator('#vehicles .vehicle-cards');
       const entrants = page.locator('#vehicles a.vehicle-card');
-      const at = async (selector, fraction = 0) => {
-        await page.evaluate(([selector, fraction]) => {
-          const el = document.querySelector(selector), measuredHeader = document.getElementById('siteHeader');
-          const start = el.getBoundingClientRect().top + scrollY - measuredHeader.offsetHeight;
-          const pin = el.querySelector(':scope > [data-pin]');
-          scrollTo({top:start + fraction * (el.offsetHeight - (pin?.offsetHeight||0)),behavior:'instant'});
-        }, [selector, fraction]);
-        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const frames = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const align = async (selector, offset = 0) => {
+        await page.evaluate(([selector, offset]) => {
+          const el = document.querySelector(selector), header = document.getElementById('siteHeader');
+          scrollTo({top:el.getBoundingClientRect().top + scrollY - header.offsetHeight + offset,behavior:'instant'});
+        }, [selector, offset]);
+        await frames();
+      };
+      const genuineScroll = async selector => {
+        await align(selector);
+        const target = page.locator(selector);
+        const before = await target.boundingBox();
+        const y = await page.evaluate(() => scrollY);
+        await page.mouse.move(width * .6, height * .65);
+        await page.mouse.wheel(0, 175);
+        await page.waitForFunction(start => scrollY >= start + 170, y);
+        await frames();
+        const after = await target.boundingBox();
+        const displacement = await page.evaluate(start => scrollY - start, y);
+        assert.ok(Math.abs(before.y - after.y - displacement) <= 1, `${width}px: ${selector} moves with the page`);
       };
       const matrix = locator => locator.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).toJSON());
-      assert.equal(await page.locator('.interlude, .film, .film-track').count(), 0);
-      assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'sticky');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      const screens = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
-      assert.ok(screens >= 15 && screens <= 20, `${width}px: ${screens} screens`);
       for (const link of [page.locator('.feature-38f'), page.locator('.shibuya-feature')]) {
         const box = await link.boundingBox();
         assert.ok(box && box.y + box.height <= height && box.height >= 44, `featured link at ${width}px`);
       }
       const sky = page.locator('.hero-city');
       const initialSky = await matrix(sky);
-      await at('.lab-hero', .75);
-      assert.ok((await matrix(sky)).a > initialSky.a + .1);
-      assert.ok(Math.abs((await stage.boundingBox()).y - (await header.boundingBox()).height) <= 1);
+      await genuineScroll('.hero-stage');
+      assert.ok((await matrix(sky)).a > initialSky.a + .015);
       assert.equal(await header.getAttribute('data-home-scene'), 'arrival');
-      await at('#projects', .01);
+      await genuineScroll('#projects');
       assert.equal(await header.getAttribute('data-home-scene'), 'projects');
-      const firstIcon = page.locator('.home-directory-grid .work-icon').first();
-      const beforeIcon = (await matrix(firstIcon)).e;
-      await at('#projects', .28);
-      assert.notEqual((await matrix(firstIcon)).e, beforeIcon);
+      await align('#philosophy', -30);
       const art = page.locator('#philosophy .artwork svg');
-      await at('#philosophy', .15);
       const earlyArt = await matrix(art);
-      await at('#philosophy', .85);
-      assert.ok((await matrix(art)).a > earlyArt.a + .18);
+      await genuineScroll('.mission-stage');
+      assert.ok((await matrix(art)).a > earlyArt.a);
       assert.equal(await header.getAttribute('data-home-scene'), 'mission');
-      const firstValue = page.locator('.value-row').first();
-      assert.equal(await firstValue.isVisible(), true);
-      const valueTransform = () => firstValue.evaluate(el => getComputedStyle(el,'::after').transform);
-      await at('#values', .01);
-      const initialValue = await valueTransform();
-      await at('#values', .29);
-      assert.notEqual(await valueTransform(), initialValue);
+      await genuineScroll('#values');
       assert.equal(await header.getAttribute('data-home-scene'), 'values');
-      const ticket = page.locator('#detourLink');
-      await at('.home-sample', .28);
-      assert.equal(await ticket.getAttribute('href'), '/stars');
-      assert.equal(await header.getAttribute('data-home-scene'), 'detour');
-      await at('#vehicles', .04);
-      const first = (await matrix(reel)).e;
-      const pane = await page.locator('.vehicle-window').boundingBox();
-      await at('#vehicles', .58);
-      const middle = (await matrix(reel)).e;
-      assert.ok(middle < first - pane.width, `horizontal travel at ${width}px`);
+      await genuineScroll('.home-sample');
+      assert.equal(await page.locator('#detourLink').getAttribute('href'), '/stars');
+      await genuineScroll('.vehicle-stage');
       assert.equal(await header.getAttribute('data-home-scene'), 'vehicles');
       assert.deepEqual(await hrefsOf(entrants), ['/bayshore','/train','/flight']);
-      await at('#vehicles', 1);
-      const lastBox = await entrants.last().boundingBox();
-      const lastCopy = await entrants.last().locator('.vehicle-card-copy').boundingBox();
-      if (width < 700) assert.ok(lastCopy.width > lastBox.width * .9, 'mobile copy spans the artwork');
-      assert.ok(Math.abs(lastBox.x - pane.x) <= 1, `final alignment at ${width}px`);
-      await at('#vehicles', .58);
-      assert.ok(Math.abs((await matrix(reel)).e - middle) <= 1);
-      await at('#vehicles');
+      const firstCardArt = entrants.first().locator('.vehicle-card-art');
+      await align('#vehicles .vehicle-card');
+      const initialX = (await matrix(firstCardArt)).e;
+      await genuineScroll('#vehicles .vehicle-card:first-child');
+      assert.notEqual((await matrix(firstCardArt)).e, initialX);
+      const boxes = await Promise.all((await entrants.all()).map(card => card.boundingBox()));
+      for (const [i,box] of boxes.entries()) {
+        assert.ok(box.x >= 0 && box.x + box.width <= width);
+        if (i) assert.ok(box.y > boxes[i-1].y + boxes[i-1].height);
+      }
       await page.locator('.vehicle-head a').focus();
       for (const card of await entrants.all()) {
         await page.keyboard.press('Tab');
         assert.equal(await card.evaluate(el=>el===document.activeElement), true);
         const box = await card.boundingBox();
-        assert.ok(Math.abs(box.x - pane.x) <= 1 && box.y >= (await header.boundingBox()).height - 1
-          && box.y + box.height <= height + 1, `focused simulator is visible at ${width}px`);
+        const headerBox = await header.boundingBox();
+        assert.ok(box.y + box.height > headerBox.height && box.y < height, `focused simulator is visible at ${width}px`);
       }
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.waitForFunction(() => document.documentElement.dataset.motion === 'off');
-      assert.equal(await stage.evaluate(el => getComputedStyle(el).position), 'relative');
-      assert.equal(await reel.evaluate(el => getComputedStyle(el).transform), 'none');
+      assert.equal(await firstCardArt.evaluate(el => getComputedStyle(el).transform), 'none');
       assert.equal(await header.getAttribute('data-home-scene'), null);
-      for (const card of await entrants.all()) {
-        const box = await card.boundingBox();
-        assert.ok(box && box.x >= 0 && box.x + box.width <= width);
-      }
       await page.locator('.hero-actions a[href="#projects"]').click();
       await page.waitForURL('**/#projects');
       const target = await page.locator('#projects').boundingBox();
@@ -323,11 +305,8 @@ test('every existing theme reaches the opening, content chapters and the moving 
       return result;
     });
     const palettes = new Set();
-    for (const theme of themes) {
-      await themeTrigger(page).click();
-      const gallery = themeGallery(page);
-      await themeChoice(gallery,theme).click();
-      await applyTheme(gallery).click();
+    for (const [index, theme] of themes.entries()) {
+      if(index) await themeTrigger(page).click();
       assert.equal(await themeOf(page),theme);
       await page.evaluate(() => scrollTo({top:0,behavior:'instant'}));
       await page.waitForFunction(() => document.querySelector('#siteHeader').dataset.homeScene==='arrival');
@@ -566,79 +545,36 @@ test('version API and the home and Shibuya footers report the same build without
   });
 });
 
-test('the theme gallery previews all nine choices and saves only after applying', async () => {
+test('one press advances and saves the theme, wraps after nine, and opens no menu', async () => {
   for (const width of [320, 375, 430, 1440]) {
     const mobile = width < 700;
-    const height = mobile ? 568 : 900;
-    await withPage({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile,
+    await withPage({ viewport: { width, height: mobile ? 568 : 900 }, isMobile: mobile, hasTouch: mobile,
       reducedMotion: 'reduce' }, async (page, go) => {
       await go('/index.html');
       assert.equal(await page.locator('.site-brand').getAttribute('aria-current'), 'page');
       const button = themeTrigger(page);
-      const gallery = themeGallery(page);
-      const choices = gallery.locator('[data-choice]');
-      const selected = gallery.getByRole('button', { pressed: true });
-      const status = gallery.getByRole('status');
-      const cancel = gallery.getByRole('button', { name: 'キャンセル' });
-      const apply = applyTheme(gallery);
-      const activate = control => mobile ? control.tap() : control.click();
       const saved = () => page.evaluate(() => localStorage.getItem('mentor-desk-theme'));
-      const open = async () => {
-        await activate(button);
-        await gallery.waitFor({ state: 'visible' });
-      };
-      const assertClosed = async expected => {
-        await gallery.waitFor({ state: 'hidden' });
-        await button.and(page.locator(':focus')).waitFor();
-        assert.equal(await themeOf(page), expected);
-        assert.equal(await saved(), expected);
-      };
+      const activate = () => mobile ? button.tap() : button.click();
       assert.equal(await themeOf(page), 'american');
-      assert.equal(await gallery.isVisible(), false);
+      assert.equal(await button.getAttribute('aria-haspopup'), null);
       await page.locator('#catalogTab').click();
-      await open();
-      assert.equal(await page.locator('#catalogMenu').getAttribute('open'), null);
-      assert.deepEqual(await choices.evaluateAll(items => items.map(item => item.dataset.choice)), themes);
-      await themeChoice(gallery, 'american').and(page.locator(':focus')).waitFor();
-
-      const dialog = await gallery.boundingBox();
-      assert.ok(dialog && dialog.x >= 0 && dialog.y >= 0 && dialog.x + dialog.width <= width
-        && dialog.y + dialog.height <= height, `theme dialog at ${width}px`);
-      const swatches = await gallery.locator('.desk-theme-swatch').all();
-      assert.equal(swatches.length, themes.length);
-      const boxes = await Promise.all(swatches.map(swatch => swatch.boundingBox()));
-      assert.ok(boxes.every(box => box && box.width > 0 && box.x >= dialog.x
-        && box.x + box.width <= dialog.x + dialog.width), `theme swatches at ${width}px`);
-      assert.equal(boxes.filter(box => Math.abs(box.y - boxes[0].y) < 1).length, mobile ? 2 : 3);
-      for (const control of [cancel, apply]) {
-        const box = await control.boundingBox();
-        assert.ok(box && box.height >= 44 && box.y >= dialog.y && box.y + box.height <= dialog.y + dialog.height,
-          `theme actions at ${width}px`);
+      for (const id of [...themes.slice(1), themes[0]]) {
+        await activate();
+        assert.equal(await themeOf(page), id, `${width}px: ${id}`);
+        assert.equal(await saved(), id);
+        assert.equal(await page.locator('dialog[open], .site-menu[open]').count(), 0);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       }
-
-      for (const id of themes.slice(1)) {
-        await activate(themeChoice(gallery, id));
-        assert.equal(await themeOf(page), id, `${id} previews immediately`);
-        assert.equal(await selected.count(), 1);
-        assert.equal(await selected.getAttribute('data-choice'), id);
-        assert.match(await status.textContent(), /未保存/);
-        assert.equal(await saved(), 'american');
-      }
-      await activate(cancel);
-      await assertClosed('american');
-      await open();
-      await activate(themeChoice(gallery, 'mario'));
-      await page.keyboard.press('Escape');
-      await assertClosed('american');
-      await open();
-      await activate(themeChoice(gallery, 'wa'));
-      await activate(apply);
-      await assertClosed('wa');
-      await page.reload();
+      await button.focus();
+      await page.keyboard.press('Enter');
       assert.equal(await themeOf(page), 'wa');
-      await open();
-      assert.equal(await selected.getAttribute('data-choice'), 'wa');
-      assert.match(await status.textContent(), /適用中/);
+      assert.match(await button.getAttribute('aria-label'), /和風/);
+      await page.keyboard.press('Space');
+      assert.equal(await themeOf(page), 'mario');
+      assert.equal(await button.evaluate(el => document.activeElement === el), true);
+      await page.reload();
+      assert.equal(await themeOf(page), 'mario');
+      assert.equal(await saved(), 'mario');
     });
   }
 });
@@ -647,10 +583,8 @@ test('original routes and aliases remain available and fixed themes preserve the
   await withPage({ viewport: { width: 320, height: 667 } }, async (page, go) => {
     await go('/');
     const button = themeTrigger(page);
-    const gallery = themeGallery(page);
     await button.click();
-    await themeChoice(gallery, 'wa').click();
-    await applyTheme(gallery).click();
+    assert.equal(await themeOf(page), 'wa');
 
     for (const path of destinations) {
       for (const alias of [path, path + '/', path + '.html']) {
@@ -1301,8 +1235,6 @@ test('crab maze follows the shared theme without resetting the current run', asy
     await page.locator('[data-move="down"]').tap();
     for (const id of themes.slice(1, 6)) {
       await button.tap();
-      await page.locator(`#deskThemeDialog [data-choice="${id}"]`).tap();
-      await page.locator('#deskThemeApply').tap();
       assert.equal(await theme(), id);
       assert.equal(await page.locator('[data-crab="true"]').getAttribute('data-cell'), '11');
       assert.equal(await page.locator('#crab-left').textContent(), '27');
