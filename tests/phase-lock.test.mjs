@@ -160,8 +160,8 @@ test('Worker serves leisure games, browser assets and site entry points', async 
   const build = { sha: 'a'.repeat(40), committedAt: '2026-12-04T16:19:20.000Z' };
   const metadata = { id: '12233445-aabb-4ced-8899-00ffeeddccbb', timestamp: '2026-12-04T16:20:46.248Z' };
   const root = new URL('../', import.meta.url);
-  const config = JSON.parse(readFileSync(new URL('wrangler.json', root), 'utf8'));
-  const rules = config.rules.filter(rule => rule.type === 'Text').flatMap(rule => rule.globs);
+  const legacyRules = JSON.parse(readFileSync(new URL('./fixtures/legacy-worker-module-rules.json', import.meta.url), 'utf8'));
+  const rules = legacyRules.filter(rule => rule.type === 'Text').flatMap(rule => rule.globs);
   const isText = path => rules.some(glob => glob.startsWith('**/') && (glob.startsWith('**/*')
     ? path.endsWith(glob.slice(4)) : path === glob.slice(3)));
   const hooks = registerHooks({

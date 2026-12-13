@@ -16,7 +16,8 @@ test('the large sign has a timed three-frame ad and a longer quiet period',()=>{
  assert.deepEqual(signs.map(d=>Math.floor(d[6]*8)),[0,1,2]); // Three different atlas cells.
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
  assert.match(read('worker.js'),/'\/shibuya-walk-billboard\.mjs':\[walkBillboard/);
- assert.match(read('wrangler.json'),/shibuya-walk-billboard\.mjs/);
+ const legacyRules=JSON.parse(read('tests/fixtures/legacy-worker-module-rules.json'));
+ assert.ok(legacyRules.some(r=>r.type==='Text'&&r.globs.includes('**/shibuya-walk-billboard.mjs')));
  for(const name of ['render','software']){
   const renderer=read('shibuya-walk-'+name+'.mjs');
   assert.match(renderer,/cue=billboardCue\(s\.time\)/);

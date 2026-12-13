@@ -23,12 +23,12 @@ test('ten experiences have four real groups, both modes and worker assets wired'
  assert.equal(new Set(SIMS.map(x=>x.id)).size,10);
  assert.equal(Object.keys(CATEGORIES).length,4);
  const worker=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
- const config=JSON.parse(readFileSync(new URL('../wrangler.json',import.meta.url),'utf8'));
+ const legacyRules=JSON.parse(readFileSync(new URL('./fixtures/legacy-worker-module-rules.json',import.meta.url),'utf8'));
  const served=Array.from(worker.matchAll(/const studioRoutes = new Set\(\[(.+)\]\)/g))[0][1];
  assert.deepEqual(served.match(/[a-z]+/g),SIMS.map(x=>x.id));
  for(const kind of ['catalog','common','motion','operations','model','paint','draw-drive','draw-rooms','render','preview']){
   assert.ok(worker.includes("'/sim-lab-"+kind+".mjs'"));
-  assert.ok(config.rules.some(x=>x.globs.includes('**/sim-lab-'+kind+'.mjs')));
+  assert.ok(legacyRules.some(x=>x.globs.includes('**/sim-lab-'+kind+'.mjs')));
  }
  for(const spec of SIMS)for(const hard of [false,true]){
   const run=createStudioRun(spec.id,hard),before=JSON.stringify(run);

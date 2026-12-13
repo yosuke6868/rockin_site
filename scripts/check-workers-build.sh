@@ -31,6 +31,14 @@ git -C "$repo" worktree add --quiet --detach "$checkout" "$sha"
   wrangler=(npm exec --yes --package=wrangler@4.170.0 -- wrangler)
   "${wrangler[@]}" deploy --dry-run --config wrangler.json --outdir "$tmp/bundle"
 
+  entry=$(node -p "require('./wrangler.json').main")
+  if [[ "$entry" == retired-worker.mjs ]]; then
+    test -s "$tmp/bundle/retired-worker.js"
+    test ! -e build-commit.generated.mjs
+    printf 'Retired Worker bundle verified. No upload performed.\n'
+    exit 0
+  fi
+
   node --input-type=module - "$sha" "$commit_time" <<'NODE'
 import assert from 'node:assert/strict';
 import metadata from './build-commit.generated.mjs';
