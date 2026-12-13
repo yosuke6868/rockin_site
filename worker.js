@@ -1,3 +1,4 @@
+import {retirementResponse} from './shibuya-retirement.mjs';
 // Cloudflare preview-build probe. No runtime change.
 import religionNotFound from './annex-assets/religion/404.html';
 import bayshore from './bayshore.html';
@@ -269,6 +270,8 @@ function versionResponse(method, env) {
 export default {
   async fetch(request,env) {
     const url = new URL(request.url);
+    const retirement=retirementResponse(request,url);
+    if(retirement)return retirement;
     if (['GET','HEAD'].includes(request.method)) {
       // A stable Desk link also lets the local library remember visits to 38F.
       if (url.pathname === '/38f' || url.pathname === '/38f/') return Response.redirect(floor38Url, 302);
