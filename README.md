@@ -1,6 +1,6 @@
 # Mentor Desk
 
-Mentor Deskの一般公開は終了しました。旧トップには終了案内だけを表示し、旧 `/shibuya/walk` は [Playgroundの渋谷さんぽ](https://web-playground.sakana-lab.workers.dev/shibuya/walk/) へ転送します。他の作品・静的ファイル・APIは公開していません。旧版のソースとテスト、CloudflareのDurable Objectの名前・バインディング・マイグレーションは保管しています。
+Mentor Deskの一般公開は終了しました。旧トップは [SAKANA LAB](https://sakana-lab-studio.subtlefreesia.chatgpt.site/) へ転送し、旧 `/shibuya/walk` は [Playgroundの渋谷さんぽ](https://web-playground.sakana-lab.workers.dev/shibuya/walk/) へ転送します。他の作品・静的ファイル・APIは公開していません。旧版のソースとテスト、CloudflareのDurable Objectの名前・バインディング・マイグレーションは保管しています。
 
 以下は閉鎖前の資料です。旧サイトのローカル起動は、閉鎖前の最終コミット `ca9481d9ccabbf227bbe18c9f3038545545879f7` の別作業ツリーから行ってください。
 

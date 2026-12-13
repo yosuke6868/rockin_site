@@ -6,12 +6,15 @@ import {closedResponse} from '../mentor-desk-closed.mjs';
 const host = 'https://mentor-desk-sync.sakana-lab.workers.dev';
 const ask = (path, method = 'GET') => closedResponse(new Request(host + path, {method}));
 
-test('only the home notice and walk redirect are public', async () => {
+test('the old home and walk redirect to their respective public destinations', async () => {
   for (const path of ['/', '/index.html']) {
-    const r = ask(path);
-    assert.equal(r.status, 200);
-    assert.match(await r.text(), /Mentor Deskは公開を終了しました/);
-    assert.equal(await ask(path, 'HEAD').text(), '');
+    for (const method of ['GET', 'HEAD']) {
+      const r = ask(path + '?next=https%3A%2F%2Fexample.org', method);
+      assert.equal(r.status, 302);
+      assert.equal(r.headers.get('location'), 'https://sakana-lab-studio.subtlefreesia.chatgpt.site/');
+      assert.equal(r.headers.get('cache-control'), 'no-store');
+      assert.equal(await r.text(), '');
+    }
     assert.equal(ask(path, 'POST').status, 410);
   }
   for (const path of ['/shibuya/walk', '/shibuya/walk/']) {
