@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {registerHooks} from 'node:module';
 import test from 'node:test';
 import {closedResponse} from '../mentor-desk-closed.mjs';
 
@@ -39,12 +40,52 @@ test('old programs, static assets, APIs and write methods stay gone', async () =
   }
 });
 
-test('the deployed entry cannot serve the old static assets and keeps data namespaces', () => {
+test('the configured Worker retains only the endpoint and existing data namespaces', () => {
   const config = JSON.parse(readFileSync(new URL('../wrangler.json', import.meta.url), 'utf8'));
-  assert.equal(config.main, 'retired-worker.mjs');
-  assert.equal(config.assets, undefined);
-  assert.equal(config.ai, undefined);
-  assert.equal(config.preview_urls, false);
-  assert.deepEqual(config.durable_objects.bindings.map(b => b.class_name).sort(), ['Aquarium', 'CutieVotes', 'ShibuyaNpcBudget']);
-  assert.deepEqual(config.migrations.flatMap(m => m.new_sqlite_classes).sort(), ['Aquarium', 'CutieVotes', 'ShibuyaNpcBudget']);
+  assert.deepEqual(config, {
+    name: 'mentor-desk-sync',
+    main: 'retired-worker.mjs',
+    compatibility_date: '2026-12-01',
+    workers_dev: true,
+    preview_urls: false,
+    durable_objects: {bindings: [
+      {name: 'CUTIE_VOTES', class_name: 'CutieVotes'},
+      {name: 'AQUARIUM', class_name: 'Aquarium'},
+      {name: 'SHIBUYA_BROADCAST', class_name: 'ShibuyaNpcBudget'},
+    ]},
+    migrations: [
+      {tag: 'cutie-votes-v1', new_sqlite_classes: ['CutieVotes']},
+      {tag: 'aquarium-v1', new_sqlite_classes: ['Aquarium']},
+      {tag: 'shibuya-npc-budget-v1', new_sqlite_classes: ['ShibuyaNpcBudget']},
+    ],
+  });
+});
+
+test('the Worker entry preserves inert class exports and closes old vote sockets', async () => {
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      if (specifier !== 'cloudflare:workers') return next(specifier, context);
+      return {
+        url: 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }',
+        shortCircuit: true,
+      };
+    },
+  });
+  try {
+    const {default: worker, Aquarium, CutieVotes, ShibuyaNpcBudget} = await import('../retired-worker.mjs');
+    const forbidden = new Proxy({}, {get() { assert.fail('The retired Worker must not access bindings or storage'); }});
+    const request = new Request(host + '/api/aquarium', {method: 'POST'});
+    assert.equal(worker.fetch(request, forbidden).status, 410);
+    assert.equal(worker.fetch(new Request(host + '/'), forbidden).status, 302);
+    for (const Class of [Aquarium, CutieVotes, ShibuyaNpcBudget]) {
+      const response = new Class(forbidden, forbidden).fetch(request);
+      assert.equal(response.status, 410);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+    }
+    const closed = [];
+    new CutieVotes(forbidden, forbidden).webSocketMessage({close: (...args) => closed.push(args)}, 'vote');
+    assert.deepEqual(closed, [[1001, 'Mentor Desk is closed']]);
+  } finally {
+    hooks.deregister();
+  }
 });

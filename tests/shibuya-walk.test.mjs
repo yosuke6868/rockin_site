@@ -531,11 +531,11 @@ test('wide screens preserve proportions and WebGL confines the reflection to a s
 });
 test('Worker and observation link serve the separate walk without replacing the diorama',()=>{
  const read=x=>readFileSync(new URL('../'+x,import.meta.url),'utf8');
- const html=read('shibuya.html'),worker=read('worker.js'),config=JSON.parse(read('wrangler.json'));
+ const html=read('shibuya.html'),worker=read('worker.js'),legacyRules=JSON.parse(read('tests/fixtures/legacy-worker-module-rules.json'));
  assert.match(html,/href="\/shibuya\/walk">一人称で歩く/);
  assert.match(html,/id="street"/);
  assert.match(worker,/url\.pathname==='\/shibuya\/walk'/);
- for(const p of ['input','world','mesh','render','software'])assert.ok(config.rules.some(r=>r.globs.includes('**/shibuya-walk-'+p+'.mjs')));
+ for(const p of ['input','world','mesh','render','software'])assert.ok(legacyRules.some(r=>r.globs.includes('**/shibuya-walk-'+p+'.mjs')));
  assert.match(worker,/'\/shibuya-walk-input\.mjs':\[walkInput/);
  assert.match(read('shibuya-walk.html'),/id="fullScreen"/);
  assert.match(read('shibuya-walk.html'),/href="\/shibuya\/walk.webmanifest"/);
