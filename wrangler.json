@@ -1,18 +1,9 @@
 {
   "name": "mentor-desk-sync",
-  "main": "worker.js",
+  "main": "retired-worker.mjs",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./annex-assets"
-  },
-  "build": {
-    "command": "node scripts/build-version.mjs"
-  },
-  "version_metadata": {
-    "binding": "CF_VERSION_METADATA"
-  },
-  "ai": {"binding": "AI"},
-  "vars": {"SHIBUYA_BROADCAST_AI": "on", "SHIBUYA_DIRECTOR_AI": "on"},
+  "workers_dev": true,
+  "preview_urls": false,
   "rules": [
     {
       "type": "Data",
@@ -100,15 +91,6 @@
       "fallthrough": true
     }
   ],
-  "previews": {
-    "ai": {"binding": "AI"},
-    "vars": {"SHIBUYA_BROADCAST_AI": "on", "SHIBUYA_DIRECTOR_AI": "on"},
-    "durable_objects": {
-      "bindings": [
-        {"name": "SHIBUYA_BROADCAST", "class_name": "ShibuyaNpcBudget"}
-      ]
-    }
-  },
   "durable_objects": {
     "bindings": [
       {

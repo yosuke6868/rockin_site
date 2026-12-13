@@ -1,5 +1,11 @@
 # Mentor Desk
 
+Mentor Deskの一般公開は終了しました。旧トップには終了案内だけを表示し、旧 `/shibuya/walk` は [Playgroundの渋谷さんぽ](https://web-playground.sakana-lab.workers.dev/shibuya/walk/) へ転送します。他の作品・静的ファイル・APIは公開していません。旧版のソースとテスト、CloudflareのDurable Objectの名前・バインディング・マイグレーションは保管しています。
+
+以下は閉鎖前の資料です。旧サイトのローカル起動は、閉鎖前の最終コミット `ca9481d9ccabbf227bbe18c9f3038545545879f7` の別作業ツリーから行ってください。
+
+## 旧サイトの資料
+
 遊びと記録のための実験ラボ。トップは `index.html` と `home.css`。テーマと検索を含む共通メニューは `header.html`、事業別の入口と体験一覧は `experience-catalog.mjs` が管理する。
 
 - トップの特集「38F — 東京、窓辺の夜」と体験一覧からの `/38f` は、38Fの公開先である [Web Playground](https://web-playground.sakana-lab.workers.dev/) へ移動する。
