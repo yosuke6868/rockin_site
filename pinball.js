@@ -1,14 +1,14 @@
 'use strict';
 const c=document.getElementById('game'),g=c.getContext('2d'),$=id=>document.getElementById(id),W=480,H=700;
-let score=0,balls=3,best=0,combo=1,lastHit=-1e9,now=0,ready=true,over=false,muted=false,audio,shake=0,flash=0,particles=[],trail=[],labels=[],keys=[false,false],ball={x:438,y:610,vx:0,vy:0,r:9};
+let score=0,balls=3,best=0,combo=1,lastHit=-1e9,now=0,ready=true,over=false,muted=false,audio,shake=0,flash=0,particles=[],trail=[],labels=[],keys=[false,false],ball={x:400,y:480,vx:0,vy:0,r:9};
 try{best=Number(localStorage.getItem('neon-best'))||0}catch{}
 const bumpers=[{x:150,y:180,r:36,color:'#42faff',hit:0},{x:325,y:180,r:36,color:'#ff53db',hit:0},{x:238,y:310,r:40,color:'#ad83ff',hit:0},{x:100,y:395,r:23,color:'#ffbd55',hit:0},{x:370,y:395,r:23,color:'#ffbd55',hit:0}];
 const rails=[[25,100,80,32],[80,32,400,32],[400,32,455,100],[25,100,25,520],[455,100,455,650],[25,520,105,610],[455,520,375,610],[105,610,145,660],[375,610,335,660],[100,455,160,515],[380,455,320,515]];
 const flippers=[{x:145,y:620,a:.38,rest:.38,active:-.65,side:0},{x:335,y:620,a:Math.PI-.38,rest:Math.PI-.38,active:Math.PI+.65,side:1}];
 function hud(){$('score').textContent=score.toLocaleString();$('combo').textContent='×'+combo;$('balls').textContent=balls;$('best').textContent=best.toLocaleString()}
 function sound(f=440){if(muted)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(f*.55,audio.currentTime+.12);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.15);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+.16)}catch{}}
-function spawn(){ball={x:438,y:610,vx:0,vy:0,r:9};ready=true;trail=[];combo=1;lastHit=-1e9;hud()}
-function launch(){if(over){reset()}if(!ready)return;ready=false;ball.vx=-190;ball.vy=-1050;sound(220)}
+function spawn(){ball={x:400,y:480,vx:0,vy:0,r:9};ready=true;trail=[];combo=1;lastHit=-1e9;hud()}
+function launch(){if(over){reset()}if(!ready)return;ready=false;ball.vx=-100;ball.vy=-1050;sound(220)}
 function reset(){score=0;balls=3;over=false;particles=[];labels=[];spawn()}
 function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=50+Math.random()*260;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:.35+Math.random()*.4,color})}}
 function hit(b){combo=now-lastHit<2.2?Math.min(12,combo+1):1;lastHit=now;const points=100*combo;score+=points;if(score>best){best=score;try{localStorage.setItem('neon-best',best)}catch{}}b.hit=.35;shake=Math.min(9,2+combo*.6);flash=.12;burst(ball.x,ball.y,b.color,18+combo*2);labels.push({x:b.x,y:b.y-35,t:1,text:'+'+points});sound(300+combo*85);hud()}
