@@ -1,0 +1,57 @@
+{
+  "name": "mentor-desk-sync",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA"
+  },
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/*.html",
+        "**/*.css",
+        "**/app.js"
+      ],
+      "fallthrough": true
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CUTIE_VOTES",
+        "class_name": "CutieVotes"
+      },
+      {
+        "name": "AQUARIUM",
+        "class_name": "Aquarium"
+      },
+      {
+        "name": "SHIBUYA_BROADCAST",
+        "class_name": "ShibuyaNpcBudget"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "cutie-votes-v1",
+      "new_sqlite_classes": [
+        "CutieVotes"
+      ]
+    },
+    {
+      "tag": "aquarium-v1",
+      "new_sqlite_classes": [
+        "Aquarium"
+      ]
+    },
+    {
+      "tag": "shibuya-npc-budget-v1",
+      "new_sqlite_classes": [
+        "ShibuyaNpcBudget"
+      ]
+    }
+  ],
+  "workers_dev": true,
+  "preview_urls": false
+}
