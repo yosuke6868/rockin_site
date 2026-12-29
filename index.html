@@ -161,6 +161,23 @@
 </section>
 <section class="launch-tools home-shell" data-scene="search" aria-labelledby="launchTitle">
   <header class="launch-head"><p class="eyebrow">07 / FIND YOUR NEXT STOP</p><h2 id="launchTitle">探して、遊ぶ。</h2><a class="home-line-link" href="/catalog">体験一覧を開く <span class="home-arrow" aria-hidden="true"></span></a></header><div class="launch-search" id="launchSearch" hidden><label for="launchQuery">体験を検索</label><div class="launch-search-row"><input id="launchQuery" type="search" placeholder="38F、渋谷、パズル…" autocomplete="off"><button type="button" id="launchClear">クリア</button></div><p id="launchSearchStatus" role="status"></p><ul id="launchResults" hidden></ul></div><div class="launch-recent" id="launchRecent" hidden><h2>最近開いた体験</h2><ul id="launchRecentList"></ul></div></section>
+<section class="home-shell" id="tenyu-shinsuke" aria-labelledby="tenyuTitle" style="padding-block:2rem">
+  <p class="eyebrow">界隈 / SECRET EXPERIMENT</p>
+  <h2 id="tenyuTitle">天祐伸介</h2>
+  <p>謎の降臨ボタン。押すと何かが起こる。</p>
+  <button type="button" id="tenyuButton" style="font:inherit;padding:.75em 1.25em;cursor:pointer">天祐伸介を召喚する ✨</button>
+  <p id="tenyuResult" role="status"></p>
+</section>
+<script>
+(()=>{
+ const button=document.getElementById('tenyuButton'),result=document.getElementById('tenyuResult');
+ let count=0;
+ button.addEventListener('click',()=>{
+  count++;
+  result.textContent='天祐伸介、降臨。 ✨（召喚 '+count+' 回）';
+ });
+})();
+</script>
 </main>
 <footer class="home-footer" data-scene="arrival">
   <div class="home-shell">
