@@ -11,7 +11,8 @@
       "globs": [
         "**/*.html",
         "**/*.css",
-        "**/app.js"
+        "**/app.js",
+        "**/pinball.js"
       ],
       "fallthrough": true
     }
