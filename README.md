@@ -1,21 +1,17 @@
 # Mentor Desk
 
-Mentor Deskの一般公開は終了しました。旧トップは [SAKANA LAB](https://sakana-lab-studio.subtlefreesia.chatgpt.site/) へ転送し、旧 `/shibuya/walk` は [Playgroundの渋谷さんぽ](https://web-playground.sakana-lab.workers.dev/shibuya/walk/) へ転送します。他の作品・静的ファイル・APIは公開していません。旧版のソースとテスト、CloudflareのDurable Objectの名前・バインディング・マイグレーションは保管しています。
+Mentor Deskの再公開版です。公開先は [Mentor Desk](https://mentor-desk-sync.sakana-lab.workers.dev/) です。旧 `/shibuya/walk` は引き続き [Playgroundの渋谷さんぽ](https://web-playground.sakana-lab.workers.dev/shibuya/walk/) へ転送します。育成記録・語録図鑑・同期APIは公開対象外です。3つのDurable Objectの名前・バインディング・既存マイグレーションは変更しません。閉鎖版の転送Workerは復旧用に保管します。
 
-## 閉鎖後の確認
-
-`wrangler.json` は転送用Workerと既存3クラスのデータ保全設定だけを扱います。旧作品のモジュール読み込みルールは `tests/fixtures/legacy-worker-module-rules.json` にテスト用データとして保管し、現行Workerのビルドには使いません。
+## 再公開の確認
 
 ```sh
-node --test tests/mentor-desk-closed.test.mjs
+node --test tests/mentor-desk-restored.test.mjs tests/mentor-desk-closed.test.mjs tests/shibuya-retirement.test.mjs
 npx wrangler@4.170.0 deploy --dry-run
 ```
 
-コミット済みの版は `bash scripts/check-workers-build.sh <git-ref>` でも確認できます。閉鎖版では転送用Workerのバンドルを確認し、旧サイトのビルド時コミット情報は要求しません。どちらの確認もアップロードしません。
+プレビューURLは無効のままです。本番の確認では保存操作・投票を行わず、公開ページと非公開ルートのHTTP応答、公開コミットを照合します。
 
-以下は閉鎖前の資料です。旧サイトのローカル起動は、閉鎖前の最終コミット `ca9481d9ccabbf227bbe18c9f3038545545879f7` の別作業ツリーから行ってください。
-
-## 旧サイトの資料
+## サイト資料
 
 遊びと記録のための実験ラボ。トップは `index.html` と `home.css`。テーマと検索を含む共通メニューは `header.html`、事業別の入口と体験一覧は `experience-catalog.mjs` が管理する。
 

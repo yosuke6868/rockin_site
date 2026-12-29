@@ -14,10 +14,9 @@ test('production walk bookmarks use a reversible redirect to a fixed origin',()=
   }
  }
 });
-test('production home announces the move without deleting existing routes or data',async()=>{
- const page=retirementResponse(new Request(old+'/'));
- assert.equal(page.status,200);
- assert.ok((await page.text()).includes(next));
+test('production home is served by the restored Worker, while other routes remain unchanged',()=>{
+ assert.equal(retirementResponse(new Request(old+'/')),null);
+ assert.equal(retirementResponse(new Request(old+'/index.html')),null);
  for(const path of ['/shibuya','/travel','/fortune','/api/aquarium','/api/cutie-votes','/api/version']){
   assert.equal(retirementResponse(new Request(old+path)),null);
  }

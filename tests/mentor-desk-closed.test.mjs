@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import test from 'node:test';
 import {closedResponse} from '../mentor-desk-closed.mjs';
@@ -38,27 +37,6 @@ test('old programs, static assets, APIs and write methods stay gone', async () =
       if (method === 'HEAD') assert.equal(await r.text(), '');
     }
   }
-});
-
-test('the configured Worker retains only the endpoint and existing data namespaces', () => {
-  const config = JSON.parse(readFileSync(new URL('../wrangler.json', import.meta.url), 'utf8'));
-  assert.deepEqual(config, {
-    name: 'mentor-desk-sync',
-    main: 'retired-worker.mjs',
-    compatibility_date: '2026-12-01',
-    workers_dev: true,
-    preview_urls: false,
-    durable_objects: {bindings: [
-      {name: 'CUTIE_VOTES', class_name: 'CutieVotes'},
-      {name: 'AQUARIUM', class_name: 'Aquarium'},
-      {name: 'SHIBUYA_BROADCAST', class_name: 'ShibuyaNpcBudget'},
-    ]},
-    migrations: [
-      {tag: 'cutie-votes-v1', new_sqlite_classes: ['CutieVotes']},
-      {tag: 'aquarium-v1', new_sqlite_classes: ['Aquarium']},
-      {tag: 'shibuya-npc-budget-v1', new_sqlite_classes: ['ShibuyaNpcBudget']},
-    ],
-  });
 });
 
 test('the Worker entry preserves inert class exports and closes old vote sockets', async () => {
